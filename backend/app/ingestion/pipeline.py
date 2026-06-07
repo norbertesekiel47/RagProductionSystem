@@ -58,10 +58,18 @@ class Pipeline:
                     select(Chunk).where(Chunk.document_id == existing_doc.id)
                 )
                 chunk_count = len(chunk_count_result.scalars().all())
+                status = existing_doc.ingest_status or "done"
+                # Never claim "done" with zero chunks — that would hide a prior failure
+                if chunk_count == 0 and status == "done":
+                    status = "failed"
+                error: str | None = None
+                if existing_doc.metadata_json and isinstance(existing_doc.metadata_json, dict):
+                    error = existing_doc.metadata_json.get("error")
                 return {
                     "document_id": str(existing_doc.id),
-                    "status": "done",
+                    "status": status,
                     "chunk_count": chunk_count,
+                    "error": error,
                 }
 
             # Parse
@@ -76,6 +84,7 @@ class Pipeline:
                     ingest_status="failed",
                     version="v1",
                     access_level="all_employees",
+                    metadata_json={"error": str(exc)},
                 )
                 session.add(doc)
                 await session.flush()
@@ -97,6 +106,7 @@ class Pipeline:
                     ingest_status="failed",
                     version="v1",
                     access_level="all_employees",
+                    metadata_json={"error": "No chunks produced"},
                 )
                 session.add(doc)
                 await session.flush()
