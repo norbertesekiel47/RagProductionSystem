@@ -39,6 +39,12 @@ FIXTURE_META: dict[str, dict[str, Any]] = {
         "source_uri": "backend/tests/fixtures/corpus/refund_policy_v1.md",
         "filename": "refund_policy_v1.md",
     },
+    "refund_policy_v2.md": {
+        "department": "Finance",
+        "access_level": "all_employees",
+        "source_uri": "backend/tests/fixtures/corpus/refund_policy_v1.md",
+        "filename": "refund_policy_v2.md",
+    },
     "security_policy.md": {
         "department": "Engineering",
         "access_level": "engineering",
