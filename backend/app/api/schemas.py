@@ -34,6 +34,11 @@ class DocumentListResponse(BaseModel):
     next_offset: int | None = None
 
 
+class ChunkQuestionItem(BaseModel):
+    id: str
+    question: str
+
+
 class ChunkResponse(BaseModel):
     id: str
     document_id: str
@@ -43,6 +48,9 @@ class ChunkResponse(BaseModel):
     chunk_type: str
     section_heading: str
     page_number: int | None = None
+    summary: str | None = None
+    keywords: list[str] | None = None
+    questions: list[ChunkQuestionItem] | None = None
     embedding_dim: int = 1536
     has_embedding: bool = True
     department: str | None = None

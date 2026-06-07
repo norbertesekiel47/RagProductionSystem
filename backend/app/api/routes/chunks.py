@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from app.api.schemas import ChunkResponse
+from app.api.schemas import ChunkQuestionItem, ChunkResponse
 from app.db import async_session
 from app.models.chunk import Chunk
 
@@ -27,6 +27,11 @@ async def get_chunk(chunk_id: str) -> ChunkResponse:
         if chunk is None:
             raise HTTPException(status_code=404, detail="Chunk not found")
 
+        questions = [
+            ChunkQuestionItem(id=str(q.id), question=q.question)
+            for q in (chunk.questions or [])
+        ]
+
         return ChunkResponse(
             id=str(chunk.id),
             document_id=str(chunk.document_id),
@@ -36,6 +41,9 @@ async def get_chunk(chunk_id: str) -> ChunkResponse:
             chunk_type=chunk.chunk_type,
             section_heading=chunk.section_heading or "",
             page_number=chunk.page_number,
+            summary=chunk.summary,
+            keywords=chunk.keywords,
+            questions=questions,
             embedding_dim=1536,
             has_embedding=chunk.embedding is not None,
             department=chunk.department,

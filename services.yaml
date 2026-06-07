@@ -3,7 +3,7 @@ commands:
   test: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/pytest backend/tests -m 'not goldenset' -n 4 --maxfail=5 -q && cd frontend && npx --no-install vitest run --reporter=dot"
   test_backend: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/pytest backend/tests -m 'not goldenset' -n 4 --maxfail=5 -q"
   test_frontend: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem/frontend && npx --no-install vitest run --reporter=dot"
-  typecheck: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/mypy backend/app && cd frontend && npx --no-install tsc --noEmit"
+  typecheck: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/mypy --config-file backend/pyproject.toml backend/app && cd frontend && npx --no-install tsc --noEmit"
   lint: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/ruff check backend && cd frontend && npx --no-install eslint ."
   goldenset: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem && backend/.venv/bin/pytest backend/tests -m goldenset -q"
   seed_corpus: bash -c "cd /Users/norbertesekiel/Developer/RagProductionSystem/backend && .venv/bin/python -m app.scripts.seed_corpus"

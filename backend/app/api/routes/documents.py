@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 
-from app.api.schemas import ChunkListResponse, ChunkResponse, DocumentItem, DocumentListResponse
+from app.api.schemas import ChunkListResponse, ChunkQuestionItem, ChunkResponse, DocumentItem, DocumentListResponse
 from app.db import async_session
 from app.models.chunk import Chunk
 from app.models.document import Document
@@ -142,6 +142,10 @@ async def get_document_chunks(
 
         items: list[ChunkResponse] = []
         for chunk in chunks:
+            questions = [
+                ChunkQuestionItem(id=str(q.id), question=q.question)
+                for q in (chunk.questions or [])
+            ]
             items.append(
                 ChunkResponse(
                     id=str(chunk.id),
@@ -152,6 +156,9 @@ async def get_document_chunks(
                     chunk_type=chunk.chunk_type,
                     section_heading=chunk.section_heading or "",
                     page_number=chunk.page_number,
+                    summary=chunk.summary,
+                    keywords=chunk.keywords,
+                    questions=questions,
                     embedding_dim=1536,
                     has_embedding=chunk.embedding is not None,
                     department=chunk.department,

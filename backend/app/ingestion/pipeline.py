@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -9,11 +10,16 @@ from sqlalchemy import select, text
 
 from app.db import async_session
 from app.ingestion.chunker.structure_chunker import chunk_tree
+from app.ingestion.chunker.token_chunker import TextChunk
 from app.ingestion.embed import embed_texts
+from app.ingestion.metadata.keywords import extract_keywords
+from app.ingestion.metadata.questions import generate_questions
+from app.ingestion.metadata.summary import generate_summary
 from app.ingestion.parser import ParseError, parse_file
 from app.ingestion.structure import analyze
 from app.models.chunk import Chunk
 from app.models.document import Document
+from app.models.question import ChunkQuestion
 
 logger = logging.getLogger(__name__)
 
@@ -151,6 +157,7 @@ class Pipeline:
             embeddings = await embed_texts(texts)
 
             # Persist chunks
+            chunk_objs: list[tuple[Chunk, TextChunk]] = []
             for i, tc in enumerate(text_chunks):
                 emb = embeddings[i] if i < len(embeddings) else None
                 chunk = Chunk(
@@ -166,6 +173,56 @@ class Pipeline:
                     version=actual_version,
                 )
                 session.add(chunk)
+                chunk_objs.append((chunk, tc))
+
+            await session.flush()
+
+            # Enrich metadata per chunk with bounded concurrency
+            semaphore = asyncio.Semaphore(5)
+
+            async def _enrich_one(chunk: Chunk, tc: TextChunk) -> tuple[Chunk, list[str]]:
+                async with semaphore:
+                    try:
+                        chunk.summary = await generate_summary(tc.text)
+                    except Exception as exc:
+                        logger.warning("Summary failed for chunk %s: %s", chunk.id, exc)
+                        chunk.summary = ""
+                    try:
+                        chunk.keywords = await extract_keywords(tc.text)
+                    except Exception as exc:
+                        logger.warning("Keywords failed for chunk %s: %s", chunk.id, exc)
+                        chunk.keywords = []
+                    try:
+                        questions = await generate_questions(tc.text)
+                    except Exception as exc:
+                        logger.warning("Questions failed for chunk %s: %s", chunk.id, exc)
+                        questions = []
+                    return chunk, questions
+
+            enrich_tasks = [
+                asyncio.create_task(_enrich_one(chunk, tc))
+                for chunk, tc in chunk_objs
+            ]
+            enriched = await asyncio.gather(*enrich_tasks)
+
+            # Collect all questions for batch embedding
+            all_questions: list[tuple[Chunk, str]] = []
+            for chunk, questions in enriched:
+                for q in questions:
+                    all_questions.append((chunk, q))
+
+            if all_questions:
+                question_texts = [q for _, q in all_questions]
+                question_embeddings = await embed_texts(question_texts)
+                for i, (chunk, q_text) in enumerate(all_questions):
+                    emb = question_embeddings[i] if i < len(question_embeddings) else None
+                    session.add(
+                        ChunkQuestion(
+                            chunk_id=chunk.id,
+                            question=q_text,
+                            embedding=emb,
+                        )
+                    )
 
             doc.ingest_status = "done"
             return {

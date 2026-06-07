@@ -5,14 +5,15 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, Text, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import ARRAY, DateTime, ForeignKey, Index, Integer, Text, func
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
 if TYPE_CHECKING:
     from app.models.document import Document
+    from app.models.question import ChunkQuestion
 
 
 class Chunk(Base):
@@ -43,7 +44,7 @@ class Chunk(Base):
         Text, nullable=False, server_default="paragraph"
     )
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
-    keywords: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    keywords: Mapped[list[str] | None] = mapped_column(ARRAY(Text), nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(1536), nullable=True)
     department: Mapped[str | None] = mapped_column(Text, nullable=True)
     access_level: Mapped[str] = mapped_column(
@@ -59,4 +60,7 @@ class Chunk(Base):
 
     document: Mapped[Document] = relationship(
         "Document", back_populates="chunks"
+    )
+    questions: Mapped[list[ChunkQuestion]] = relationship(
+        "ChunkQuestion", back_populates="chunk", lazy="selectin", cascade="all, delete-orphan"
     )

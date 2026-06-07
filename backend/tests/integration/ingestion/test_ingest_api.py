@@ -354,10 +354,10 @@ class TestChunksEndpoint:
         assert "updated_at" in body
         # Raw embedding vector must NEVER be returned
         assert "embedding" not in body
-        # M2 baseline: no summary/keywords/questions yet
-        assert "summary" not in body
-        assert "keywords" not in body
-        assert "questions" not in body
+        # M3 enriched fields
+        assert "summary" in body
+        assert "keywords" in body
+        assert "questions" in body
 
 
 class TestDocumentChunksEndpoint:
