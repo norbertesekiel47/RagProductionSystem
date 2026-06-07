@@ -1,3 +1,5 @@
+import uuid as uuid_mod
+
 import pytest
 from app.db import async_session
 from app.models.chunk import Chunk
@@ -7,11 +9,12 @@ from sqlalchemy import select
 
 @pytest.mark.asyncio
 async def test_document_chunk_relationship() -> None:
+    unique_hash = uuid_mod.uuid4().hex
     async with async_session() as session:
         doc = Document(
             source_uri="test://fixture",
             filename="test.md",
-            content_hash="a" * 64,
+            content_hash=unique_hash,
             department="Test",
             access_level="all_employees",
             ingest_status="done",

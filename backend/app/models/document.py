@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import DateTime, ForeignKey, Index, Text, desc, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -44,7 +44,7 @@ class Document(Base):
     ingest_status: Mapped[str | None] = mapped_column(
         Text, server_default="pending"
     )
-    metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     chunks: Mapped[list[Chunk]] = relationship(
         "Chunk", back_populates="document", lazy="selectin"
