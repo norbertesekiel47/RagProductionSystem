@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
+from app.agents.process_db import read_trace
 from app.api.schemas import (
     CitationItem,
     Plan,
@@ -105,7 +106,11 @@ def _extract_citations_from_answer(answer: str, chunks: list[dict[str, Any]]) ->
 
 
 def _build_refusal_response(
-    query: str, latency_ms: int, reason: str, plan: Plan | None = None
+    query: str,
+    latency_ms: int,
+    reason: str,
+    plan: Plan | None = None,
+    query_log_id: str | None = None,
 ) -> QueryResponse:
     used_plan = plan or Plan(query_type="single_lookup", steps=[PlanStep(action="retrieve")])
     return QueryResponse(
@@ -114,7 +119,7 @@ def _build_refusal_response(
         refusal_reason=reason,
         citations=[],
         plan=used_plan,
-        query_log_id=str(uuid.uuid4()),
+        query_log_id=query_log_id or str(uuid.uuid4()),
         latency_ms=latency_ms,
         validation=ValidationResult(
             gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
@@ -209,6 +214,9 @@ async def query(request: QueryRequest) -> QueryResponse:
     if filters.updated_after is not None:
         filter_dict["updated_after"] = filters.updated_after
 
+    # Generate query_log_id early so agents can record steps
+    query_log_id = str(uuid.uuid4())
+
     # Classify route via reasoning engine
     try:
         route_type, plan = await classify_route(request.query)
@@ -229,7 +237,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             citations=[],
             plan=Plan(
                 query_type=plan.query_type,
-                requires_multi_agent=plan.requires_multi_agent,
+                requires_multi_agent=False,
                 steps=[
                     PlanStep(
                         action=s.action,
@@ -242,7 +250,7 @@ async def query(request: QueryRequest) -> QueryResponse:
                 ],
                 clarification_needed=plan.clarification_needed,
             ),
-            query_log_id=str(uuid.uuid4()),
+            query_log_id=query_log_id,
             latency_ms=latency_ms,
             validation=ValidationResult(
                 gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
@@ -262,7 +270,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             "The query is outside the scope of available documents.",
             plan=Plan(
                 query_type=plan.query_type,
-                requires_multi_agent=plan.requires_multi_agent,
+                requires_multi_agent=False,
                 steps=[
                     PlanStep(
                         action=s.action,
@@ -275,6 +283,7 @@ async def query(request: QueryRequest) -> QueryResponse:
                 ],
                 clarification_needed=plan.clarification_needed,
             ),
+            query_log_id=query_log_id,
         )
 
     # Execute the route (single_lookup, multi_step, multi_agent)
@@ -283,9 +292,97 @@ async def query(request: QueryRequest) -> QueryResponse:
         route_type,
         plan,
         default_filters=filter_dict,
+        query_log_id=query_log_id,
     )
 
-    # Extract retrieved chunks from step outputs
+    # Update requires_multi_agent based on actual agent trace
+    try:
+        trace = await read_trace(uuid.UUID(query_log_id))
+        actual_agent_names = {t.agent_name for t in trace}
+        actual_requires_multi_agent = len(actual_agent_names) >= 2
+    except Exception:
+        actual_requires_multi_agent = plan.requires_multi_agent if route_type == RouteType.MULTI_AGENT else False
+
+    # Handle multi_agent route directly — synthesis already produced answer
+    if route_type == RouteType.MULTI_AGENT:
+        final_answer = route_result.get("final_answer", "")
+        raw_citations = route_result.get("citations", [])
+        error = route_result.get("error")
+        status = route_result.get("status", "answered")
+
+        latency_ms = int((time.time() - start_time) * 1000)
+
+        if status == "refused" or not final_answer:
+            return _build_refusal_response(
+                request.query,
+                latency_ms,
+                error or "No relevant documents found.",
+                plan=Plan(
+                    query_type=plan.query_type,
+                    requires_multi_agent=actual_requires_multi_agent,
+                    steps=[
+                        PlanStep(
+                            action=s.action,
+                            index=s.index,
+                            input=s.args.get("query") if s.args else None,
+                            args=s.args,
+                            depends_on=s.depends_on,
+                        )
+                        for s in plan.steps
+                    ],
+                    clarification_needed=plan.clarification_needed,
+                ),
+                query_log_id=query_log_id,
+            )
+
+        # Deduplicate citations
+        _seen: set[str] = set()
+        _deduped: list[dict[str, Any]] = []
+        for item in raw_citations:
+            cid = str(item.get("chunk_id", ""))
+            if cid and cid not in _seen:
+                _seen.add(cid)
+                _deduped.append(item)
+
+        citations = _extract_citations_from_answer(final_answer, _deduped)
+        if not citations:
+            citations = _extract_citations_from_answer("", _deduped)
+
+        clean_answer = re.sub(r"\[\d+\]", "", final_answer).strip()
+
+        return QueryResponse(
+            status="answered",
+            answer=clean_answer,
+            clarification_question=None,
+            refusal_reason=None,
+            citations=citations,
+            plan=Plan(
+                query_type=plan.query_type,
+                requires_multi_agent=actual_requires_multi_agent,
+                steps=[
+                    PlanStep(
+                        action=s.action,
+                        index=s.index,
+                        input=s.args.get("query") if s.args else None,
+                        args=s.args,
+                        depends_on=s.depends_on,
+                    )
+                    for s in plan.steps
+                ],
+                clarification_needed=plan.clarification_needed,
+            ),
+            query_log_id=query_log_id,
+            latency_ms=latency_ms,
+            validation=ValidationResult(
+                gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
+                auditor=ValidationSubResult(verdict="pass", rationale=""),
+                strategist=ValidationSubResult(verdict="pass", rationale=""),
+                regeneration_count=0,
+                failed_node=None,
+            ),
+        )
+
+    # Extract retrieved chunks from step outputs (single_lookup / multi_step)
     raw_results: list[dict[str, Any]] = []
     step_outputs = route_result.get("step_outputs", {})
     for _step_idx, output in step_outputs.items():
@@ -308,7 +405,7 @@ async def query(request: QueryRequest) -> QueryResponse:
     # Build response plan object
     response_plan = Plan(
         query_type=plan.query_type,
-        requires_multi_agent=plan.requires_multi_agent,
+        requires_multi_agent=actual_requires_multi_agent,
         steps=[
             PlanStep(
                 action=s.action,
@@ -343,6 +440,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             latency_ms,
             "No relevant documents found.",
             plan=response_plan,
+            query_log_id=query_log_id,
         )
 
     # Build grounded prompt
@@ -383,6 +481,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             latency_ms,
             "Generation service unavailable.",
             plan=response_plan,
+            query_log_id=query_log_id,
         )
 
     latency_ms = int((time.time() - start_time) * 1000)
@@ -405,8 +504,6 @@ async def query(request: QueryRequest) -> QueryResponse:
 
     # Strip inline citation markers from the final answer text for cleanliness
     clean_answer = re.sub(r"\[\d+\]", "", answer).strip()
-
-    query_log_id = str(uuid.uuid4())
 
     return QueryResponse(
         status=status,

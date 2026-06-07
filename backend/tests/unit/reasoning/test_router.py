@@ -62,8 +62,8 @@ async def test_classify_route_cannot_answer(mock_plan_query):
 
 
 @pytest.mark.asyncio
-async def test_classify_route_multi_agent_falls_back_to_multi_step(mock_plan_query):
-    """multi_agent query type falls back to MULTI_STEP in M5."""
+async def test_classify_route_multi_agent_routes_to_multi_agent(mock_plan_query):
+    """multi_agent query type routes to MULTI_AGENT in M6."""
     plan = QueryPlan(
         query_type="multi_agent",
         steps=[
@@ -75,7 +75,7 @@ async def test_classify_route_multi_agent_falls_back_to_multi_step(mock_plan_que
 
     route, _ = await classify_route("compare a and b")
 
-    assert route == RouteType.MULTI_STEP
+    assert route == RouteType.MULTI_AGENT
 
 
 @pytest.mark.asyncio
@@ -318,7 +318,7 @@ async def test_execute_route_multi_agent_success(mock_execute_plan):
 
     result = await execute_route("compare", RouteType.MULTI_AGENT, plan)
 
-    assert result["status"] == "ok"
+    assert result["status"] == "answered"
     assert result["route"] == RouteType.MULTI_AGENT
 
 

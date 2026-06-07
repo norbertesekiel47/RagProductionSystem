@@ -101,8 +101,7 @@ async def classify_route(query: str) -> tuple[RouteType, QueryPlan]:
         return RouteType.CANNOT_ANSWER, plan
 
     if plan.query_type == "multi_agent":
-        # M6 will implement full multi-agent handoff; for M5 fall back to multi_step
-        return RouteType.MULTI_STEP, plan
+        return RouteType.MULTI_AGENT, plan
 
     if plan.query_type == "multi_step" or len(plan.steps) >= 2:
         return RouteType.MULTI_STEP, plan
@@ -117,6 +116,7 @@ async def execute_route(
     plan: QueryPlan,
     *,
     default_filters: dict[str, Any] | None = None,
+    query_log_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute the classified route.
 
@@ -173,7 +173,35 @@ async def execute_route(
                 "error": str(exc),
             }
 
-    if route in (RouteType.MULTI_STEP, RouteType.MULTI_AGENT):
+    if route == RouteType.MULTI_AGENT:
+        from app.agents.graph import run_multi_agent
+
+        try:
+            result = await run_multi_agent(
+                query=query,
+                query_log_id=query_log_id or "",
+                plan=plan.model_dump() if hasattr(plan, "model_dump") else {},
+                default_filters=default_filters,
+            )
+            return {
+                "status": result["status"],
+                "route": route,
+                "plan": plan,
+                "step_outputs": {},
+                "error": result.get("error"),
+                "final_answer": result.get("final_answer"),
+                "citations": result.get("citations", []),
+            }
+        except Exception as exc:
+            return {
+                "status": "refused",
+                "route": route,
+                "plan": plan,
+                "step_outputs": {},
+                "error": str(exc),
+            }
+
+    if route == RouteType.MULTI_STEP:
         try:
             result = await execute_plan(plan, default_filters=default_filters)
             return {
