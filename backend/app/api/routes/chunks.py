@@ -34,6 +34,8 @@ async def get_chunk(chunk_id: str) -> ChunkResponse:
             text=chunk.text,
             token_count=chunk.token_count,
             chunk_type=chunk.chunk_type,
+            section_heading=chunk.section_heading or "",
+            page_number=chunk.page_number,
             embedding_dim=1536,
             has_embedding=chunk.embedding is not None,
             department=chunk.department,

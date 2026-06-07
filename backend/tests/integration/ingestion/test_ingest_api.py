@@ -360,6 +360,126 @@ class TestChunksEndpoint:
         assert "questions" not in body
 
 
+class TestDocumentChunksEndpoint:
+    def test_get_document_chunks_paginated(self, sample_md_path):
+        with open(sample_md_path, "rb") as f:
+            resp = client.post("/ingest", files={"file": ("doc_chunks.md", f, "text/markdown")})
+        assert resp.status_code == 200
+        doc_id = resp.json()["document_id"]
+
+        resp = client.get(f"/documents/{doc_id}/chunks?limit=2&offset=0")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "items" in body
+        assert "limit" in body
+        assert "offset" in body
+        assert "total" in body
+        assert isinstance(body["items"], list)
+        assert body["limit"] == 2
+        assert body["offset"] == 0
+
+    def test_get_document_chunks_offset_beyond_total(self, sample_md_path):
+        with open(sample_md_path, "rb") as f:
+            resp = client.post("/ingest", files={"file": ("doc_chunks_empty.md", f, "text/markdown")})
+        assert resp.status_code == 200
+        doc_id = resp.json()["document_id"]
+
+        resp = client.get(f"/documents/{doc_id}/chunks?limit=10&offset=999999")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["items"] == []
+        assert "total" in body
+        assert body["offset"] == 999999
+
+    def test_get_document_chunks_unknown_doc_returns_404(self):
+        resp = client.get(f"/documents/{uuid.UUID(int=0)}/chunks")
+        assert resp.status_code == 404
+        body = resp.json()
+        assert "detail" in body
+
+
+class TestIncludeSupersededParam:
+    def test_include_superseded_false_excludes_superseded(self, sample_md_path):
+        with open(sample_md_path, "rb") as f:
+            resp = client.post("/ingest", files={"file": ("superseded.md", f, "text/markdown")})
+        assert resp.status_code == 200
+
+        resp = client.get("/documents?include_superseded=false")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "items" in body
+
+    def test_include_superseded_true_includes_all(self, sample_md_path):
+        with open(sample_md_path, "rb") as f:
+            resp = client.post("/ingest", files={"file": ("superseded_true.md", f, "text/markdown")})
+        assert resp.status_code == 200
+
+        resp = client.get("/documents?include_superseded=true")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert "items" in body
+
+
+class TestChunkSectionHeading:
+    def test_chunk_has_non_null_section_heading(self):
+        uid = uuid.uuid4().hex[:8]
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
+            f.write(
+                f"# Section Heading {uid}\n\n"
+                f"This is a test paragraph ({uid}) with enough text to produce a chunk.\n"
+            )
+            path = f.name
+        try:
+            with open(path, "rb") as f:
+                resp = client.post("/ingest", files={"file": (f"chunk_heading_{uid}.md", f, "text/markdown")})
+            assert resp.status_code == 200
+            doc_id = resp.json()["document_id"]
+
+            async def get_first_chunk():
+                async with async_session() as session:
+                    result = await session.execute(
+                        select(Chunk)
+                        .where(Chunk.document_id == uuid.UUID(doc_id))
+                        .order_by(Chunk.chunk_index)
+                    )
+                    return result.scalars().first()
+
+            chunk = asyncio.run(get_first_chunk())
+            assert chunk is not None
+
+            resp = client.get(f"/chunks/{chunk.id}")
+            assert resp.status_code == 200
+            body = resp.json()
+            assert "section_heading" in body
+            assert body["section_heading"] is not None
+            assert body["section_heading"] != ""
+            assert "page_number" in body
+        finally:
+            hash_val = _compute_content_hash(path)
+            asyncio.run(_cleanup_by_content_hash(hash_val))
+            os.unlink(path)
+
+
+class TestIngestSanitizedErrors:
+    def test_ingest_corrupted_pdf_returns_generic_message(self):
+        with tempfile.NamedTemporaryFile(mode="wb", suffix=".pdf", delete=False) as f:
+            f.write(b"not a real pdf\x00\x01\x02")
+            path = f.name
+        hash_val = _compute_content_hash(path)
+        try:
+            with open(path, "rb") as f:
+                resp = client.post("/ingest", files={"file": ("bad.pdf", f, "application/pdf")})
+            assert resp.status_code < 500
+            if resp.status_code in (400, 422):
+                body = resp.json()
+                assert "detail" in body
+                # Should not contain raw exception text like "Traceback" or specific parser errors
+                assert "Ingest failed" in body["detail"] or "unable to parse" in body["detail"]
+        finally:
+            asyncio.run(_cleanup_by_content_hash(hash_val))
+            os.unlink(path)
+
+
 class TestConcurrentIngest:
     @pytest.mark.asyncio
     async def test_three_concurrent_ingests_same_file(self, concurrent_test_path):

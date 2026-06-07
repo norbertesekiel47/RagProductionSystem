@@ -21,7 +21,11 @@ class TestPipeline:
     def sample_md_path(self):
         uid = _unique_suffix()
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-            f.write(f"# Test Document {uid}\n\nThis is a test paragraph ({uid}).\n\nAnother paragraph here ({uid}).\n")
+            f.write(
+                f"# Test Document {uid}\n\n"
+                f"This is a test paragraph ({uid}).\n\n"
+                f"Another paragraph here ({uid}).\n"
+            )
             path = f.name
         yield path
         os.unlink(path)
@@ -39,7 +43,10 @@ class TestPipeline:
     def large_md_path(self):
         uid = _unique_suffix()
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-            sentences = [f"This is sentence number {i} in a long document for testing chunking ({uid}).\n" for i in range(300)]
+            sentences = [
+                f"This is sentence number {i} in a long document for testing ({uid}).\n"
+                for i in range(300)
+            ]
             f.write(f"# Large Doc {uid}\n\n")
             f.write("".join(sentences))
             path = f.name

@@ -41,6 +41,8 @@ class ChunkResponse(BaseModel):
     text: str
     token_count: int
     chunk_type: str
+    section_heading: str
+    page_number: int | None = None
     embedding_dim: int = 1536
     has_embedding: bool = True
     department: str | None = None
@@ -48,3 +50,11 @@ class ChunkResponse(BaseModel):
     version: str
     created_at: datetime
     updated_at: datetime
+
+
+class ChunkListResponse(BaseModel):
+    items: list[ChunkResponse]
+    limit: int
+    offset: int
+    total: int
+    next_offset: int | None = None

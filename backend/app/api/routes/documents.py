@@ -5,8 +5,9 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 
-from app.api.schemas import DocumentItem, DocumentListResponse
+from app.api.schemas import ChunkListResponse, ChunkResponse, DocumentItem, DocumentListResponse
 from app.db import async_session
+from app.models.chunk import Chunk
 from app.models.document import Document
 
 router = APIRouter()
@@ -16,12 +17,12 @@ router = APIRouter()
 async def list_documents(
     limit: int = Query(20, ge=1, le=1000),
     offset: int = Query(0, ge=0),
-    include_archived: bool = Query(False),
+    include_superseded: bool = Query(False),
 ) -> DocumentListResponse:
     async with async_session() as session:
         # Base query
         base_stmt = select(Document)
-        if not include_archived:
+        if not include_superseded:
             base_stmt = base_stmt.where(Document.superseded_by.is_(None))
 
         # Count total
@@ -94,4 +95,79 @@ async def get_document(doc_id: str) -> DocumentItem:
             created_at=doc.created_at,
             updated_at=doc.updated_at,
             ingest_status=doc.ingest_status,
+        )
+
+
+@router.get("/documents/{doc_id}/chunks", response_model=ChunkListResponse)
+async def get_document_chunks(
+    doc_id: str,
+    limit: int = Query(20, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+) -> ChunkListResponse:
+    try:
+        parsed_id = uuid.UUID(doc_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid document id") from exc
+
+    async with async_session() as session:
+        # Verify document exists
+        doc_stmt = select(Document).where(Document.id == parsed_id)
+        doc_result = await session.execute(doc_stmt)
+        doc = doc_result.scalar_one_or_none()
+        if doc is None:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        # Count total chunks
+        count_stmt = (
+            select(func.count())
+            .select_from(
+                select(Chunk)
+                .where(Chunk.document_id == parsed_id)
+                .subquery()
+            )
+        )
+        total_result = await session.execute(count_stmt)
+        total = total_result.scalar() or 0
+
+        # Fetch page
+        chunk_stmt = (
+            select(Chunk)
+            .where(Chunk.document_id == parsed_id)
+            .order_by(Chunk.chunk_index)
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await session.execute(chunk_stmt)
+        chunks = result.scalars().all()
+
+        items: list[ChunkResponse] = []
+        for chunk in chunks:
+            items.append(
+                ChunkResponse(
+                    id=str(chunk.id),
+                    document_id=str(chunk.document_id),
+                    chunk_index=chunk.chunk_index,
+                    text=chunk.text,
+                    token_count=chunk.token_count,
+                    chunk_type=chunk.chunk_type,
+                    section_heading=chunk.section_heading or "",
+                    page_number=chunk.page_number,
+                    embedding_dim=1536,
+                    has_embedding=chunk.embedding is not None,
+                    department=chunk.department,
+                    access_level=chunk.access_level,
+                    version=chunk.version,
+                    created_at=chunk.created_at,
+                    updated_at=chunk.updated_at,
+                )
+            )
+
+        next_offset: int | None = offset + limit if offset + limit < total else None
+
+        return ChunkListResponse(
+            items=items,
+            limit=limit,
+            offset=offset,
+            total=total,
+            next_offset=next_offset,
         )

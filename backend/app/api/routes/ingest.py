@@ -59,7 +59,11 @@ async def ingest(file: Annotated[UploadFile, File()]) -> IngestResponse:
             f.write(contents)
 
         pipeline = Pipeline()
-        result = await pipeline.run(tmp_path)
+        result = await pipeline.run(
+            tmp_path,
+            filename=filename,
+            source_uri=filename,
+        )
 
         return IngestResponse(
             document_id=cast(str, result["document_id"]),
@@ -69,12 +73,16 @@ async def ingest(file: Annotated[UploadFile, File()]) -> IngestResponse:
         )
     except ParseError as exc:
         logger.warning("Parse error during ingest: %s", exc)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=400, detail="Ingest failed: unable to parse the uploaded file"
+        ) from exc
     except HTTPException:
         raise
     except Exception as exc:
         logger.exception("Unexpected error during ingest")
-        raise HTTPException(status_code=422, detail=f"Ingest failed: {exc}") from exc
+        raise HTTPException(
+            status_code=422, detail="Ingest failed: an unexpected error occurred"
+        ) from exc
     finally:
         with contextlib.suppress(OSError):
             os.unlink(tmp_path)

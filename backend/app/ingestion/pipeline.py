@@ -8,9 +8,10 @@ from pathlib import Path
 from sqlalchemy import select, text
 
 from app.db import async_session
-from app.ingestion.chunker.token_chunker import chunk_text
+from app.ingestion.chunker.structure_chunker import chunk_tree
 from app.ingestion.embed import embed_texts
 from app.ingestion.parser import ParseError, parse_file
+from app.ingestion.structure import analyze
 from app.models.chunk import Chunk
 from app.models.document import Document
 
@@ -31,13 +32,25 @@ def _advisory_lock_key(content_hash: str) -> int:
 
 
 class Pipeline:
-    async def run(self, file_path: str) -> dict[str, object]:
+    async def run(
+        self,
+        file_path: str,
+        *,
+        filename: str | None = None,
+        source_uri: str | None = None,
+        department: str | None = None,
+        access_level: str | None = None,
+        version: str | None = None,
+    ) -> dict[str, object]:
         if not os.path.exists(file_path):
             raise FileNotFoundError(file_path)
 
         content_hash = _compute_content_hash(file_path)
-        filename = Path(file_path).name
-        source_uri = file_path
+        actual_filename = filename or Path(file_path).name
+        actual_source_uri = source_uri or actual_filename
+        actual_access_level = access_level or "all_employees"
+        actual_version = version or "v1"
+        fallback_heading = Path(actual_filename).stem
 
         async with async_session() as session, session.begin():
             # Advisory lock keyed on content_hash for concurrent safety
@@ -78,12 +91,13 @@ class Pipeline:
             except ParseError as exc:
                 # Insert failed document row
                 doc = Document(
-                    source_uri=source_uri,
-                    filename=filename,
+                    source_uri=actual_source_uri,
+                    filename=actual_filename,
                     content_hash=content_hash,
                     ingest_status="failed",
-                    version="v1",
-                    access_level="all_employees",
+                    version=actual_version,
+                    access_level=actual_access_level,
+                    department=department,
                     metadata_json={"error": str(exc)},
                 )
                 session.add(doc)
@@ -95,17 +109,19 @@ class Pipeline:
                     "error": str(exc),
                 }
 
-            # Chunk
-            text_chunks = chunk_text(parsed.text)
+            # Structure analysis + chunking
+            tree = analyze(parsed)
+            text_chunks = chunk_tree(tree, fallback_heading=fallback_heading)
 
             if not text_chunks:
                 doc = Document(
-                    source_uri=source_uri,
-                    filename=filename,
+                    source_uri=actual_source_uri,
+                    filename=actual_filename,
                     content_hash=content_hash,
                     ingest_status="failed",
-                    version="v1",
-                    access_level="all_employees",
+                    version=actual_version,
+                    access_level=actual_access_level,
+                    department=department,
                     metadata_json={"error": "No chunks produced"},
                 )
                 session.add(doc)
@@ -119,12 +135,13 @@ class Pipeline:
 
             # Create document row
             doc = Document(
-                source_uri=source_uri,
-                filename=filename,
+                source_uri=actual_source_uri,
+                filename=actual_filename,
                 content_hash=content_hash,
                 ingest_status="embedding",
-                version="v1",
-                access_level="all_employees",
+                version=actual_version,
+                access_level=actual_access_level,
+                department=department,
             )
             session.add(doc)
             await session.flush()
@@ -142,9 +159,11 @@ class Pipeline:
                     text=tc.text,
                     token_count=tc.token_count,
                     chunk_type=tc.chunk_type,
+                    section_heading=tc.section_heading,
                     embedding=emb,
-                    access_level="all_employees",
-                    version="v1",
+                    department=department,
+                    access_level=actual_access_level,
+                    version=actual_version,
                 )
                 session.add(chunk)
 

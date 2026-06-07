@@ -14,6 +14,7 @@ class ParsedDocument:
     text: str
     source_type: str = "unknown"
     metadata: dict[str, Any] = field(default_factory=dict)
+    elements: list[dict[str, Any]] = field(default_factory=list)
 
 
 class ParseError(Exception):
@@ -37,18 +38,33 @@ def _detect_type(file_path: str) -> str:
     return EXTENSION_MAP.get(ext, "unknown")
 
 
-def _parse_with_unstructured(file_path: str) -> str | None:
+def _parse_with_unstructured(file_path: str) -> tuple[str | None, list[dict[str, Any]]]:
     try:
         from unstructured.partition.auto import partition
 
         elements = partition(filename=file_path)
-        parts = [el.text for el in elements if hasattr(el, "text") and el.text]
+        parts: list[str] = []
+        structured: list[dict[str, Any]] = []
+        for el in elements:
+            if not hasattr(el, "text") or not el.text:
+                continue
+            parts.append(el.text)
+            el_type = type(el).__name__
+            level: int | None = None
+            if el_type == "Title" and hasattr(el, "metadata"):
+                depth = getattr(el.metadata, "category_depth", None)
+                if depth is None and hasattr(el.metadata, "to_dict"):
+                    meta_dict = el.metadata.to_dict()
+                    depth = meta_dict.get("category_depth")
+                if depth is not None:
+                    level = int(depth) + 1
+            structured.append({"type": el_type, "text": el.text, "level": level})
         if not parts:
-            return None
-        return "\n\n".join(parts)
+            return None, []
+        return "\n\n".join(parts), structured
     except Exception as exc:
         logger.warning("unstructured parse failed: %s", exc)
-        return None
+        return None, []
 
 
 def _parse_with_markitdown(file_path: str) -> str | None:
@@ -103,9 +119,10 @@ def parse_file(file_path: str) -> ParsedDocument:
 
     source_type = _detect_type(file_path)
     text: str | None = None
+    elements: list[dict[str, Any]] = []
 
     # Primary: unstructured
-    text = _parse_with_unstructured(file_path)
+    text, elements = _parse_with_unstructured(file_path)
 
     # Fallbacks by file type
     if text is None:
@@ -119,4 +136,4 @@ def parse_file(file_path: str) -> ParsedDocument:
     if text is None or not text.strip():
         raise ParseError("No extractable text found in file")
 
-    return ParsedDocument(text=text, source_type=source_type)
+    return ParsedDocument(text=text, source_type=source_type, elements=elements)
