@@ -108,3 +108,58 @@ class RetrieveResponse(BaseModel):
     query: str
     took_ms: int
     results: list[RetrieveResultItem]
+
+
+class CitationItem(BaseModel):
+    chunk_id: str
+    document_id: str
+    document_filename: str
+    section_heading: str
+    page_number: int | None = None
+    version: int
+    access_level: str | None = None
+
+
+class PlanStep(BaseModel):
+    action: str
+    input: str | None = None
+    depends_on: list[int] | None = None
+
+
+class Plan(BaseModel):
+    query_type: str
+    requires_multi_agent: bool = False
+    steps: list[PlanStep]
+
+
+class ValidationSubResult(BaseModel):
+    verdict: str
+    rationale: str
+
+
+class ValidationResult(BaseModel):
+    faithfulness: ValidationSubResult | None = None
+    gatekeeper: ValidationSubResult
+    auditor: ValidationSubResult
+    strategist: ValidationSubResult
+    regeneration_count: int
+    failed_node: str | None = None
+
+
+class QueryRequest(BaseModel):
+    query: str
+    filters: RetrieveFilter | None = None
+    force_judge: bool = False
+    stream: bool = False
+
+
+class QueryResponse(BaseModel):
+    status: str  # 'answered' | 'refused' | 'clarify'
+    answer: str | None = None
+    clarification_question: str | None = None
+    refusal_reason: str | None = None
+    citations: list[CitationItem]
+    plan: Plan
+    query_log_id: str
+    latency_ms: int
+    validation: ValidationResult
