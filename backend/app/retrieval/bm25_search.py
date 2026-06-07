@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from datetime import datetime
 
@@ -14,11 +16,30 @@ from app.models.document import Document
 _corpus_bm25: BM25Okapi | None = None
 _corpus_chunk_ids: list[uuid.UUID] = []
 _corpus_tokenized: list[list[str]] = []
+_corpus_cache_key: str | None = None
 
 
 def _tokenize(text: str) -> list[str]:
     """Simple tokenizer for BM25."""
     return text.lower().split()
+
+
+def _make_cache_key(
+    *,
+    access_levels: list[str] | None = None,
+    departments: list[str] | None = None,
+    updated_after: datetime | None = None,
+    include_superseded: bool = False,
+) -> str:
+    """Deterministic cache key for a set of filter parameters."""
+    payload = {
+        "access_levels": sorted(access_levels) if access_levels else None,
+        "departments": sorted(departments) if departments else None,
+        "updated_after": updated_after.isoformat() if updated_after else None,
+        "include_superseded": include_superseded,
+    }
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 async def _build_corpus(
@@ -29,7 +50,7 @@ async def _build_corpus(
     include_superseded: bool = False,
 ) -> None:
     """Build or refresh the BM25 corpus from the current database state."""
-    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized
+    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized, _corpus_cache_key
     levels = access_levels if access_levels is not None else ["all_employees"]
 
     async with async_session() as session:
@@ -55,14 +76,21 @@ async def _build_corpus(
         _corpus_tokenized = [_tokenize(c.text) for c in chunks]
         _corpus_bm25 = BM25Okapi(_corpus_tokenized) if _corpus_tokenized else None
         _corpus_chunk_ids = [c.id for c in chunks]
+        _corpus_cache_key = _make_cache_key(
+            access_levels=access_levels,
+            departments=departments,
+            updated_after=updated_after,
+            include_superseded=include_superseded,
+        )
 
 
 def invalidate_bm25_cache() -> None:
     """Invalidate the per-process BM25 corpus cache. Call after ingest."""
-    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized
+    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized, _corpus_cache_key
     _corpus_bm25 = None
     _corpus_chunk_ids = []
     _corpus_tokenized = []
+    _corpus_cache_key = None
 
 
 async def bm25_search(
@@ -75,9 +103,17 @@ async def bm25_search(
     include_superseded: bool = False,
 ) -> list[tuple[uuid.UUID, float]]:
     """Return list of (chunk_id, bm25_score) ordered by score descending."""
-    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized
-    # Build corpus if not cached
-    if _corpus_bm25 is None:
+    global _corpus_bm25, _corpus_chunk_ids, _corpus_tokenized, _corpus_cache_key
+
+    requested_key = _make_cache_key(
+        access_levels=access_levels,
+        departments=departments,
+        updated_after=updated_after,
+        include_superseded=include_superseded,
+    )
+
+    # Build corpus if not cached or filter params changed
+    if _corpus_bm25 is None or _corpus_cache_key != requested_key:
         await _build_corpus(
             access_levels=access_levels,
             departments=departments,

@@ -34,3 +34,21 @@ def test_invalidate_bm25_cache_clears_state():
     assert bm25_module._corpus_bm25 is None
     assert bm25_module._corpus_chunk_ids == []
     assert bm25_module._corpus_tokenized == []
+
+
+@pytest.mark.asyncio
+async def test_bm25_rebuilds_for_different_filter_params():
+    """Changing filter params (e.g. departments) must rebuild the BM25 corpus."""
+    import rank_bm25
+
+    invalidate_bm25_cache()
+    # Simulate a populated cache from a prior search
+    bm25_module._corpus_bm25 = rank_bm25.BM25Okapi([["test"]])
+    bm25_module._corpus_chunk_ids = [uuid.uuid4()]
+    bm25_module._corpus_tokenized = [["test"]]
+
+    with patch.object(bm25_module, "_build_corpus", new_callable=AsyncMock) as mock_build:
+        mock_build.return_value = None
+        # Call with a department filter different from what built the cache
+        await bm25_search("test", top_k=5, departments=["HR"])
+        mock_build.assert_awaited_once()
