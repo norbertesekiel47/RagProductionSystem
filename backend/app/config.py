@@ -15,6 +15,10 @@ def _find_env_file() -> Path:
 class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     DATABASE_URL: str = "changeme"
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    GENERATION_MODEL: str = "gpt-4o-mini"
+    RERANKER_MODEL: str = "BAAI/bge-reranker-base"
+    JUDGE_SAMPLE_RATE: float = 0.1
 
     model_config = {"env_file": str(_find_env_file()), "env_file_encoding": "utf-8"}
 
