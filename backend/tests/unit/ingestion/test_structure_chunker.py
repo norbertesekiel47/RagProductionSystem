@@ -186,3 +186,43 @@ class TestStructureChunker:
         list_chunks = [c for c in chunks if c.chunk_type == "list"]
         assert len(list_chunks) >= 1
         assert "Item one" in list_chunks[0].text
+
+    def test_frontmatter_paragraph_gets_frontmatter_chunk_type(self, encoder):
+        from app.ingestion.chunker.structure_chunker import chunk_tree
+        from app.ingestion.structure import DocumentTree, TreeNode
+
+        tree = DocumentTree(nodes=[
+            TreeNode(node_type="heading", text="Refund Policy", heading_level=1),
+            TreeNode(node_type="paragraph", text="Department: Finance\nAccess Level: all_employees"),
+            TreeNode(node_type="heading", text="Overview", heading_level=2),
+            TreeNode(
+                node_type="paragraph",
+                text="AcmeCorp offers a 30-day refund window for all standard product purchases.",
+            ),
+        ])
+        chunks = chunk_tree(tree, fallback_heading="fallback")
+
+        frontmatter_chunks = [c for c in chunks if c.chunk_type == "frontmatter"]
+        assert len(frontmatter_chunks) == 1
+        assert "Department: Finance" in frontmatter_chunks[0].text
+        assert frontmatter_chunks[0].section_heading == "Refund Policy"
+
+        # Non-frontmatter paragraph chunks should end with terminal punctuation
+        para_chunks = [c for c in chunks if c.chunk_type in ("paragraph", "list")]
+        for c in para_chunks:
+            stripped = c.text.rstrip()
+            assert stripped[-1] in ".!?", f"Chunk ends with non-punctuation: {stripped[-30:]!r}"
+
+    def test_frontmatter_skipped_for_prose_with_colons(self, encoder):
+        from app.ingestion.chunker.structure_chunker import chunk_tree
+        from app.ingestion.structure import DocumentTree, TreeNode
+
+        tree = DocumentTree(nodes=[
+            TreeNode(node_type="heading", text="H", heading_level=1),
+            TreeNode(node_type="paragraph", text="Note: This is important. Also: watch out."),
+        ])
+        chunks = chunk_tree(tree, fallback_heading="fallback")
+
+        para_chunks = [c for c in chunks if c.chunk_type == "paragraph"]
+        assert len(para_chunks) >= 1
+        assert "Note: This is important" in para_chunks[0].text

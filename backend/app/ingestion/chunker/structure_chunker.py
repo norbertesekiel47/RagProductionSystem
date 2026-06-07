@@ -20,6 +20,32 @@ def _get_current_heading(heading_stack: list[tuple[int, str]]) -> str | None:
     return heading_stack[-1][1]
 
 
+def _is_frontmatter_only(text: str) -> bool:
+    """Return True if every non-blank line looks like a key:value frontmatter line.
+
+    Frontmatter lines contain a colon, have a reasonably short key, and the value
+    does not end with sentence-terminating punctuation (which would indicate prose).
+    """
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        return False
+    for line in lines:
+        if line.startswith(("#", "|", "-", "*", "+", "`")):
+            return False
+        if ":" not in line:
+            return False
+        key, _, value = line.partition(":")
+        key = key.strip()
+        value = value.strip()
+        if not key or not value:
+            return False
+        if len(key) > 40:
+            return False
+        if value[-1] in ".!?":
+            return False
+    return True
+
+
 def _split_into_sentences(text: str) -> list[str]:
     """Split text into sentences, preserving sentence-ending punctuation."""
     raw = re.split(r"(?<=[.!?])\s+", text)
@@ -184,15 +210,27 @@ def chunk_tree(
                 )
             )
         elif node.node_type in ("paragraph", "list", "code"):
-            node_chunks = _chunk_text_with_boundaries(
-                node.text,
-                target=target,
-                overlap=overlap,
-                max_tokens=max_tokens,
-                chunk_type=node.node_type,
-                section_heading=section_heading,
-                chunk_index_start=len(chunks),
-            )
-            chunks.extend(node_chunks)
+            if node.node_type in ("paragraph", "list") and _is_frontmatter_only(node.text):
+                token_count = len(encoding.encode(node.text))
+                chunks.append(
+                    TextChunk(
+                        text=node.text,
+                        token_count=token_count,
+                        chunk_type="frontmatter",
+                        chunk_index=len(chunks),
+                        section_heading=section_heading,
+                    )
+                )
+            else:
+                node_chunks = _chunk_text_with_boundaries(
+                    node.text,
+                    target=target,
+                    overlap=overlap,
+                    max_tokens=max_tokens,
+                    chunk_type=node.node_type,
+                    section_heading=section_heading,
+                    chunk_index_start=len(chunks),
+                )
+                chunks.extend(node_chunks)
 
     return chunks
