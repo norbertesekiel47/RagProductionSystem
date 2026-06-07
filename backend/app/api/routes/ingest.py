@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated, cast
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.api.schemas import IngestResponse
 from app.ingestion.parser import ParseError
