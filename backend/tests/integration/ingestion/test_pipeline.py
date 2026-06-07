@@ -11,28 +11,36 @@ from app.models.document import Document
 from sqlalchemy import select
 
 
+def _unique_suffix() -> str:
+    """Return a short unique suffix to prevent content_hash collisions across parallel tests."""
+    return uuid.uuid4().hex[:8]
+
+
 class TestPipeline:
     @pytest.fixture
     def sample_md_path(self):
+        uid = _unique_suffix()
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-            f.write("# Test Document\n\nThis is a test paragraph.\n\nAnother paragraph here.\n")
+            f.write(f"# Test Document {uid}\n\nThis is a test paragraph ({uid}).\n\nAnother paragraph here ({uid}).\n")
             path = f.name
         yield path
         os.unlink(path)
 
     @pytest.fixture
     def small_md_path(self):
+        uid = _unique_suffix()
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-            f.write("A single short paragraph.\n")
+            f.write(f"A single short paragraph ({uid}).\n")
             path = f.name
         yield path
         os.unlink(path)
 
     @pytest.fixture
     def large_md_path(self):
+        uid = _unique_suffix()
         with tempfile.NamedTemporaryFile(mode="w", suffix=".md", delete=False) as f:
-            sentences = [f"This is sentence number {i} in a long document for testing chunking.\n" for i in range(300)]
-            f.write("# Large Doc\n\n")
+            sentences = [f"This is sentence number {i} in a long document for testing chunking ({uid}).\n" for i in range(300)]
+            f.write(f"# Large Doc {uid}\n\n")
             f.write("".join(sentences))
             path = f.name
         yield path
