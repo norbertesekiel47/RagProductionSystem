@@ -195,6 +195,28 @@ async def sql_readonly(args: dict[str, Any]) -> dict[str, Any]:
         }
 
 
+async def synthesize(args: dict[str, Any]) -> dict[str, Any]:
+    """Synthesize tool: collects outputs from prior steps.
+
+    The actual answer generation is handled by the /query route after all
+    steps complete.  This tool exists so the executor does not crash on
+    planner-generated synthesize steps, and it surfaces dependency outputs
+    for downstream consumption.
+    """
+    dep_outputs = args.get("_dependency_outputs", [])
+    collected_results: list[dict[str, Any]] = []
+    for dep in dep_outputs:
+        if isinstance(dep, dict) and "results" in dep:
+            for item in dep["results"]:
+                if isinstance(item, dict) and "chunk_id" in item:
+                    collected_results.append(item)
+    return {
+        "tool": "synthesize",
+        "status": "ok",
+        "results": collected_results,
+    }
+
+
 TOOL_REGISTRY: dict[str, Any] = {
     "vector_retrieve": vector_retrieve,
     "bm25_retrieve": bm25_retrieve,
@@ -202,4 +224,5 @@ TOOL_REGISTRY: dict[str, Any] = {
     "calc": calculator,
     "sql": sql_readonly,
     "retrieve": hybrid_retrieve,  # alias for planner convenience
+    "synthesize": synthesize,
 }

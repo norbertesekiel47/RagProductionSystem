@@ -20,7 +20,9 @@ class RouteType(StrEnum):
 _MULTI_STEP_INDICATORS = re.compile(
     r"(?:compare|versus|vs\.|difference between|and also|summarize.*and|"
     r"calculate|compute|how many.*total|list.*and|"
-    r"what about|according to.*and)",
+    r"what about|according to.*and|"
+    r"(?:total|combined|sum of|add up|added together).*(?:week|day|month|year|dollar|cost|price|rate)|"
+    r"(?:week|day|month|year|dollar|cost|price|rate).*(?:total|combined|sum of|add up|added together))",
     re.IGNORECASE,
 )
 
@@ -44,6 +46,16 @@ def _looks_like_simple_lookup(query: str) -> bool:
         return False
     # Very short or vague queries (<4 words) need the planner for clarification
     if len(q.split()) < 4:
+        return False
+    # Vague single-noun queries (e.g., "What is the policy?") need the planner
+    # to detect ambiguity and produce a clarification.  A simple factual lookup
+    # must mention a *specific* topic beyond generic nouns like "policy",
+    # "rule", "document", or "procedure".
+    _vague_noun_pattern = re.compile(
+        r"\b(?:the policy|the rule|the document|the procedure|the guideline)\b",
+        re.IGNORECASE,
+    )
+    if _vague_noun_pattern.search(q) and len(q.split()) <= 6:
         return False
     # Queries that look like factual questions with specific content indicators
     # (contain "what is", "how", "when", etc. AND a specific topic noun)

@@ -322,16 +322,6 @@ async def query(request: QueryRequest) -> QueryResponse:
         clarification_needed=plan.clarification_needed,
     )
 
-    # If no chunks retrieved, refuse
-    if not deduped_results:
-        latency_ms = int((time.time() - start_time) * 1000)
-        return _build_refusal_response(
-            request.query,
-            latency_ms,
-            "No relevant documents found.",
-            plan=response_plan,
-        )
-
     # Check if any step was a calculator/sql with a computed result
     computed_value: Any | None = None
     for output in step_outputs.values():
@@ -342,9 +332,31 @@ async def query(request: QueryRequest) -> QueryResponse:
                 rows = output.get("rows", [])
                 if rows:
                     computed_value = rows
+            if output.get("tool") == "calculator" and output.get("status") == "ok":
+                computed_value = output.get("result")
+
+    # If no chunks retrieved AND no computed value, refuse
+    if not deduped_results and computed_value is None:
+        latency_ms = int((time.time() - start_time) * 1000)
+        return _build_refusal_response(
+            request.query,
+            latency_ms,
+            "No relevant documents found.",
+            plan=response_plan,
+        )
 
     # Build grounded prompt
-    prompt = _build_grounded_prompt(request.query, deduped_results)
+    if deduped_results:
+        prompt = _build_grounded_prompt(request.query, deduped_results)
+    elif computed_value is not None:
+        prompt = (
+            f"Question: {request.query}\n\n"
+            f"Computed value from tools: {computed_value}\n\n"
+            "Answer the question using the computed value above. "
+            "Include the exact computed value in your answer.\n"
+        )
+    else:
+        prompt = f"Question: {request.query}\n\nAnswer the question factually.\n"
 
     # If a numeric result was computed, augment the prompt
     if computed_value is not None:

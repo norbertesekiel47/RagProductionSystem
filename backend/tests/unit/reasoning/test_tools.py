@@ -295,7 +295,7 @@ def test_sql_readonly_pattern(sql: str, should_match: bool):
 # ---------------------------------------------------------------------------
 
 def test_tool_registry_has_expected_keys():
-    expected = {"vector_retrieve", "bm25_retrieve", "hybrid_retrieve", "calc", "sql", "retrieve"}
+    expected = {"vector_retrieve", "bm25_retrieve", "hybrid_retrieve", "calc", "sql", "retrieve", "synthesize"}
     assert set(TOOL_REGISTRY.keys()) == expected
 
 
