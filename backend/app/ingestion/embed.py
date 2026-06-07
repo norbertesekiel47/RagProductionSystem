@@ -14,7 +14,8 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
     if not texts:
         return []
 
-    client = openai.AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+    from app.llm.openai_client import openai_client
+
     model = settings.EMBEDDING_MODEL
 
     embeddings: list[list[float]] = []
@@ -26,7 +27,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
         max_retries = 5
         while True:
             try:
-                resp = await client.embeddings.create(input=batch, model=model)
+                resp = await openai_client.client.embeddings.create(input=batch, model=model)
                 for item in resp.data:
                     embeddings.append(item.embedding)
                 break

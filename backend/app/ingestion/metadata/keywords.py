@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import logging
 
-import openai
 from pydantic import BaseModel
 
 from app.config import settings
+from app.llm.openai_client import openai_client
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,6 @@ def _dedupe_lowercase(keywords: list[str]) -> list[str]:
 
 
 async def _extract_keywords_once(text: str, *, strict: bool = False) -> list[str]:
-    client = openai.AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
     model = settings.GENERATION_MODEL
     system_msg = (
         "You are a keyword extractor. Extract 5-10 key terms or entities "
@@ -43,7 +42,7 @@ async def _extract_keywords_once(text: str, *, strict: bool = False) -> list[str
         "of lowercase, deduplicated strings."
     )
     try:
-        resp = await client.beta.chat.completions.parse(
+        resp = await openai_client.chat_completion(
             model=model,
             messages=[
                 {"role": "system", "content": system_msg},
@@ -51,7 +50,7 @@ async def _extract_keywords_once(text: str, *, strict: bool = False) -> list[str
             ],
             response_format=KeywordsOutput,
         )
-        parsed = resp.choices[0].message.parsed
+        parsed = resp.choices[0].message.parsed  # type: ignore[attr-defined]
         if parsed is None or not isinstance(parsed.keywords, list):
             return []
         result = _dedupe_lowercase(parsed.keywords)

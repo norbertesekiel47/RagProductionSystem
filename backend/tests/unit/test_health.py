@@ -11,4 +11,4 @@ def test_health_returns_ok_shape():
     assert "db" in body
     assert "openai" in body
     assert "reranker" in body
-    assert body["reranker"] is False
+    assert isinstance(body["reranker"], bool)

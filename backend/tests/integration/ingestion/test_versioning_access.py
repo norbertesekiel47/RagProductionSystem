@@ -479,7 +479,7 @@ class TestRetrieveAccessControl:
         finally:
             _cleanup_doc(doc_id)
 
-    def test_retrieve_empty_access_levels_default(self, security_policy_path):
+    def test_retrieve_empty_access_levels_returns_422(self, security_policy_path):
         with open(security_policy_path, "rb") as f:
             resp = client.post("/ingest", files={"file": ("security.md", f, "text/markdown")})
         assert resp.status_code == 200
@@ -492,15 +492,11 @@ class TestRetrieveAccessControl:
                     "filters": {"access_levels": []},
                 },
             )
-            assert resp.status_code in (200, 400, 422)
-            if resp.status_code == 200:
-                body = resp.json()
-                for item in body.get("results", []):
-                    assert item["access_level"] != "engineering"
+            assert resp.status_code == 422
         finally:
             _cleanup_doc(doc_id)
 
-    def test_retrieve_include_archived_surfaces_superseded(self, refund_v1_path, refund_v2_path):
+    def test_retrieve_include_superseded_surfaces_superseded(self, refund_v1_path, refund_v2_path):
         source_uri = f"refund_policy_{uuid.uuid4().hex[:8]}.md"
         with open(refund_v1_path, "rb") as f:
             resp = client.post(
@@ -533,7 +529,7 @@ class TestRetrieveAccessControl:
                 "/retrieve",
                 json={
                     "query": "refund eligibility window",
-                    "filters": {"include_archived": True},
+                    "filters": {"include_superseded": True},
                 },
             )
             assert archived_resp.status_code == 200
@@ -621,7 +617,7 @@ class TestAccessControlComposesWithVersioning:
                     "query": f"security policy {uid}",
                     "filters": {
                         "access_levels": ["engineering"],
-                        "include_archived": True,
+                        "include_superseded": True,
                     },
                 },
             )

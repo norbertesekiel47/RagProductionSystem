@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from sqlalchemy import text
 
 from app.db import async_session
+from app.retrieval.reranker import warm_reranker
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -44,12 +45,18 @@ async def _check_openai() -> bool:
 async def health() -> dict[str, object]:
     db_ok = await _check_db()
     openai_ok = await _check_openai()
-    all_ok = db_ok and openai_ok
+    # Trigger lazy reranker warm-up; never 5xx on failure
+    try:
+        reranker_ok = warm_reranker()
+    except Exception:
+        logger.warning("Reranker warm-up failed", exc_info=True)
+        reranker_ok = False
+    all_ok = db_ok and openai_ok and reranker_ok
     status = "ok" if all_ok else "degraded"
     payload: dict[str, object] = {
         "status": status,
         "db": db_ok,
         "openai": openai_ok,
-        "reranker": False,
+        "reranker": reranker_ok,
     }
     return payload

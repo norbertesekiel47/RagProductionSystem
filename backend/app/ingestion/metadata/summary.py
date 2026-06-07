@@ -3,10 +3,10 @@ from __future__ import annotations
 import logging
 import re
 
-import openai
 from pydantic import BaseModel
 
 from app.config import settings
+from app.llm.openai_client import openai_client
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,6 @@ def _count_words(text: str) -> int:
 
 
 async def _generate_summary_once(text: str, *, strict: bool = False) -> str:
-    client = openai.AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
     model = settings.GENERATION_MODEL
     system_msg = (
         "You are a helpful summarizer. Summarize the provided text in exactly 2-4 clear sentences. "
@@ -38,7 +37,7 @@ async def _generate_summary_once(text: str, *, strict: bool = False) -> str:
         )
     system_msg += "Return a JSON object with a single key 'summary' containing the summary string."
     try:
-        resp = await client.beta.chat.completions.parse(
+        resp = await openai_client.chat_completion(
             model=model,
             messages=[
                 {"role": "system", "content": system_msg},
@@ -46,7 +45,7 @@ async def _generate_summary_once(text: str, *, strict: bool = False) -> str:
             ],
             response_format=SummaryOutput,
         )
-        parsed = resp.choices[0].message.parsed
+        parsed = resp.choices[0].message.parsed  # type: ignore[attr-defined]
         if parsed is None or not isinstance(parsed.summary, str):
             return ""
         return parsed.summary.strip()

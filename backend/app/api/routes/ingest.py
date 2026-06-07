@@ -12,6 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from app.api.schemas import IngestResponse
 from app.ingestion.parser import ParseError
 from app.ingestion.pipeline import Pipeline
+from app.retrieval.bm25_search import invalidate_bm25_cache
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,9 @@ async def ingest(
             filename=filename,
             source_uri=actual_source_uri,
         )
+
+        # Invalidate BM25 cache on any ingest (successful or not, corpus changed)
+        invalidate_bm25_cache()
 
         return IngestResponse(
             document_id=cast(str, result["document_id"]),

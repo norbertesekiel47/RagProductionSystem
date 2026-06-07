@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import logging
 
-import openai
 from pydantic import BaseModel
 
 from app.config import settings
+from app.llm.openai_client import openai_client
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +26,9 @@ def _dedupe_questions(questions: list[str]) -> list[str]:
 
 
 async def generate_questions(text: str) -> list[str]:
-    client = openai.AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
     model = settings.GENERATION_MODEL
     try:
-        resp = await client.beta.chat.completions.parse(
+        resp = await openai_client.chat_completion(
             model=model,
             messages=[
                 {
@@ -49,7 +48,7 @@ async def generate_questions(text: str) -> list[str]:
             ],
             response_format=QuestionsOutput,
         )
-        parsed = resp.choices[0].message.parsed
+        parsed = resp.choices[0].message.parsed  # type: ignore[attr-defined]
         if parsed is None or not isinstance(parsed.questions, list):
             return []
         result = _dedupe_questions(parsed.questions)

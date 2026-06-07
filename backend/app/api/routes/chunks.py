@@ -41,7 +41,7 @@ async def get_chunk(
         if chunk.access_level not in allowed:
             raise HTTPException(
                 status_code=403,
-                detail={"detail": "Access denied: insufficient access level for this chunk"},
+                detail="Access denied: insufficient access level for this chunk",
             )
 
         questions = [

@@ -81,7 +81,7 @@ class RetrieveFilter(BaseModel):
     departments: list[str] | None = None
     access_levels: list[str] | None = None
     updated_after: datetime | None = None
-    include_archived: bool = False
+    include_superseded: bool = False
 
 
 class RetrieveRequest(BaseModel):

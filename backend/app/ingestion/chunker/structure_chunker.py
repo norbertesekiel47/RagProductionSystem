@@ -62,6 +62,7 @@ def _chunk_text_with_boundaries(
     chunk_type: str = "paragraph",
     section_heading: str | None = None,
     chunk_index_start: int = 0,
+    page_number: int | None = None,
 ) -> list[TextChunk]:
     """Split text into chunks respecting sentence boundaries.
 
@@ -94,6 +95,7 @@ def _chunk_text_with_boundaries(
                 chunk_type=chunk_type,
                 chunk_index=0,  # placeholder
                 section_heading=section_heading,
+                page_number=page_number,
             )
         )
         # Compute overlap for next chunk
@@ -127,6 +129,7 @@ def _chunk_text_with_boundaries(
                         chunk_type=chunk_type,
                         chunk_index=0,
                         section_heading=section_heading,
+                        page_number=page_number,
                     )
                 )
                 next_idx = end - overlap
@@ -158,6 +161,7 @@ def _chunk_text_with_boundaries(
                 chunk_type=chunk_type,
                 chunk_index=0,
                 section_heading=section_heading,
+                page_number=page_number,
             )
         )
 
@@ -207,6 +211,7 @@ def chunk_tree(
                     chunk_type="table",
                     chunk_index=len(chunks),
                     section_heading=section_heading,
+                    page_number=node.page_number,
                 )
             )
         elif node.node_type in ("paragraph", "list", "code"):
@@ -219,6 +224,7 @@ def chunk_tree(
                         chunk_type="frontmatter",
                         chunk_index=len(chunks),
                         section_heading=section_heading,
+                        page_number=node.page_number,
                     )
                 )
             else:
@@ -230,6 +236,7 @@ def chunk_tree(
                     chunk_type=node.node_type,
                     section_heading=section_heading,
                     chunk_index_start=len(chunks),
+                    page_number=node.page_number,
                 )
                 chunks.extend(node_chunks)
 

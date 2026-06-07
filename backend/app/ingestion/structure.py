@@ -12,6 +12,7 @@ class TreeNode:
     node_type: str  # heading, paragraph, table, list, code
     text: str
     heading_level: int | None = None
+    page_number: int | None = None
 
 
 @dataclass
@@ -55,11 +56,38 @@ def _is_code_fence(line: str) -> tuple[bool, str]:
     return False, ""
 
 
+def _get_page_number(el: dict[str, Any]) -> int | None:
+    """Extract page_number from unstructured element metadata if available."""
+    metadata = el.get("metadata")
+    if metadata is None:
+        return None
+    if isinstance(metadata, dict):
+        return metadata.get("page_number")
+    # unstructured metadata objects may have attributes
+    page = getattr(metadata, "page_number", None)
+    if page is not None:
+        try:
+            return int(page)
+        except (ValueError, TypeError):
+            return None
+    # Some unstructured versions store metadata as a dict via to_dict()
+    if hasattr(metadata, "to_dict"):
+        try:
+            meta_dict = metadata.to_dict()
+            page = meta_dict.get("page_number")
+            if page is not None:
+                return int(page)
+        except Exception:
+            pass
+    return None
+
+
 def _analyze_from_elements(elements: list[dict[str, Any]]) -> DocumentTree:
     """Build DocumentTree from unstructured element data."""
     nodes: list[TreeNode] = []
     current_list_lines: list[str] = []
     in_list = False
+    last_page_number: int | None = None
 
     for el in elements:
         el_type = el.get("type", "")
@@ -69,13 +97,27 @@ def _analyze_from_elements(elements: list[dict[str, Any]]) -> DocumentTree:
         if not text.strip():
             continue
 
+        # Track page number from element metadata
+        page_num = _get_page_number(el)
+        if page_num is not None:
+            last_page_number = page_num
+
         if el_type == "Title":
             if in_list:
-                nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines)))
+                nodes.append(TreeNode(
+                    node_type="list",
+                    text="\n".join(current_list_lines),
+                    page_number=last_page_number,
+                ))
                 current_list_lines = []
                 in_list = False
             h_level = 1 if level is None else int(level)
-            nodes.append(TreeNode(node_type="heading", text=text, heading_level=h_level))
+            nodes.append(TreeNode(
+                node_type="heading",
+                text=text,
+                heading_level=h_level,
+                page_number=last_page_number,
+            ))
 
         elif el_type == "ListItem":
             in_list = True
@@ -83,27 +125,51 @@ def _analyze_from_elements(elements: list[dict[str, Any]]) -> DocumentTree:
 
         elif el_type == "Table":
             if in_list:
-                nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines)))
+                nodes.append(TreeNode(
+                    node_type="list",
+                    text="\n".join(current_list_lines),
+                    page_number=last_page_number,
+                ))
                 current_list_lines = []
                 in_list = False
-            nodes.append(TreeNode(node_type="table", text=text))
+            nodes.append(TreeNode(
+                node_type="table",
+                text=text,
+                page_number=last_page_number,
+            ))
 
         elif el_type in ("NarrativeText", "Text", "FigureCaption", "Header", "Footer"):
             if in_list:
-                nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines)))
+                nodes.append(TreeNode(
+                    node_type="list",
+                    text="\n".join(current_list_lines),
+                    page_number=last_page_number,
+                ))
                 current_list_lines = []
                 in_list = False
-            nodes.append(TreeNode(node_type="paragraph", text=text))
+            nodes.append(TreeNode(
+                node_type="paragraph",
+                text=text,
+                page_number=last_page_number,
+            ))
 
         else:
             if in_list:
-                nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines)))
+                nodes.append(TreeNode(
+                    node_type="list",
+                    text="\n".join(current_list_lines),
+                    page_number=last_page_number,
+                ))
                 current_list_lines = []
                 in_list = False
-            nodes.append(TreeNode(node_type="paragraph", text=text))
+            nodes.append(TreeNode(
+                node_type="paragraph",
+                text=text,
+                page_number=last_page_number,
+            ))
 
     if in_list and current_list_lines:
-        nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines)))
+        nodes.append(TreeNode(node_type="list", text="\n".join(current_list_lines), page_number=last_page_number))
 
     title: str | None = None
     for node in nodes:

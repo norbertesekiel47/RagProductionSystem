@@ -105,7 +105,7 @@ class Pipeline:
             # Parse
             try:
                 parsed = parse_file(file_path)
-            except ParseError as exc:
+            except ParseError:
                 # Insert failed document row
                 doc = Document(
                     source_uri=actual_source_uri,
@@ -115,7 +115,7 @@ class Pipeline:
                     version=version or 1,
                     access_level=access_level or "all_employees",
                     department=department,
-                    metadata_json={"error": str(exc)},
+                    metadata_json={"error": "Parse error: unable to extract text from the uploaded file"},
                 )
                 session.add(doc)
                 await session.flush()
@@ -123,7 +123,7 @@ class Pipeline:
                     "document_id": str(doc.id),
                     "status": "failed",
                     "chunk_count": 0,
-                    "error": str(exc),
+                    "error": "Parse error: unable to extract text from the uploaded file",
                 }
 
             # Extract metadata from frontmatter if not explicitly provided
@@ -201,6 +201,7 @@ class Pipeline:
                     token_count=tc.token_count,
                     chunk_type=tc.chunk_type,
                     section_heading=tc.section_heading,
+                    page_number=tc.page_number,
                     embedding=emb,
                     department=actual_department,
                     access_level=actual_access_level,
