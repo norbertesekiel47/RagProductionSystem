@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import re
 import time
 import uuid
 from typing import Any
@@ -18,11 +20,14 @@ from app.api.schemas import (
 )
 from app.config import settings
 from app.llm.openai_client import openai_client
-from app.retrieval.hybrid import hybrid_retrieve
+from app.reasoning.planner import PlannerTransientError
+from app.reasoning.router import RouteType, classify_route, execute_route
 
 router = APIRouter()
 
 MAX_QUERY_TOKENS = 2000
+MAX_RETRIES = 3
+TRANSIENT_STATUS_CODES = {429, 503}
 
 
 def _default_access_levels(requested: list[str] | None) -> list[str]:
@@ -61,7 +66,6 @@ def _build_grounded_prompt(query: str, chunks: list[dict[str, Any]]) -> str:
 def _extract_citations_from_answer(answer: str, chunks: list[dict[str, Any]]) -> list[CitationItem]:
     """Map citation markers in the answer back to chunk metadata."""
     cited_indices: set[int] = set()
-    import re
     for match in re.finditer(r"\[(\d+)\]", answer):
         try:
             idx = int(match.group(1))
@@ -100,13 +104,16 @@ def _extract_citations_from_answer(answer: str, chunks: list[dict[str, Any]]) ->
     return citations
 
 
-def _build_refusal_response(query: str, latency_ms: int, reason: str) -> QueryResponse:
+def _build_refusal_response(
+    query: str, latency_ms: int, reason: str, plan: Plan | None = None
+) -> QueryResponse:
+    used_plan = plan or Plan(query_type="single_lookup", steps=[PlanStep(action="retrieve")])
     return QueryResponse(
         status="refused",
         answer=f"I cannot answer this from the available documents. {reason}".strip(),
         refusal_reason=reason,
         citations=[],
-        plan=Plan(query_type="single_lookup", steps=[PlanStep(action="retrieve")]),
+        plan=used_plan,
         query_log_id=str(uuid.uuid4()),
         latency_ms=latency_ms,
         validation=ValidationResult(
@@ -117,6 +124,55 @@ def _build_refusal_response(query: str, latency_ms: int, reason: str) -> QueryRe
             failed_node=None,
         ),
     )
+
+
+class GeneratorTransientError(Exception):
+    """Raised when all retries on a transient OpenAI error are exhausted."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.status_code = 503
+
+
+async def _generate_with_retry(
+    messages: list[dict[str, str]],
+    model: str | None = None,
+) -> str:
+    """Generate an answer with bounded retry on transient OpenAI errors."""
+    used_model = model or settings.GENERATION_MODEL
+    last_exc: Exception | None = None
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            resp = await openai_client.chat_completion(
+                messages=messages,
+                model=used_model,
+            )
+            content = resp.choices[0].message.content or ""
+            return content
+        except Exception as exc:
+            last_exc = exc
+            is_transient = False
+            if (
+                (hasattr(exc, "status_code") and exc.status_code in TRANSIENT_STATUS_CODES)
+                or (hasattr(exc, "code") and exc.code in TRANSIENT_STATUS_CODES)
+            ):
+                is_transient = True
+            else:
+                cause = getattr(exc, "__cause__", None) or exc
+                if hasattr(cause, "status_code") and cause.status_code in TRANSIENT_STATUS_CODES:
+                    is_transient = True
+
+            if not is_transient or attempt >= MAX_RETRIES:
+                break
+            await asyncio.sleep(2**attempt)
+
+    # If the last failure was transient and we exhausted retries, surface 503
+    if last_exc and (hasattr(last_exc, "status_code") and last_exc.status_code in TRANSIENT_STATUS_CODES):
+        raise GeneratorTransientError(
+            f"Generation failed after {MAX_RETRIES} attempts due to transient LLM error: {last_exc}"
+        ) from last_exc
+
+    raise last_exc or Exception("Generation failed after retries")
 
 
 @router.post("/query", response_model=QueryResponse)
@@ -153,42 +209,168 @@ async def query(request: QueryRequest) -> QueryResponse:
     if filters.updated_after is not None:
         filter_dict["updated_after"] = filters.updated_after
 
-    # Retrieve top-K chunks
-    retrieve_result = await hybrid_retrieve(
-        request.query,
-        top_k=8,
-        filters=filter_dict,
-        rerank=True,
-    )
+    # Classify route via reasoning engine
+    try:
+        route_type, plan = await classify_route(request.query)
+    except PlannerTransientError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"detail": str(exc)},
+        ) from exc
 
-    raw_results = retrieve_result["results"]
-    assert isinstance(raw_results, list)
-
-    if not raw_results:
+    # Handle clarify route
+    if route_type == RouteType.CLARIFY:
         latency_ms = int((time.time() - start_time) * 1000)
-        return _build_refusal_response(
-            request.query, latency_ms, "No relevant documents found."
+        return QueryResponse(
+            status="clarify",
+            answer=None,
+            clarification_question=plan.clarification_needed or "Could you clarify your question?",
+            refusal_reason=None,
+            citations=[],
+            plan=Plan(
+                query_type=plan.query_type,
+                requires_multi_agent=plan.requires_multi_agent,
+                steps=[
+                    PlanStep(
+                        action=s.action,
+                        index=s.index,
+                        input=s.args.get("query") if s.args else None,
+                        args=s.args,
+                        depends_on=s.depends_on,
+                    )
+                    for s in plan.steps
+                ],
+                clarification_needed=plan.clarification_needed,
+            ),
+            query_log_id=str(uuid.uuid4()),
+            latency_ms=latency_ms,
+            validation=ValidationResult(
+                gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
+                auditor=ValidationSubResult(verdict="pass", rationale=""),
+                strategist=ValidationSubResult(verdict="pass", rationale=""),
+                regeneration_count=0,
+                failed_node=None,
+            ),
         )
 
-    # Build grounded prompt
-    prompt = _build_grounded_prompt(request.query, raw_results)
+    # Handle cannot_answer route
+    if route_type == RouteType.CANNOT_ANSWER:
+        latency_ms = int((time.time() - start_time) * 1000)
+        return _build_refusal_response(
+            request.query,
+            latency_ms,
+            "The query is outside the scope of available documents.",
+            plan=Plan(
+                query_type=plan.query_type,
+                requires_multi_agent=plan.requires_multi_agent,
+                steps=[
+                    PlanStep(
+                        action=s.action,
+                        index=s.index,
+                        input=s.args.get("query") if s.args else None,
+                        args=s.args,
+                        depends_on=s.depends_on,
+                    )
+                    for s in plan.steps
+                ],
+                clarification_needed=plan.clarification_needed,
+            ),
+        )
 
-    # Generate answer
+    # Execute the route (single_lookup, multi_step, multi_agent)
+    route_result = await execute_route(
+        request.query,
+        route_type,
+        plan,
+        default_filters=filter_dict,
+    )
+
+    # Extract retrieved chunks from step outputs
+    raw_results: list[dict[str, Any]] = []
+    step_outputs = route_result.get("step_outputs", {})
+    for _step_idx, output in step_outputs.items():
+        if isinstance(output, dict) and "results" in output:
+            results_list = output["results"]
+            if isinstance(results_list, list):
+                for item in results_list:
+                    if isinstance(item, dict) and "chunk_id" in item:
+                        raw_results.append(item)
+
+    # Deduplicate by chunk_id
+    seen_ids: set[str] = set()
+    deduped_results: list[dict[str, Any]] = []
+    for item in raw_results:
+        cid = str(item.get("chunk_id", ""))
+        if cid and cid not in seen_ids:
+            seen_ids.add(cid)
+            deduped_results.append(item)
+
+    # Build response plan object
+    response_plan = Plan(
+        query_type=plan.query_type,
+        requires_multi_agent=plan.requires_multi_agent,
+        steps=[
+            PlanStep(
+                action=s.action,
+                index=s.index,
+                input=s.args.get("query") if s.args else None,
+                args=s.args,
+                depends_on=s.depends_on,
+            )
+            for s in plan.steps
+        ],
+        clarification_needed=plan.clarification_needed,
+    )
+
+    # If no chunks retrieved, refuse
+    if not deduped_results:
+        latency_ms = int((time.time() - start_time) * 1000)
+        return _build_refusal_response(
+            request.query,
+            latency_ms,
+            "No relevant documents found.",
+            plan=response_plan,
+        )
+
+    # Check if any step was a calculator/sql with a computed result
+    computed_value: Any | None = None
+    for output in step_outputs.values():
+        if isinstance(output, dict):
+            if output.get("tool") == "calc" and output.get("status") == "ok":
+                computed_value = output.get("result")
+            if output.get("tool") == "sql" and output.get("status") == "ok":
+                rows = output.get("rows", [])
+                if rows:
+                    computed_value = rows
+
+    # Build grounded prompt
+    prompt = _build_grounded_prompt(request.query, deduped_results)
+
+    # If a numeric result was computed, augment the prompt
+    if computed_value is not None:
+        prompt += f"\n\nComputed value from tools: {computed_value}\n"
+        prompt += "Include this exact computed value in your answer.\n"
+
+    # Generate answer with retry
     messages = [
         {"role": "system", "content": "You are a concise, factual assistant."},
         {"role": "user", "content": prompt},
     ]
 
     try:
-        resp = await openai_client.chat_completion(
-            messages=messages,
-            model=settings.GENERATION_MODEL,
-        )
-        answer = resp.choices[0].message.content or ""
+        answer = await _generate_with_retry(messages)
+    except GeneratorTransientError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"detail": str(exc)},
+        ) from exc
     except Exception:
         latency_ms = int((time.time() - start_time) * 1000)
         return _build_refusal_response(
-            request.query, latency_ms, "Generation service unavailable."
+            request.query,
+            latency_ms,
+            "Generation service unavailable.",
+            plan=response_plan,
         )
 
     latency_ms = int((time.time() - start_time) * 1000)
@@ -204,13 +386,12 @@ async def query(request: QueryRequest) -> QueryResponse:
             refusal_reason = "Insufficient information in retrieved documents."
 
     # Build citations
-    citations = _extract_citations_from_answer(answer, raw_results)
+    citations = _extract_citations_from_answer(answer, deduped_results)
     if status == "answered" and not citations:
         # Fallback: cite all retrieved chunks if the LLM forgot markers
-        citations = _extract_citations_from_answer("", raw_results)
+        citations = _extract_citations_from_answer("", deduped_results)
 
     # Strip inline citation markers from the final answer text for cleanliness
-    import re
     clean_answer = re.sub(r"\[\d+\]", "", answer).strip()
 
     query_log_id = str(uuid.uuid4())
@@ -221,10 +402,7 @@ async def query(request: QueryRequest) -> QueryResponse:
         clarification_question=None,
         refusal_reason=refusal_reason,
         citations=citations,
-        plan=Plan(
-            query_type="single_lookup",
-            steps=[PlanStep(action="retrieve", input=request.query)],
-        ),
+        plan=response_plan,
         query_log_id=query_log_id,
         latency_ms=latency_ms,
         validation=ValidationResult(

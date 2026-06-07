@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class IngestResponse(BaseModel):
@@ -78,6 +79,8 @@ class ChunkListResponse(BaseModel):
 
 
 class RetrieveFilter(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     departments: list[str] | None = None
     access_levels: list[str] | None = None
     updated_after: datetime | None = None
@@ -85,6 +88,8 @@ class RetrieveFilter(BaseModel):
 
 
 class RetrieveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     query: str
     top_k: int = Field(default=10, ge=1, le=1000)
     filters: RetrieveFilter | None = None
@@ -122,7 +127,9 @@ class CitationItem(BaseModel):
 
 class PlanStep(BaseModel):
     action: str
+    index: int | None = None
     input: str | None = None
+    args: dict[str, Any] | None = None
     depends_on: list[int] | None = None
 
 
@@ -130,6 +137,7 @@ class Plan(BaseModel):
     query_type: str
     requires_multi_agent: bool = False
     steps: list[PlanStep]
+    clarification_needed: str | None = None
 
 
 class ValidationSubResult(BaseModel):
@@ -147,6 +155,8 @@ class ValidationResult(BaseModel):
 
 
 class QueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     query: str
     filters: RetrieveFilter | None = None
     force_judge: bool = False

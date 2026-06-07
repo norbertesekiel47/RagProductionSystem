@@ -177,7 +177,7 @@ class TestStateless:
         # refuse, or clarify. It should NOT contain the refund window answer.
         # We assert that B's answer does not reference A's specific topic
         # (refund window / 30-day / 60-day) in a way that assumes continuity.
-        answer_b = body_b.get("answer", "").lower()
+        answer_b = (body_b.get("answer") or "").lower()
         # Premium members is not in our corpus, so B should refuse or clarify
         # or at minimum not fabricate continuity with A.
         assert "refund" not in answer_b or body_b["status"] != "answered"

@@ -46,29 +46,32 @@ async def retrieve(request: RetrieveRequest) -> RetrieveResponse:
         rerank=request.rerank,
     )
 
-    raw_results = result["results"]
-    assert isinstance(raw_results, list)
+    raw_results = result.get("results", [])
+    if not isinstance(raw_results, list):
+        raise HTTPException(status_code=500, detail="Unexpected retrieval result format")
 
     results: list[RetrieveResultItem] = []
     for item in raw_results:
-        assert isinstance(item, dict)
+        if not isinstance(item, dict):
+            continue
         results.append(
             RetrieveResultItem(
-                chunk_id=str(item["chunk_id"]),
-                document_id=str(item["document_id"]),
-                document_filename=str(item["document_filename"]),
-                section_heading=str(item["section_heading"]),
+                chunk_id=str(item.get("chunk_id", "")),
+                document_id=str(item.get("document_id", "")),
+                document_filename=str(item.get("document_filename", "")),
+                section_heading=str(item.get("section_heading", "")),
                 page_number=item.get("page_number") if item.get("page_number") is not None else None,
-                version=int(item["version"]),
-                text=str(item["text"]),
-                score=float(item["score"]),
-                match_sources=[str(s) for s in item["match_sources"]],
-                access_level=str(item["access_level"]),
+                version=int(item.get("version", 1)),
+                text=str(item.get("text", "")),
+                score=float(item.get("score", 0.0)),
+                match_sources=[str(s) for s in item.get("match_sources", [])],
+                access_level=str(item.get("access_level", "all_employees")),
             )
         )
 
-    took_ms = result["took_ms"]
-    assert isinstance(took_ms, int)
+    took_ms = result.get("took_ms", 0)
+    if not isinstance(took_ms, int):
+        took_ms = int(took_ms) if isinstance(took_ms, (int, float)) else 0
 
     return RetrieveResponse(
         query=request.query,
