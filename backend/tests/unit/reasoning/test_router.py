@@ -55,7 +55,7 @@ async def test_classify_route_cannot_answer(mock_plan_query):
     plan = QueryPlan(query_type="cannot_answer", steps=[])
     mock_plan_query.return_value = plan
 
-    route, returned_plan = await classify_route("what is the weather in mars?")
+    route, returned_plan = await classify_route("weather on mars")
 
     assert route == RouteType.CANNOT_ANSWER
     assert returned_plan is plan
@@ -135,6 +135,36 @@ async def test_classify_route_single_lookup_no_steps(mock_plan_query):
     route, _ = await classify_route("no steps")
 
     assert route == RouteType.SINGLE_LOOKUP
+
+
+@pytest.mark.asyncio
+async def test_classify_route_fast_path_skips_planner(mock_plan_query):
+    """Fast path: simple factual questions skip the planner LLM call."""
+    # "What is the refund policy?" matches the factual pattern and is >=4 words
+    route, plan = await classify_route("What is the refund policy?")
+
+    assert route == RouteType.SINGLE_LOOKUP
+    assert plan.query_type == "single_lookup"
+    assert len(plan.steps) == 1
+    assert plan.steps[0].action == "retrieve"
+    # Planner should NOT have been called
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_fast_path_short_queries_go_to_planner(mock_plan_query):
+    """Fast path: short queries (<4 words) go through the planner for clarification."""
+    plan = QueryPlan(
+        query_type="clarify",
+        clarification_needed="Which policy?",
+        steps=[],
+    )
+    mock_plan_query.return_value = plan
+
+    route, _ = await classify_route("the policy")
+
+    assert route == RouteType.CLARIFY
+    assert mock_plan_query.call_count == 1
 
 
 # ---------------------------------------------------------------------------

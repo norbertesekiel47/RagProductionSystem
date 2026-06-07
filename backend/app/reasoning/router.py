@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from typing import Any
 
@@ -15,8 +16,70 @@ class RouteType(StrEnum):
     CANNOT_ANSWER = "cannot_answer"
 
 
+# Patterns that suggest the query needs multi-step planning or clarification
+_MULTI_STEP_INDICATORS = re.compile(
+    r"(?:compare|versus|vs\.|difference between|and also|summarize.*and|"
+    r"calculate|compute|how many.*total|list.*and|"
+    r"what about|according to.*and)",
+    re.IGNORECASE,
+)
+
+
+def _looks_like_simple_lookup(query: str) -> bool:
+    """Heuristic: does this query look like a simple factual lookup?
+
+    If so, we skip the planner LLM call and use a deterministic single-step
+    plan, saving 1-10+ seconds of latency for the common case.
+
+    Conservative: only triggers for short, specific factual questions that
+    mention a concrete topic. Vague, ambiguous, or multi-step queries
+    always go through the planner.
+    """
+    q = query.strip()
+    # Long queries likely need planning
+    if len(q.split()) > 25:
+        return False
+    # Multi-step keywords need the planner
+    if _MULTI_STEP_INDICATORS.search(q):
+        return False
+    # Very short or vague queries (<4 words) need the planner for clarification
+    if len(q.split()) < 4:
+        return False
+    # Queries that look like factual questions with specific content indicators
+    # (contain "what is", "how", "when", etc. AND a specific topic noun)
+    factual_pattern = re.compile(
+        r"^(?:what(?:'s| is)|how (?:do|does|many|much|long|far)"
+        r"|when (?:is|does|was|did)"
+        r"|where (?:is|does|can)"
+        r"|tell me about|explain)\b",
+        re.IGNORECASE,
+    )
+    return bool(factual_pattern.search(q))
+
+
 async def classify_route(query: str) -> tuple[RouteType, QueryPlan]:
-    """Plan the query and classify the execution route."""
+    """Plan the query and classify the execution route.
+
+    Uses a fast deterministic path for simple factual queries
+    to avoid the planner LLM latency overhead.
+    """
+    # Fast path: simple factual queries skip the planner LLM call entirely
+    if _looks_like_simple_lookup(query):
+        plan = QueryPlan(
+            query_type="single_lookup",
+            requires_multi_agent=False,
+            steps=[
+                QueryPlanStep(
+                    index=0,
+                    action="retrieve",
+                    args={"query": query},
+                )
+            ],
+            clarification_needed=None,
+        )
+        return RouteType.SINGLE_LOOKUP, plan
+
+    # Complex queries: use the LLM planner
     plan = await plan_query(query)
 
     if plan.clarification_needed:
