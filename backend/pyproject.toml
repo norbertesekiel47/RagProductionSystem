@@ -26,7 +26,7 @@ asyncio_mode = "auto"
 markers = [
     "goldenset: golden test set (deselected by default)",
 ]
-addopts = "-m 'not goldenset'"
+addopts = "-m 'not goldenset' --dist loadfile"
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

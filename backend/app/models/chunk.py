@@ -50,7 +50,7 @@ class Chunk(Base):
     access_level: Mapped[str] = mapped_column(
         Text, nullable=False, server_default="all_employees"
     )
-    version: Mapped[str] = mapped_column(Text, nullable=False, server_default="v1")
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class IngestResponse(BaseModel):
@@ -12,18 +12,27 @@ class IngestResponse(BaseModel):
     error: str | None = None
 
 
+class DocumentChainItem(BaseModel):
+    id: str
+    version: int
+    superseded_by: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
 class DocumentItem(BaseModel):
     id: str
     source_uri: str
     filename: str
     content_hash: str
-    version: str
+    version: int
     superseded_by: str | None = None
     department: str | None = None
     access_level: str
     created_at: datetime
     updated_at: datetime
     ingest_status: str | None = None
+    version_chain: list[DocumentChainItem] | None = None
 
 
 class DocumentListResponse(BaseModel):
@@ -55,7 +64,7 @@ class ChunkResponse(BaseModel):
     has_embedding: bool = True
     department: str | None = None
     access_level: str
-    version: str
+    version: int
     created_at: datetime
     updated_at: datetime
 
@@ -66,3 +75,36 @@ class ChunkListResponse(BaseModel):
     offset: int
     total: int
     next_offset: int | None = None
+
+
+class RetrieveFilter(BaseModel):
+    departments: list[str] | None = None
+    access_levels: list[str] | None = None
+    updated_after: datetime | None = None
+    include_archived: bool = False
+
+
+class RetrieveRequest(BaseModel):
+    query: str
+    top_k: int = Field(default=10, ge=1, le=1000)
+    filters: RetrieveFilter | None = None
+    rerank: bool = True
+
+
+class RetrieveResultItem(BaseModel):
+    chunk_id: str
+    document_id: str
+    document_filename: str
+    section_heading: str
+    page_number: int | None = None
+    version: int
+    text: str
+    score: float
+    match_sources: list[str]
+    access_level: str
+
+
+class RetrieveResponse(BaseModel):
+    query: str
+    took_ms: int
+    results: list[RetrieveResultItem]

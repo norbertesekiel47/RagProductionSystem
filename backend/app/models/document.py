@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Text, desc, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, Text, desc, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -27,7 +27,9 @@ class Document(Base):
     source_uri: Mapped[str] = mapped_column(Text, nullable=False)
     filename: Mapped[str] = mapped_column(Text, nullable=False)
     content_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    version: Mapped[str] = mapped_column(Text, nullable=False, server_default="v1")
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="1"
+    )
     superseded_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("documents.id"), nullable=True
     )

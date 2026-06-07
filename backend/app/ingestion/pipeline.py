@@ -37,6 +37,12 @@ def _advisory_lock_key(content_hash: str) -> int:
     return int(content_hash[:16], 16) % (2**63)
 
 
+def _source_uri_lock_key(source_uri: str) -> int:
+    """Convert source_uri to a signed 64-bit integer for pg_advisory_xact_lock."""
+    sha = hashlib.sha256(source_uri.encode("utf-8")).hexdigest()
+    return int(sha[:16], 16) % (2**63)
+
+
 class Pipeline:
     async def run(
         self,
@@ -46,7 +52,7 @@ class Pipeline:
         source_uri: str | None = None,
         department: str | None = None,
         access_level: str | None = None,
-        version: str | None = None,
+        version: int | None = None,
     ) -> dict[str, object]:
         if not os.path.exists(file_path):
             raise FileNotFoundError(file_path)
@@ -54,11 +60,16 @@ class Pipeline:
         content_hash = _compute_content_hash(file_path)
         actual_filename = filename or Path(file_path).name
         actual_source_uri = source_uri or actual_filename
-        actual_access_level = access_level or "all_employees"
-        actual_version = version or "v1"
         fallback_heading = Path(actual_filename).stem
 
         async with async_session() as session, session.begin():
+            # Advisory lock on source_uri to serialize version chains for the same source
+            uri_lock_key = _source_uri_lock_key(actual_source_uri)
+            await session.execute(
+                text("SELECT pg_advisory_xact_lock(CAST(:lock_key AS bigint))"),
+                {"lock_key": uri_lock_key},
+            )
+
             # Advisory lock keyed on content_hash for concurrent safety
             lock_key = _advisory_lock_key(content_hash)
             await session.execute(
@@ -66,7 +77,7 @@ class Pipeline:
                 {"lock_key": lock_key},
             )
 
-            # Check for existing document
+            # Check for existing document by content_hash (idempotency)
             existing_result = await session.execute(
                 select(Document).where(Document.content_hash == content_hash)
             )
@@ -101,8 +112,8 @@ class Pipeline:
                     filename=actual_filename,
                     content_hash=content_hash,
                     ingest_status="failed",
-                    version=actual_version,
-                    access_level=actual_access_level,
+                    version=version or 1,
+                    access_level=access_level or "all_employees",
                     department=department,
                     metadata_json={"error": str(exc)},
                 )
@@ -115,6 +126,11 @@ class Pipeline:
                     "error": str(exc),
                 }
 
+            # Extract metadata from frontmatter if not explicitly provided
+            meta = parsed.metadata or {}
+            actual_department = department or meta.get("department")
+            actual_access_level = access_level or meta.get("access_level") or "all_employees"
+
             # Structure analysis + chunking
             tree = analyze(parsed)
             text_chunks = chunk_tree(tree, fallback_heading=fallback_heading)
@@ -125,9 +141,9 @@ class Pipeline:
                     filename=actual_filename,
                     content_hash=content_hash,
                     ingest_status="failed",
-                    version=actual_version,
+                    version=version or 1,
                     access_level=actual_access_level,
-                    department=department,
+                    department=actual_department,
                     metadata_json={"error": "No chunks produced"},
                 )
                 session.add(doc)
@@ -139,6 +155,20 @@ class Pipeline:
                     "error": "No chunks produced",
                 }
 
+            # Determine version number for this source_uri
+            # Find the latest existing version for this source_uri
+            latest_result = await session.execute(
+                select(Document)
+                .where(Document.source_uri == actual_source_uri)
+                .where(Document.superseded_by.is_(None))
+                .order_by(Document.created_at.desc())
+            )
+            latest_doc = latest_result.scalars().first()
+            actual_version = version or 1
+            if latest_doc is not None:
+                actual_version = latest_doc.version + 1
+                # Mark the previous latest as superseded (will be done after flush)
+
             # Create document row
             doc = Document(
                 source_uri=actual_source_uri,
@@ -147,10 +177,14 @@ class Pipeline:
                 ingest_status="embedding",
                 version=actual_version,
                 access_level=actual_access_level,
-                department=department,
+                department=actual_department,
             )
             session.add(doc)
             await session.flush()
+
+            # Update previous latest version's superseded_by pointer
+            if latest_doc is not None:
+                latest_doc.superseded_by = doc.id
 
             # Embed chunk texts
             texts = [c.text for c in text_chunks]
@@ -168,7 +202,7 @@ class Pipeline:
                     chunk_type=tc.chunk_type,
                     section_heading=tc.section_heading,
                     embedding=emb,
-                    department=department,
+                    department=actual_department,
                     access_level=actual_access_level,
                     version=actual_version,
                 )

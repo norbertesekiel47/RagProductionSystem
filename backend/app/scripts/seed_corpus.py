@@ -79,7 +79,7 @@ async def _seed_file(path: Path) -> dict[str, Any]:
         source_uri=meta["source_uri"],
         department=meta["department"],
         access_level=meta["access_level"],
-        version="v1",
+        version=1,
     )
 
     chunk_count = cast(int, result["chunk_count"])

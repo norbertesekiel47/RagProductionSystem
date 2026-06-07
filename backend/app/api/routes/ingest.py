@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated, cast
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from app.api.schemas import IngestResponse
 from app.ingestion.parser import ParseError
@@ -35,7 +35,10 @@ def _is_allowed(filename: str) -> bool:
 
 
 @router.post("/ingest", response_model=IngestResponse)
-async def ingest(file: Annotated[UploadFile, File()]) -> IngestResponse:
+async def ingest(
+    file: Annotated[UploadFile, File()],
+    source_uri: Annotated[str | None, Form()] = None,
+) -> IngestResponse:
     filename = file.filename or "unknown"
 
     if not _is_allowed(filename):
@@ -58,11 +61,12 @@ async def ingest(file: Annotated[UploadFile, File()]) -> IngestResponse:
         with open(tmp_path, "wb") as f:
             f.write(contents)
 
+        actual_source_uri = source_uri or filename
         pipeline = Pipeline()
         result = await pipeline.run(
             tmp_path,
             filename=filename,
-            source_uri=filename,
+            source_uri=actual_source_uri,
         )
 
         return IngestResponse(

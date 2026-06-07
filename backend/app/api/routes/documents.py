@@ -5,12 +5,45 @@ import uuid
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 
-from app.api.schemas import ChunkListResponse, ChunkQuestionItem, ChunkResponse, DocumentItem, DocumentListResponse
+from app.api.schemas import (
+    ChunkListResponse,
+    ChunkQuestionItem,
+    ChunkResponse,
+    DocumentChainItem,
+    DocumentItem,
+    DocumentListResponse,
+)
 from app.db import async_session
 from app.models.chunk import Chunk
 from app.models.document import Document
 
 router = APIRouter()
+
+
+async def _build_version_chain(session, doc: Document) -> list[DocumentChainItem]:
+    """Build a version chain for a document, including all versions ordered by created_at."""
+    # Find the earliest version in the chain by following backwards
+    # (there's no backwards pointer, so we find all docs with the same source_uri)
+    stmt = (
+        select(Document)
+        .where(Document.source_uri == doc.source_uri)
+        .order_by(Document.created_at.asc())
+    )
+    result = await session.execute(stmt)
+    all_versions = result.scalars().all()
+
+    chain: list[DocumentChainItem] = []
+    for v in all_versions:
+        chain.append(
+            DocumentChainItem(
+                id=str(v.id),
+                version=v.version,
+                superseded_by=str(v.superseded_by) if v.superseded_by else None,
+                created_at=v.created_at,
+                updated_at=v.updated_at,
+            )
+        )
+    return chain
 
 
 @router.get("/documents", response_model=DocumentListResponse)
@@ -83,6 +116,8 @@ async def get_document(doc_id: str) -> DocumentItem:
         if doc is None:
             raise HTTPException(status_code=404, detail="Document not found")
 
+        version_chain = await _build_version_chain(session, doc)
+
         return DocumentItem(
             id=str(doc.id),
             source_uri=doc.source_uri,
@@ -95,6 +130,7 @@ async def get_document(doc_id: str) -> DocumentItem:
             created_at=doc.created_at,
             updated_at=doc.updated_at,
             ingest_status=doc.ingest_status,
+            version_chain=version_chain,
         )
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
 
 from app.api.schemas import ChunkQuestionItem, ChunkResponse
@@ -12,12 +12,23 @@ from app.models.chunk import Chunk
 router = APIRouter()
 
 
+def _parse_access_levels(access_levels: str | None) -> list[str]:
+    if access_levels is None or access_levels.strip() == "":
+        return ["all_employees"]
+    return [level.strip() for level in access_levels.split(",") if level.strip()]
+
+
 @router.get("/chunks/{chunk_id}", response_model=ChunkResponse)
-async def get_chunk(chunk_id: str) -> ChunkResponse:
+async def get_chunk(
+    chunk_id: str,
+    access_levels: str | None = Query(None),
+) -> ChunkResponse:
     try:
         parsed_id = uuid.UUID(chunk_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Invalid chunk id") from exc
+
+    allowed = _parse_access_levels(access_levels)
 
     async with async_session() as session:
         stmt = select(Chunk).where(Chunk.id == parsed_id)
@@ -26,6 +37,12 @@ async def get_chunk(chunk_id: str) -> ChunkResponse:
 
         if chunk is None:
             raise HTTPException(status_code=404, detail="Chunk not found")
+
+        if chunk.access_level not in allowed:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Access denied: insufficient access level for this chunk"},
+            )
 
         questions = [
             ChunkQuestionItem(id=str(q.id), question=q.question)
