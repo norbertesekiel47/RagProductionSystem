@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from typing import Any, Literal
 
@@ -86,7 +87,6 @@ async def _call_planner_llm(query: str) -> QueryPlan:
     latency_ms = (time.time() - start) * 1000
 
     content = resp.choices[0].message.content or ""
-    import json
     try:
         parsed = json.loads(content)
     except json.JSONDecodeError as exc:
