@@ -24,7 +24,8 @@ async def generate_summary(text: str) -> str:
                 {
                     "role": "system",
                     "content": (
-                        "You are a helpful summarizer. Summarize the provided text in 2-4 clear sentences. "
+                        "You are a helpful summarizer. Summarize the provided text in exactly 2-4 clear sentences. "
+                        "Never write fewer than 2 sentences or more than 4 sentences. "
                         "Return a JSON object with a single key 'summary' containing the summary string."
                     ),
                 },

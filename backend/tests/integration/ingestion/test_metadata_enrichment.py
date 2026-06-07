@@ -30,7 +30,9 @@ def small_md_path():
             f"This is a short document used for testing the metadata enrichment pipeline ({uid}). "
             f"It contains multiple sentences so that the summarizer can produce a concise summary. "
             f"The pipeline extracts keywords and generates hypothetical questions for each chunk. "
-            f"These questions help with retrieval and improve search accuracy across the corpus.\n"
+            f"These questions help with retrieval and improve search accuracy across the corpus. "
+            f"The system processes documents asynchronously and stores embeddings in a vector database. "
+            f"Each chunk receives a structured summary that captures the main ideas clearly and briefly.\n"
         )
         path = f.name
     yield path
