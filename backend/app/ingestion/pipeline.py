@@ -228,7 +228,7 @@ class Pipeline:
                         logger.warning("Keywords failed for chunk %s: %s", chunk.id, exc)
                         chunk.keywords = []
                     try:
-                        questions = await generate_questions(tc.text)
+                        questions = await generate_questions(tc.text, tc.chunk_type)
                     except Exception as exc:
                         logger.warning("Questions failed for chunk %s: %s", chunk.id, exc)
                         questions = []

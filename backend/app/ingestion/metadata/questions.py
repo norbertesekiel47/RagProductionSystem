@@ -25,21 +25,34 @@ def _dedupe_questions(questions: list[str]) -> list[str]:
     return out
 
 
-async def generate_questions(text: str) -> list[str]:
+async def generate_questions(text: str, chunk_type: str = "paragraph") -> list[str]:
     model = settings.GENERATION_MODEL
+    if chunk_type == "table":
+        system_content = (
+            "You are a question generator. The provided text is a data table. "
+            "Generate 3-5 hypothetical questions that someone might ask about specific "
+            "values, comparisons, or facts contained in the table rows. Focus on concrete "
+            "data points (e.g., 'How many weeks of parental leave do California employees get?', "
+            "'Which state has the longest parental leave?'). Each question must end with a "
+            "question mark. Return exactly 3-5 items, no more, no fewer. "
+            "Return a JSON object with a single key 'questions' containing a list "
+            "of strings."
+        )
+    else:
+        system_content = (
+            "You are a question generator. Generate 3-5 hypothetical questions "
+            "that someone might ask about the provided text. Each question must "
+            "end with a question mark. Return exactly 3-5 items, no more, no fewer. "
+            "Return a JSON object with a single key 'questions' containing a list "
+            "of strings."
+        )
     try:
         resp = await openai_client.chat_completion(
             model=model,
             messages=[
                 {
                     "role": "system",
-                    "content": (
-                        "You are a question generator. Generate 3-5 hypothetical questions "
-                        "that someone might ask about the provided text. Each question must "
-                        "end with a question mark. Return exactly 3-5 items, no more, no fewer. "
-                        "Return a JSON object with a single key 'questions' containing a list "
-                        "of strings."
-                    ),
+                    "content": system_content,
                 },
                 {
                     "role": "user",

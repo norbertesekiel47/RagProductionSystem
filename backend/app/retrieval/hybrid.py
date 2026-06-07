@@ -94,14 +94,14 @@ async def hybrid_retrieve(
         async with async_session() as session:
             from sqlalchemy import select
 
-            stmt = select(Chunk).where(Chunk.id.in_(chunk_ids))  # type: ignore[arg-type]
+            stmt = select(Chunk).where(Chunk.id.in_(chunk_ids))
             result = await session.execute(stmt)
             for chunk in result.scalars().all():
                 chunk_map[chunk.id] = chunk
 
             doc_ids = list({c.document_id for c in chunk_map.values()})
             if doc_ids:
-                stmt_doc = select(Document).where(Document.id.in_(doc_ids))  # type: ignore[arg-type]
+                stmt_doc = select(Document).where(Document.id.in_(doc_ids))
                 doc_result = await session.execute(stmt_doc)
                 for doc in doc_result.scalars().all():
                     doc_map[doc.id] = doc
@@ -112,7 +112,11 @@ async def hybrid_retrieve(
         c = chunk_map.get(cid)
         if c is None:
             continue
-        candidates.append((cid, c.text, rrf_score))
+        # Give table chunks richer context for the cross-encoder
+        rerank_text = c.text
+        if c.chunk_type == "table" and c.section_heading:
+            rerank_text = f"{c.section_heading}: {c.text}"
+        candidates.append((cid, rerank_text, rrf_score))
 
     # Rerank if enabled
     if rerank and candidates:

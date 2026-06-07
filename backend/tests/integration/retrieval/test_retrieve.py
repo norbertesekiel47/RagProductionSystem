@@ -228,7 +228,9 @@ def test_retrieve_empty_filters_object_behaves_like_default():
     ids2 = [r["chunk_id"] for r in body_empty_filter["results"]]
     # Use set equality: approximate vector search can cause minor ordering
     # differences at tied-score positions, but the result set must be identical
-    assert set(ids1) == set(ids2), f"Result sets differ: no_filter has {len(ids1)} ids, empty_filter has {len(ids2)} ids"
+    assert set(ids1) == set(ids2), (
+        f"Result sets differ: no_filter has {len(ids1)} ids, empty_filter has {len(ids2)} ids"
+    )
 
 
 def test_retrieve_composes_or_within_access_levels():
