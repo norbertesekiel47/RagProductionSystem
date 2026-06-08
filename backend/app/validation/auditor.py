@@ -33,11 +33,6 @@ async def auditor_check(
 
     Catches hallucinations and unsupported claims. Emits per-claim verdicts.
     """
-    # Short-circuit: if answer is the canonical refusal, auditor passes
-    canonical = "I cannot answer this from the available documents."
-    if canonical.lower() in answer.lower():
-        return ValidationSubResult(score=1.0, verdict="pass", rationale="Canonical refusal detected")
-
     chunk_texts = "\n\n".join(
         f"chunk_id={c.get('chunk_id', 'unknown')}\nsection={c.get('section_heading', '')}\n{c.get('text', '')[:800]}"
         for c in chunks

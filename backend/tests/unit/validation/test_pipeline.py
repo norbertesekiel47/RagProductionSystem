@@ -274,6 +274,87 @@ class TestValidationPipeline:
         assert au_calls[0] == 1
         assert st_calls[0] == 1
 
+    async def test_auditor_fail_then_refusal_preserved_after_regeneration(self, monkeypatch, sample_chunks):
+        """Auditor fails first pass, regeneration produces a canonical refusal,
+        second pass passes — the final result must preserve the first-pass
+        auditor failure so the response shows what triggered regeneration."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value="I cannot answer this from the available documents."),
+        )
+
+        # Patch first-pass auditor to fail, overriding the default mock
+        async def au1(answer, chunks):
+            # Only fail on first call (first pass); second call (second pass) passes
+            au1.call_count = getattr(au1, "call_count", 0) + 1
+            if au1.call_count == 1:
+                return ValidationSubResult(score=0.1, verdict="fail", rationale="Unsupported claims")
+            return ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")
+
+        monkeypatch.setattr("app.validation.pipeline.auditor_check", au1)
+
+        result = await run_validation_pipeline(
+            query="Q",
+            answer="Bad.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "refused"
+        assert result.answer == "I cannot answer this from the available documents."
+        assert result.validation.regeneration_count == 1
+        assert result.validation.failed_node == "auditor"
+        assert result.validation.auditor.verdict == "fail"
+        assert result.validation.auditor.rationale == "Unsupported claims"
+
+    async def test_gatekeeper_fail_then_refusal_preserved_after_regeneration(self, monkeypatch, sample_chunks):
+        """Gatekeeper fails first pass, regeneration produces a canonical refusal,
+        second pass passes — the final result must preserve the first-pass
+        gatekeeper failure."""
+        async def gk(query, answer, chunks):
+            gk.call_count = getattr(gk, "call_count", 0) + 1
+            if gk.call_count == 1:
+                return ValidationSubResult(score=0.2, verdict="fail", rationale="Off-topic")
+            return ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")
+
+        monkeypatch.setattr("app.validation.pipeline.gatekeeper_check", gk)
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value="I cannot answer this from the available documents."),
+        )
+
+        result = await run_validation_pipeline(
+            query="Q",
+            answer="Bad.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "refused"
+        assert result.answer == "I cannot answer this from the available documents."
+        assert result.validation.regeneration_count == 1
+        assert result.validation.failed_node == "gatekeeper"
+        assert result.validation.gatekeeper.verdict == "fail"
+        assert result.validation.gatekeeper.rationale == "Off-topic"
+
     async def test_canonical_refusal_no_appended_rationale(self, monkeypatch, sample_chunks):
         """A refused answer contains exactly the canonical refusal text."""
         monkeypatch.setattr(

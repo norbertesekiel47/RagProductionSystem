@@ -28,11 +28,6 @@ async def strategist_check(
 
     Emits a freshness caveat when the answer relies on archived or superseded content.
     """
-    # Short-circuit: if answer is the canonical refusal, strategist passes
-    canonical = "I cannot answer this from the available documents."
-    if canonical.lower() in answer.lower():
-        return ValidationSubResult(score=1.0, verdict="pass", rationale="Canonical refusal detected")
-
     # Build chunk metadata for version analysis
     chunk_info = "\n".join(
         f"chunk_id={c.get('chunk_id', 'unknown')} | "

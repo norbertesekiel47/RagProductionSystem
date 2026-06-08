@@ -28,11 +28,6 @@ async def gatekeeper_check(
 
     Detects off-topic drift and identifies offending chunks to exclude from citations.
     """
-    # Short-circuit: if answer is the canonical refusal, gatekeeper passes
-    canonical = "I cannot answer this from the available documents."
-    if canonical.lower() in answer.lower():
-        return ValidationSubResult(score=1.0, verdict="pass", rationale="Canonical refusal detected")
-
     chunk_texts = "\n\n".join(
         f"chunk_id={c.get('chunk_id', 'unknown')}\n{c.get('text', '')[:500]}"
         for c in chunks

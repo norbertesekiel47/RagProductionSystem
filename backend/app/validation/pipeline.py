@@ -121,6 +121,7 @@ async def run_validation_pipeline(
     current_chunks = list(chunks)
     regeneration_count = 0
     failed_node: str | None = None
+    first_pass_failed_node: str | None = None
 
     # First pass
     gk1 = await gatekeeper_check(query, current_answer, current_chunks)
@@ -128,6 +129,7 @@ async def run_validation_pipeline(
     st1: ValidationSubResult | None = None
     if gk1.verdict == "fail":
         failed_node = "gatekeeper"
+        first_pass_failed_node = "gatekeeper"
         excluded = gk1.excluded_chunk_ids or []
         if excluded:
             current_chunks = _filter_chunks(current_chunks, excluded)
@@ -135,10 +137,12 @@ async def run_validation_pipeline(
         au1 = await auditor_check(current_answer, current_chunks)
         if au1.verdict == "fail":
             failed_node = "auditor"
+            first_pass_failed_node = "auditor"
         else:
             st1 = await strategist_check(query, current_answer, current_chunks)
             if st1.verdict == "fail":
                 failed_node = "strategist"
+                first_pass_failed_node = "strategist"
 
     gk2: ValidationSubResult | None = None
     au2: ValidationSubResult | None = None
@@ -181,6 +185,20 @@ async def run_validation_pipeline(
     final_gk = gk2 if gk2 is not None else gk1
     final_au = au2 if au2 is not None else au1
     final_st = st2 if st2 is not None else st1
+
+    # If regeneration produced a canonical refusal, preserve the first-pass
+    # failure that triggered regeneration so the response reflects what
+    # caused the refusal.
+    if regeneration_count > 0 and CANONICAL_REFUSAL.lower() in current_answer.lower():
+        if first_pass_failed_node == "gatekeeper" and gk1 is not None:
+            failed_node = "gatekeeper"
+            final_gk = gk1
+        elif first_pass_failed_node == "auditor" and au1 is not None:
+            failed_node = "auditor"
+            final_au = au1
+        elif first_pass_failed_node == "strategist" and st1 is not None:
+            failed_node = "strategist"
+            final_st = st1
 
     # For the rare case where au/st were never run in either pass,
     # run them once to ensure complete validation data.

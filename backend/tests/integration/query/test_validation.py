@@ -52,11 +52,8 @@ class TestValidationPipelineM7:
         """A query on a topic not covered by any document should be refused.
 
         Invariants: status='refused', answer contains canonical refusal substring,
-        no fabricated facts, regeneration_count <= 1.
-
-        NOTE: If the generation model refuses immediately on the first pass,
-        the auditor short-circuits to 'pass' and regeneration_count is 0.
-        This is acceptable — the user-visible outcome is the same.
+        no fabricated facts, regeneration_count == 1, the failing validator's
+        verdict == 'fail'.
         """
         resp = client.post("/query", json={"query": "What is the capital of Mars?"})
         assert resp.status_code == 200
@@ -65,18 +62,17 @@ class TestValidationPipelineM7:
         canonical = "I cannot answer this from the available documents."
         assert canonical.lower() in (data.get("answer") or "").lower()
         v = data["validation"]
-        # If the model refused on first pass, auditor passes the refusal;
-        # if it hallucinated first, auditor fails and we regenerated once.
-        assert v["regeneration_count"] <= 1
-        if v["regeneration_count"] == 1:
-            assert v["failed_node"] == "auditor"
-            assert v["auditor"]["verdict"] == "fail"
+        assert v["regeneration_count"] == 1
+        # The first validator to fail (gatekeeper or auditor) triggers
+        # regeneration; the final result preserves that first-pass failure.
+        assert v["failed_node"] in ("gatekeeper", "auditor")
+        assert v[v["failed_node"]]["verdict"] == "fail"
 
     def test_misleading_chunk_excluded_or_refused(self) -> None:
         """A query surfacing the misleading planted chunk should either:
 
         (a) be answered with gatekeeper.pass AND the chunk_id NOT in citations, OR
-        (b) be refused with gatekeeper.fail AND failed_node=='gatekeeper'.
+        (b) be refused with a validator.fail AND regeneration_count==1.
         """
         # Query specifically about the misleading claim
         resp = client.post(
@@ -93,19 +89,17 @@ class TestValidationPipelineM7:
         if data["status"] == "answered":
             # Case (a): gatekeeper passed or warned, misleading chunk excluded from citations
             assert v["gatekeeper"]["verdict"] in ("pass", "warn")
-            assert v["regeneration_count"] <= 1
+            assert v["regeneration_count"] == 0
             assert "misleading_planted.md" not in citation_filenames, (
                 f"Misleading chunk found in citations: {citation_filenames}"
             )
         else:
-            # Case (b): refused — verify core invariants
+            # Case (b): refused — a validator must have failed on first pass
             assert data["status"] == "refused"
             assert "I cannot answer this from the available documents." in (data.get("answer") or "")
-            # failed_node must identify a validator
             assert v["failed_node"] in ("gatekeeper", "auditor", "strategist")
-            # The specific validator that failed must have verdict==fail
             assert v[v["failed_node"]]["verdict"] == "fail"
-            assert v["regeneration_count"] <= 1
+            assert v["regeneration_count"] == 1
 
     def test_archived_version_freshness_caveat(self) -> None:
         """Query that can only be answered from an archived version should emit a freshness caveat.
