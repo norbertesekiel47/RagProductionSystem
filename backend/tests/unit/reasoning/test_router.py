@@ -28,6 +28,14 @@ def mock_execute_plan(monkeypatch):
     return mock
 
 
+@pytest.fixture
+def mock_run_multi_agent(monkeypatch):
+    """Replace run_multi_agent with an AsyncMock."""
+    mock = AsyncMock()
+    monkeypatch.setattr("app.agents.graph.run_multi_agent", mock)
+    return mock
+
+
 # ---------------------------------------------------------------------------
 # classify_route
 # ---------------------------------------------------------------------------
@@ -409,11 +417,12 @@ async def test_execute_route_multi_step_execution_error(mock_execute_plan):
 
 
 @pytest.mark.asyncio
-async def test_execute_route_multi_agent_success(mock_execute_plan):
-    """MULTI_AGENT delegates to execute_plan and returns ok."""
-    mock_execute_plan.return_value = {
-        "status": "ok",
-        "step_outputs": {0: {"tool": "retrieve", "status": "ok"}},
+async def test_execute_route_multi_agent_success(mock_run_multi_agent):
+    """MULTI_AGENT delegates to run_multi_agent and returns answered."""
+    mock_run_multi_agent.return_value = {
+        "status": "answered",
+        "final_answer": "Comparison result",
+        "citations": [],
         "error": None,
     }
     plan = QueryPlan(
