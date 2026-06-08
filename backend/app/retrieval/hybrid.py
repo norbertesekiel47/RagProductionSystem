@@ -22,6 +22,7 @@ async def hybrid_retrieve(
     *,
     filters: dict[str, object] | None = None,
     rerank: bool = True,
+    usage_sink: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Hybrid retrieval entrypoint.
 
@@ -47,7 +48,7 @@ async def hybrid_retrieve(
     include_superseded = bool(filters.get("include_superseded", False))
 
     # Embed query once
-    query_embeddings = await embed_texts([query])
+    query_embeddings = await embed_texts([query], usage_sink=usage_sink)
     query_embedding = query_embeddings[0]
 
     # Run searches in parallel

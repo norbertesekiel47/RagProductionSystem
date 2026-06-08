@@ -12,6 +12,8 @@ from fastapi import APIRouter, HTTPException
 from app.agents.process_db import read_trace
 from app.api.schemas import (
     CitationItem,
+    EvaluationInline,
+    JudgeResult,
     Plan,
     PlanStep,
     QueryRequest,
@@ -22,7 +24,10 @@ from app.api.schemas import (
 )
 from app.config import settings
 from app.db import async_session
+from app.evaluation.judges import run_judges
+from app.evaluation.token_tracker import TokenUsage
 from app.llm.openai_client import openai_client
+from app.models.evaluation import Evaluation
 from app.models.query_log import QueryLog
 from app.reasoning.planner import PlannerTransientError
 from app.reasoning.router import RouteType, classify_route, execute_route
@@ -146,10 +151,11 @@ async def _write_query_log(
     query_text: str,
     status: str,
     response_text: str | None,
-    plan: Plan,
+    plan: Plan | None,
     citations: list[CitationItem],
-    validation: ValidationResult,
+    validation: ValidationResult | None,
     latency_ms: int,
+    token_usage: TokenUsage,
 ) -> None:
     """Persist a query log row to the database."""
     try:
@@ -157,18 +163,42 @@ async def _write_query_log(
             log = QueryLog(
                 id=uuid.UUID(query_log_id),
                 query_text=query_text,
-                plan_json=plan.model_dump(),
-                retrieved_chunk_ids=[uuid.UUID(c.chunk_id) for c in citations if c.chunk_id],
+                plan_json=plan.model_dump() if plan else None,
+                retrieved_chunk_ids=[uuid.UUID(c.chunk_id) for c in citations if c.chunk_id] if citations else None,
                 response_text=response_text,
-                validation_json=validation.model_dump(),
+                validation_json=validation.model_dump() if validation else None,
                 latency_ms=latency_ms,
+                token_usage_json=token_usage.to_json(),
+                cost_usd=round(token_usage.compute_cost(), 5),
                 status=status,
             )
-            session.add(log)
+            await session.merge(log)
             await session.commit()
     except Exception as exc:
         logger = structlog.get_logger(__name__)
         logger.error("query_log_persist_failed", error=str(exc), query_log_id=query_log_id)
+
+
+async def _persist_evaluations(
+    query_log_id: str,
+    judge_results: list[dict[str, Any]],
+) -> None:
+    """Persist evaluation rows linked to a query log."""
+    try:
+        async with async_session() as session:
+            for result in judge_results:
+                ev = Evaluation(
+                    query_log_id=uuid.UUID(query_log_id),
+                    judge_name=result["judge_name"],
+                    score=result["score"],
+                    verdict=result["verdict"],
+                    rationale=result["rationale"],
+                )
+                session.add(ev)
+            await session.commit()
+    except Exception as exc:
+        logger = structlog.get_logger(__name__)
+        logger.error("evaluation_persist_failed", error=str(exc), query_log_id=query_log_id)
 
 
 
@@ -183,6 +213,7 @@ class GeneratorTransientError(Exception):
 async def _generate_with_retry(
     messages: list[dict[str, str]],
     model: str | None = None,
+    usage_sink: dict[str, object] | None = None,
 ) -> str:
     """Generate an answer with bounded retry on transient OpenAI errors."""
     used_model = model or settings.GENERATION_MODEL
@@ -192,6 +223,7 @@ async def _generate_with_retry(
             resp = await openai_client.chat_completion(
                 messages=messages,
                 model=used_model,
+                usage_sink=usage_sink,
             )
             content = resp.choices[0].message.content or ""
             return content
@@ -222,8 +254,12 @@ async def _generate_with_retry(
 
 
 @router.post("/query", response_model=QueryResponse)
-async def query(request: QueryRequest) -> QueryResponse:
+async def query(
+    request: QueryRequest,
+    force_judge: bool = False,
+) -> QueryResponse:
     start_time = time.time()
+    token_usage = TokenUsage()
 
     # Validate query presence and non-emptiness
     if not hasattr(request, "query") or request.query is None:
@@ -258,9 +294,22 @@ async def query(request: QueryRequest) -> QueryResponse:
     # Generate query_log_id early so agents can record steps
     query_log_id = str(uuid.uuid4())
 
+    # Insert a stub query_log row immediately so agent FKs succeed
+    await _write_query_log(
+        query_log_id=query_log_id,
+        query_text=request.query,
+        status="in_progress",
+        response_text="",
+        plan=None,
+        citations=[],
+        validation=None,
+        latency_ms=0,
+        token_usage=token_usage,
+    )
+
     # Classify route via reasoning engine
     try:
-        route_type, plan = await classify_route(request.query)
+        route_type, plan = await classify_route(request.query, usage_sink=token_usage.planner.__dict__)
     except PlannerTransientError as exc:
         raise HTTPException(
             status_code=503,
@@ -301,6 +350,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             citations=[],
             validation=validation,
             latency_ms=latency_ms,
+            token_usage=token_usage,
         )
         return QueryResponse(
             status="clarify",
@@ -349,6 +399,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             citations=[],
             validation=response.validation,
             latency_ms=latency_ms,
+            token_usage=token_usage,
         )
         return response
 
@@ -359,6 +410,7 @@ async def query(request: QueryRequest) -> QueryResponse:
         plan,
         default_filters=filter_dict,
         query_log_id=query_log_id,
+        usage_sink=token_usage.embedding.__dict__,
     )
 
     # Update requires_multi_agent based on actual agent trace
@@ -412,6 +464,7 @@ async def query(request: QueryRequest) -> QueryResponse:
                 citations=[],
                 validation=response.validation,
                 latency_ms=latency_ms,
+                token_usage=token_usage,
             )
             return response
 
@@ -430,6 +483,7 @@ async def query(request: QueryRequest) -> QueryResponse:
                 query=request.query,
                 answer=final_answer,
                 chunks=_deduped,
+                usage_sink=token_usage.validator.__dict__,
             )
 
             # Filter out excluded chunks from citations
@@ -472,7 +526,42 @@ async def query(request: QueryRequest) -> QueryResponse:
 
         clean_answer = re.sub(r"\[\d+\]", "", final_answer).strip()
 
-        response = QueryResponse(
+        # Write query log first so evaluations can FK-reference it
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status=final_status,
+            response_text=clean_answer if final_status == "answered" else final_answer.strip(),
+            plan=response_plan,
+            citations=citations,
+            validation=final_validation,
+            latency_ms=latency_ms,
+            token_usage=token_usage,
+        )
+
+        # Run inline judges when force_judge=true
+        evaluation_inline: EvaluationInline | None = None
+        if force_judge:
+            judge_results = await run_judges(
+                query=request.query,
+                answer=clean_answer if final_status == "answered" else final_answer.strip(),
+                chunks=_deduped,
+                judges=["faithfulness", "relevance"],
+            )
+            await _persist_evaluations(query_log_id, judge_results)
+            evaluation_inline = EvaluationInline(
+                judges=[
+                    JudgeResult(
+                        judge_name=r["judge_name"],
+                        score=r["score"],
+                        verdict=r["verdict"],
+                        rationale=r["rationale"],
+                    )
+                    for r in judge_results
+                ]
+            )
+
+        return QueryResponse(
             status=final_status,
             answer=clean_answer if final_status == "answered" else final_answer.strip(),
             clarification_question=None,
@@ -482,18 +571,8 @@ async def query(request: QueryRequest) -> QueryResponse:
             query_log_id=query_log_id,
             latency_ms=latency_ms,
             validation=final_validation,
+            evaluation=evaluation_inline,
         )
-        await _write_query_log(
-            query_log_id=query_log_id,
-            query_text=request.query,
-            status=final_status,
-            response_text=response.answer or "",
-            plan=response_plan,
-            citations=citations,
-            validation=final_validation,
-            latency_ms=latency_ms,
-        )
-        return response
 
     # Extract retrieved chunks from step outputs (single_lookup / multi_step)
     raw_results: list[dict[str, Any]] = []
@@ -565,6 +644,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             citations=[],
             validation=response.validation,
             latency_ms=latency_ms,
+            token_usage=token_usage,
         )
         return response
 
@@ -593,7 +673,7 @@ async def query(request: QueryRequest) -> QueryResponse:
     ]
 
     try:
-        answer = await _generate_with_retry(messages)
+        answer = await _generate_with_retry(messages, usage_sink=token_usage.generator.__dict__)
     except GeneratorTransientError as exc:
         raise HTTPException(
             status_code=503,
@@ -618,6 +698,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             citations=[],
             validation=response.validation,
             latency_ms=latency_ms,
+            token_usage=token_usage,
         )
         return response
 
@@ -629,6 +710,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             query=request.query,
             answer=answer,
             chunks=deduped_results,
+            usage_sink=token_usage.validator.__dict__,
         )
 
         # Filter out excluded chunks from citations
@@ -685,7 +767,42 @@ async def query(request: QueryRequest) -> QueryResponse:
     # Strip inline citation markers from the final answer text for cleanliness
     clean_answer = re.sub(r"\[\d+\]", "", final_answer).strip()
 
-    response = QueryResponse(
+    # Write query log first so evaluations can FK-reference it
+    await _write_query_log(
+        query_log_id=query_log_id,
+        query_text=request.query,
+        status=final_status,
+        response_text=clean_answer if final_status == "answered" else final_answer.strip(),
+        plan=response_plan,
+        citations=citations,
+        validation=final_validation,
+        latency_ms=latency_ms,
+        token_usage=token_usage,
+    )
+
+    # Run inline judges when force_judge=true
+    eval_inline: EvaluationInline | None = None
+    if force_judge:
+        judge_results = await run_judges(
+            query=request.query,
+            answer=clean_answer if final_status == "answered" else final_answer.strip(),
+            chunks=deduped_results,
+            judges=["faithfulness", "relevance"],
+        )
+        await _persist_evaluations(query_log_id, judge_results)
+        eval_inline = EvaluationInline(
+            judges=[
+                JudgeResult(
+                    judge_name=r["judge_name"],
+                    score=r["score"],
+                    verdict=r["verdict"],
+                    rationale=r["rationale"],
+                )
+                for r in judge_results
+            ]
+        )
+
+    return QueryResponse(
         status=final_status,
         answer=clean_answer if final_status == "answered" else final_answer.strip(),
         clarification_question=None,
@@ -695,15 +812,5 @@ async def query(request: QueryRequest) -> QueryResponse:
         query_log_id=query_log_id,
         latency_ms=latency_ms,
         validation=final_validation,
+        evaluation=eval_inline,
     )
-    await _write_query_log(
-        query_log_id=query_log_id,
-        query_text=request.query,
-        status=final_status,
-        response_text=response.answer or "",
-        plan=response_plan,
-        citations=citations,
-        validation=final_validation,
-        latency_ms=latency_ms,
-    )
-    return response

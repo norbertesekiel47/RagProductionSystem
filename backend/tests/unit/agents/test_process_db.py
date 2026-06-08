@@ -6,7 +6,21 @@ import pytest
 from app.agents import process_db
 from app.db import async_session
 from app.models.process_state import ProcessState
+from app.models.query_log import QueryLog
 from sqlalchemy import select, text
+
+
+async def _seed_query_log(qid: uuid.UUID) -> None:
+    """Insert a minimal query_logs row so process_states FK succeeds."""
+    async with async_session() as session:
+        log = QueryLog(
+            id=qid,
+            query_text="test",
+            status="answered",
+            response_text="test",
+        )
+        session.add(log)
+        await session.commit()
 
 
 @pytest.mark.asyncio
@@ -32,6 +46,7 @@ async def test_process_state_table_exists() -> None:
 @pytest.mark.asyncio
 async def test_process_state_model_round_trip() -> None:
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
     async with async_session() as session:
         state = ProcessState(
             query_log_id=qid,
@@ -73,6 +88,7 @@ async def test_process_state_indexes_exist() -> None:
 @pytest.mark.asyncio
 async def test_record_step_and_read_trace() -> None:
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
     await process_db.record_step(
         query_log_id=qid,
         agent_name="retrieval_agent",

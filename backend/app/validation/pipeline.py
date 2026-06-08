@@ -38,6 +38,7 @@ async def _regenerate_answer(
     chunks: list[dict[str, Any]],
     feedback: str,
     failed_node: str,
+    usage_sink: dict[str, object] | None = None,
 ) -> str:
     """Regenerate the answer once with validator feedback."""
     context_parts: list[str] = []
@@ -74,6 +75,7 @@ async def _regenerate_answer(
         resp = await openai_client.chat_completion(
             messages=messages,
             model=settings.GENERATION_MODEL,
+            usage_sink=usage_sink,
         )
         content = resp.choices[0].message.content or ""
         return content.strip()
@@ -110,6 +112,7 @@ async def run_validation_pipeline(
     query: str,
     answer: str,
     chunks: list[dict[str, Any]],
+    usage_sink: dict[str, object] | None = None,
 ) -> ValidationOutcome:
     """Run the validation pipeline on a generated answer.
 
@@ -124,7 +127,7 @@ async def run_validation_pipeline(
     first_pass_failed_node: str | None = None
 
     # First pass
-    gk1 = await gatekeeper_check(query, current_answer, current_chunks)
+    gk1 = await gatekeeper_check(query, current_answer, current_chunks, usage_sink=usage_sink)
     au1: ValidationSubResult | None = None
     st1: ValidationSubResult | None = None
     if gk1.verdict == "fail":
@@ -134,12 +137,12 @@ async def run_validation_pipeline(
         if excluded:
             current_chunks = _filter_chunks(current_chunks, excluded)
     else:
-        au1 = await auditor_check(current_answer, current_chunks)
+        au1 = await auditor_check(current_answer, current_chunks, usage_sink=usage_sink)
         if au1.verdict == "fail":
             failed_node = "auditor"
             first_pass_failed_node = "auditor"
         else:
-            st1 = await strategist_check(query, current_answer, current_chunks)
+            st1 = await strategist_check(query, current_answer, current_chunks, usage_sink=usage_sink)
             if st1.verdict == "fail":
                 failed_node = "strategist"
                 first_pass_failed_node = "strategist"
@@ -160,23 +163,23 @@ async def run_validation_pipeline(
             feedback = st1.rationale if st1 else ""
 
         current_answer = await _regenerate_answer(
-            query, answer, current_chunks, feedback, failed_node
+            query, answer, current_chunks, feedback, failed_node, usage_sink=usage_sink
         )
 
         # Second pass — results become the final results
         failed_node = None
-        gk2 = await gatekeeper_check(query, current_answer, current_chunks)
+        gk2 = await gatekeeper_check(query, current_answer, current_chunks, usage_sink=usage_sink)
         if gk2.verdict == "fail":
             failed_node = "gatekeeper"
             excluded = gk2.excluded_chunk_ids or []
             if excluded:
                 current_chunks = _filter_chunks(current_chunks, excluded)
         else:
-            au2 = await auditor_check(current_answer, current_chunks)
+            au2 = await auditor_check(current_answer, current_chunks, usage_sink=usage_sink)
             if au2.verdict == "fail":
                 failed_node = "auditor"
             else:
-                st2 = await strategist_check(query, current_answer, current_chunks)
+                st2 = await strategist_check(query, current_answer, current_chunks, usage_sink=usage_sink)
                 if st2.verdict == "fail":
                     failed_node = "strategist"
 
@@ -203,9 +206,9 @@ async def run_validation_pipeline(
     # For the rare case where au/st were never run in either pass,
     # run them once to ensure complete validation data.
     if final_au is None:
-        final_au = await auditor_check(current_answer, current_chunks)
+        final_au = await auditor_check(current_answer, current_chunks, usage_sink=usage_sink)
     if final_st is None:
-        final_st = await strategist_check(query, current_answer, current_chunks)
+        final_st = await strategist_check(query, current_answer, current_chunks, usage_sink=usage_sink)
 
     # Apply freshness caveat from strategist if present (only on accepted answers)
     if not failed_node and final_st.freshness_caveat and current_answer:

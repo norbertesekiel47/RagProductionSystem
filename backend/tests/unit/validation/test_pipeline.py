@@ -67,7 +67,7 @@ class TestValidationPipeline:
         """Gatekeeper fails first pass, regeneration fixes it, second pass passes."""
         call_count = 0
 
-        async def gk(query, answer, chunks):
+        async def gk(query, answer, chunks, usage_sink=None):
             nonlocal call_count
             call_count += 1
             if call_count == 1:
@@ -164,7 +164,7 @@ class TestValidationPipeline:
         """Gatekeeper failure with excluded chunk IDs removes them from chunks list for regeneration."""
         call_count = [0]
 
-        async def gk(query, answer, chunks):
+        async def gk(query, answer, chunks, usage_sink=None):
             call_count[0] += 1
             if call_count[0] == 1:
                 return ValidationSubResult(
@@ -239,17 +239,17 @@ class TestValidationPipeline:
         au_calls = [0]
         st_calls = [0]
 
-        async def gk(query, answer, chunks):
+        async def gk(query, answer, chunks, usage_sink=None):
             gk_calls[0] += 1
             if gk_calls[0] == 1:
                 return ValidationSubResult(score=0.2, verdict="fail", rationale="Drift")
             return ValidationSubResult(score=0.9, verdict="pass", rationale="OK")
 
-        async def au(answer, chunks):
+        async def au(answer, chunks, usage_sink=None):
             au_calls[0] += 1
             return ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")
 
-        async def st(query, answer, chunks):
+        async def st(query, answer, chunks, usage_sink=None):
             st_calls[0] += 1
             return ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")
 
@@ -296,7 +296,7 @@ class TestValidationPipeline:
         )
 
         # Patch first-pass auditor to fail, overriding the default mock
-        async def au1(answer, chunks):
+        async def au1(answer, chunks, usage_sink=None):
             # Only fail on first call (first pass); second call (second pass) passes
             au1.call_count = getattr(au1, "call_count", 0) + 1
             if au1.call_count == 1:
@@ -322,7 +322,7 @@ class TestValidationPipeline:
         """Gatekeeper fails first pass, regeneration produces a canonical refusal,
         second pass passes — the final result must preserve the first-pass
         gatekeeper failure."""
-        async def gk(query, answer, chunks):
+        async def gk(query, answer, chunks, usage_sink=None):
             gk.call_count = getattr(gk, "call_count", 0) + 1
             if gk.call_count == 1:
                 return ValidationSubResult(score=0.2, verdict="fail", rationale="Off-topic")

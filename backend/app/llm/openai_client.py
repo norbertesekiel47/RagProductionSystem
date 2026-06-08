@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 
 import openai
 import structlog
@@ -8,6 +9,15 @@ import structlog
 from app.config import settings
 
 logger = structlog.get_logger(__name__)
+
+
+def _extract_chat_usage(resp: openai.types.chat.ChatCompletion) -> dict[str, int]:
+    usage = getattr(resp, "usage", None)
+    return {
+        "prompt_tokens": getattr(usage, "prompt_tokens", 0) if usage else 0,
+        "completion_tokens": getattr(usage, "completion_tokens", 0) if usage else 0,
+        "total_tokens": getattr(usage, "total_tokens", 0) if usage else 0,
+    }
 
 
 class OpenAIClient:
@@ -66,8 +76,13 @@ class OpenAIClient:
         messages: list[dict[str, str]],
         model: str | None = None,
         response_format: type[object] | None = None,
+        usage_sink: dict[str, Any] | None = None,
     ) -> openai.types.chat.ChatCompletion:
-        """Create a chat completion with latency/token logging."""
+        """Create a chat completion with latency/token logging.
+
+        If *usage_sink* is provided, token counts are accumulated into it under
+        keys ``prompt_tokens`` and ``completion_tokens``.
+        """
         start = time.time()
         used_model = model or settings.GENERATION_MODEL
         try:
@@ -83,18 +98,19 @@ class OpenAIClient:
                     messages=messages,  # type: ignore[arg-type]
                 )
             latency_ms = (time.time() - start) * 1000
-            usage = getattr(resp, "usage", None)
-            prompt_tokens = getattr(usage, "prompt_tokens", 0) if usage else 0
-            completion_tokens = getattr(usage, "completion_tokens", 0) if usage else 0
-            total_tokens = getattr(usage, "total_tokens", 0) if usage else 0
+            usage = _extract_chat_usage(resp)
             logger.info(
                 "openai_chat_completion",
                 model=used_model,
                 latency_ms=round(latency_ms, 2),
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
+                prompt_tokens=usage["prompt_tokens"],
+                completion_tokens=usage["completion_tokens"],
+                total_tokens=usage["total_tokens"],
             )
+            if usage_sink is not None:
+                from typing import cast
+                usage_sink["input_tokens"] = cast(int, usage_sink.get("input_tokens", 0)) + usage["prompt_tokens"]
+                usage_sink["output_tokens"] = cast(int, usage_sink.get("output_tokens", 0)) + usage["completion_tokens"]
             return resp
         except Exception as exc:
             latency_ms = (time.time() - start) * 1000

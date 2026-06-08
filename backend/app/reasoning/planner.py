@@ -39,7 +39,10 @@ class PlannerTransientError(Exception):
         self.status_code = 503
 
 
-async def _call_planner_llm(query: str) -> QueryPlan:
+async def _call_planner_llm(
+    query: str,
+    usage_sink: dict[str, object] | None = None,
+) -> QueryPlan:
     """Call the LLM with JSON mode to produce a query plan."""
     system_prompt = (
         "You are a query planner for a document retrieval system. "
@@ -97,6 +100,10 @@ async def _call_planner_llm(query: str) -> QueryPlan:
     usage = getattr(resp, "usage", None)
     prompt_tokens = getattr(usage, "prompt_tokens", 0) if usage else 0
     completion_tokens = getattr(usage, "completion_tokens", 0) if usage else 0
+    if usage_sink is not None:
+        from typing import cast
+        usage_sink["input_tokens"] = cast(int, usage_sink.get("input_tokens", 0)) + prompt_tokens
+        usage_sink["output_tokens"] = cast(int, usage_sink.get("output_tokens", 0)) + completion_tokens
     logger.info(
         "planner_llm_call",
         latency_ms=round(latency_ms, 2),
@@ -118,12 +125,15 @@ def _is_transient_openai_error(exc: Exception) -> bool:
     return hasattr(cause, "status_code") and cause.status_code in TRANSIENT_STATUS_CODES
 
 
-async def plan_query(query: str) -> QueryPlan:
+async def plan_query(
+    query: str,
+    usage_sink: dict[str, object] | None = None,
+) -> QueryPlan:
     """Plan a query with bounded retry on transient OpenAI errors."""
     last_exc: Exception | None = None
     for attempt in range(1, MAX_RETRIES + 1):
         try:
-            return await _call_planner_llm(query)
+            return await _call_planner_llm(query, usage_sink=usage_sink)
         except Exception as exc:
             last_exc = exc
             is_transient = _is_transient_openai_error(exc)

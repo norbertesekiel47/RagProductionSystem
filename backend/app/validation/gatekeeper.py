@@ -13,6 +13,8 @@ logger = structlog.get_logger(__name__)
 
 
 class GatekeeperOutput(BaseModel):
+    """Gatekeeper validation output with excluded chunk ids."""
+
     score: float = Field(ge=0.0, le=1.0)
     verdict: Literal["pass", "warn", "fail"]
     rationale: str
@@ -23,6 +25,7 @@ async def gatekeeper_check(
     query: str,
     answer: str,
     chunks: list[dict[str, Any]],
+    usage_sink: dict[str, object] | None = None,
 ) -> ValidationSubResult:
     """Check whether the answer is topically aligned with the query.
 
@@ -61,6 +64,7 @@ async def gatekeeper_check(
             messages=messages,
             model=settings.GENERATION_MODEL,
             response_format=GatekeeperOutput,
+            usage_sink=usage_sink,
         )
         parsed = getattr(resp.choices[0].message, "parsed", None)
         if parsed is None:

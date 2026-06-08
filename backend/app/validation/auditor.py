@@ -13,12 +13,16 @@ logger = structlog.get_logger(__name__)
 
 
 class ClaimStatus(BaseModel):
+    """Status of a single claim check."""
+
     claim: str
     verdict: Literal["pass", "fail"]
     grounded_in_chunk_ids: list[str] = Field(default_factory=list)
 
 
 class AuditorOutput(BaseModel):
+    """Auditor validation output with per-claim breakdown."""
+
     score: float = Field(ge=0.0, le=1.0)
     verdict: Literal["pass", "warn", "fail"]
     rationale: str
@@ -28,6 +32,7 @@ class AuditorOutput(BaseModel):
 async def auditor_check(
     answer: str,
     chunks: list[dict[str, Any]],
+    usage_sink: dict[str, object] | None = None,
 ) -> ValidationSubResult:
     """Check faithfulness: each claim in the answer must be grounded in cited chunks.
 
@@ -67,6 +72,7 @@ async def auditor_check(
             messages=messages,
             model=settings.GENERATION_MODEL,
             response_format=AuditorOutput,
+            usage_sink=usage_sink,
         )
         parsed = getattr(resp.choices[0].message, "parsed", None)
         if parsed is None:

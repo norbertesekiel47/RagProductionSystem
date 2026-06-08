@@ -154,7 +154,10 @@ def _build_multi_agent_plan(query: str) -> QueryPlan:
     )
 
 
-async def classify_route(query: str) -> tuple[RouteType, QueryPlan]:
+async def classify_route(
+    query: str,
+    usage_sink: dict[str, object] | None = None,
+) -> tuple[RouteType, QueryPlan]:
     """Plan the query and classify the execution route.
 
     Uses a fast deterministic path for simple factual queries
@@ -182,7 +185,7 @@ async def classify_route(query: str) -> tuple[RouteType, QueryPlan]:
         return RouteType.SINGLE_LOOKUP, plan
 
     # Complex queries: use the LLM planner
-    plan = await plan_query(query)
+    plan = await plan_query(query, usage_sink=usage_sink)
 
     if plan.clarification_needed:
         return RouteType.CLARIFY, plan
@@ -207,6 +210,7 @@ async def execute_route(
     *,
     default_filters: dict[str, Any] | None = None,
     query_log_id: str | None = None,
+    usage_sink: dict[str, object] | None = None,
 ) -> dict[str, Any]:
     """Execute the classified route.
 
@@ -246,7 +250,11 @@ async def execute_route(
                 )
             ]
         try:
-            result = await execute_plan(plan, default_filters=default_filters)
+            result = await execute_plan(
+                plan,
+                default_filters=default_filters,
+                usage_sink=usage_sink,
+            )
             return {
                 "status": result["status"],
                 "route": route,
@@ -293,7 +301,11 @@ async def execute_route(
 
     if route == RouteType.MULTI_STEP:
         try:
-            result = await execute_plan(plan, default_filters=default_filters)
+            result = await execute_plan(
+                plan,
+                default_filters=default_filters,
+                usage_sink=usage_sink,
+            )
             return {
                 "status": result["status"],
                 "route": route,

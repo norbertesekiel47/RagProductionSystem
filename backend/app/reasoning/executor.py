@@ -76,6 +76,7 @@ async def execute_plan(
     plan: QueryPlan,
     *,
     default_filters: dict[str, Any] | None = None,
+    usage_sink: dict[str, object] | None = None,
 ) -> dict[str, Any]:
     """Execute a query plan by running tools in topological order.
 
@@ -132,6 +133,9 @@ async def execute_plan(
                 merged_filters = dict(default_filters)
                 merged_filters.update(args["filters"])
                 args["filters"] = merged_filters
+            # Pass through token-usage sink so embedding costs are tracked
+            if usage_sink is not None:
+                args["_usage_sink"] = usage_sink
 
         logger.info("executing_step", step_index=idx, action=step.action)
         try:

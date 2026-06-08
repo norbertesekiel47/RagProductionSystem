@@ -13,6 +13,8 @@ logger = structlog.get_logger(__name__)
 
 
 class StrategistOutput(BaseModel):
+    """Strategist validation output with freshness caveat."""
+
     score: float = Field(ge=0.0, le=1.0)
     verdict: Literal["pass", "warn", "fail"]
     rationale: str
@@ -23,6 +25,7 @@ async def strategist_check(
     query: str,
     answer: str,
     chunks: list[dict[str, Any]],
+    usage_sink: dict[str, object] | None = None,
 ) -> ValidationSubResult:
     """Check contextual sense and missing caveats.
 
@@ -67,6 +70,7 @@ async def strategist_check(
             messages=messages,
             model=settings.GENERATION_MODEL,
             response_format=StrategistOutput,
+            usage_sink=usage_sink,
         )
         parsed = getattr(resp.choices[0].message, "parsed", None)
         if parsed is None:

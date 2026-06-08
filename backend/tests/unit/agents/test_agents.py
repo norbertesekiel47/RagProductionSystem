@@ -11,12 +11,28 @@ from app.agents.graph import run_multi_agent
 from app.agents.retrieval_agent import retrieval_agent_node
 from app.agents.summarization_agent import summarization_agent_node
 from app.agents.synthesis_agent import synthesis_agent_node
+from app.db import async_session
+from app.models.query_log import QueryLog
+
+
+async def _seed_query_log(qid: uuid.UUID) -> None:
+    """Insert a minimal query_logs row so process_states FK succeeds."""
+    async with async_session() as session:
+        log = QueryLog(
+            id=qid,
+            query_text="test",
+            status="answered",
+            response_text="test",
+        )
+        session.add(log)
+        await session.commit()
 
 
 @pytest.mark.asyncio
 async def test_retrieval_agent_records_step():
     """Retrieval agent records a step in process_states."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
     state = {
         "query": "Compare California vs Texas parental leave",
         "query_log_id": str(qid),
@@ -67,6 +83,7 @@ async def test_retrieval_agent_records_step():
 async def test_summarization_agent_records_step():
     """Summarization agent records a step in process_states."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
     state = {
         "query": "Compare California vs Texas parental leave",
         "query_log_id": str(qid),
@@ -112,6 +129,7 @@ async def test_summarization_agent_records_step():
 async def test_synthesis_agent_records_step():
     """Synthesis agent records a step in process_states."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
     state = {
         "query": "Compare California vs Texas parental leave",
         "query_log_id": str(qid),
@@ -175,6 +193,7 @@ async def test_synthesis_agent_records_step():
 async def test_multi_agent_graph_runs_agents():
     """Full graph executes retrieval -> summarization -> synthesis and records steps."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
 
     with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
         mock_hybrid.return_value = {
@@ -239,6 +258,7 @@ async def test_multi_agent_graph_runs_agents():
 async def test_multi_agent_failure_graceful():
     """When retrieval fails, graph still returns a response with error recorded."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
 
     with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
         mock_hybrid.side_effect = Exception("DB timeout")
@@ -269,6 +289,7 @@ async def test_multi_agent_failure_graceful():
 async def test_multi_agent_timeout_records_step_and_continues():
     """Slow agent node (>15s) times out, records error in process_states, graph continues."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
 
     with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
         # Simulate a slow retrieval that exceeds 15s timeout
@@ -314,6 +335,7 @@ async def test_multi_agent_timeout_records_step_and_continues():
 async def test_multi_agent_partial_timeout_continues():
     """Retrieval times out but synthesis still runs with empty chunks."""
     qid = uuid.uuid4()
+    await _seed_query_log(qid)
 
     with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
         async def _slow_retrieve(*args, **kwargs):

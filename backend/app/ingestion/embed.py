@@ -11,7 +11,10 @@ from app.config import settings
 logger = structlog.get_logger(__name__)
 
 
-async def embed_texts(texts: list[str]) -> list[list[float]]:
+async def embed_texts(
+    texts: list[str],
+    usage_sink: dict[str, object] | None = None,
+) -> list[list[float]]:
     if not texts:
         return []
 
@@ -41,6 +44,10 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
                     num_inputs=len(batch),
                     batch_index=i // batch_size,
                 )
+                if usage_sink is not None:
+                    from typing import cast
+                    usage_sink["input_tokens"] = cast(int, usage_sink.get("input_tokens", 0)) + total_tokens
+                    usage_sink["output_tokens"] = cast(int, usage_sink.get("output_tokens", 0)) + 0
                 for item in resp.data:
                     embeddings.append(item.embedding)
                 break

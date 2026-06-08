@@ -28,8 +28,9 @@ async def vector_retrieve(args: dict[str, Any]) -> dict[str, Any]:
     query = str(args.get("query", ""))
     top_k = int(args.get("top_k", 10))
     filters = args.get("filters", {})
+    usage_sink = args.get("_usage_sink")
 
-    embeddings = await embed_texts([query])
+    embeddings = await embed_texts([query], usage_sink=usage_sink)
     results = await vector_search(
         embeddings[0],
         top_k,
@@ -76,12 +77,14 @@ async def hybrid_retrieve(args: dict[str, Any]) -> dict[str, Any]:
     top_k = int(args.get("top_k", 10))
     filters = args.get("filters", {})
     rerank = bool(args.get("rerank", True))
+    usage_sink = args.get("_usage_sink")
 
     result = await hybrid_retrieve_impl(
         query,
         top_k=top_k,
         filters=filters,
         rerank=rerank,
+        usage_sink=usage_sink,
     )
     return {
         "tool": "hybrid_retrieve",

@@ -168,6 +168,17 @@ class QueryRequest(BaseModel):
     stream: bool = False
 
 
+class JudgeResult(BaseModel):
+    judge_name: str
+    score: float
+    verdict: str
+    rationale: str
+
+
+class EvaluationInline(BaseModel):
+    judges: list[JudgeResult]
+
+
 class QueryResponse(BaseModel):
     status: str  # 'answered' | 'refused' | 'clarify'
     answer: str | None = None
@@ -178,3 +189,25 @@ class QueryResponse(BaseModel):
     query_log_id: str
     latency_ms: int
     validation: ValidationResult
+    evaluation: EvaluationInline | None = None
+
+
+class SeedQueryLogItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query_text: str
+    status: str
+    response_text: str | None = None
+    plan_json: dict[str, Any] | None = None
+    retrieved_chunk_ids: list[str] | None = None
+    validation_json: dict[str, Any] | None = None
+    latency_ms: int = 1000
+    token_usage_json: dict[str, Any] | None = None
+    cost_usd: float | None = None
+    created_at: str | None = None
+
+
+class DevSeedQueryLogsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[SeedQueryLogItem]

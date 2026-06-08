@@ -162,7 +162,7 @@ class TestQueryRetry:
             choices = [FakeChoice()]
             usage = None
 
-        async def flaky_chat_completion(messages, model=None, response_format=None):
+        async def flaky_chat_completion(messages, model=None, response_format=None, usage_sink=None):
             nonlocal call_count
             call_count += 1
             if call_count < 3:
@@ -200,7 +200,7 @@ class TestQueryRetry:
         """VAL-QUERY-033: Exhausted retries return 503 with JSON detail."""
         call_count = 0
 
-        async def always_fail_chat_completion(messages, model=None, response_format=None):
+        async def always_fail_chat_completion(messages, model=None, response_format=None, usage_sink=None):
             nonlocal call_count
             call_count += 1
             exc = Exception("Rate limit exceeded")
