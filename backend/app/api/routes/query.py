@@ -20,9 +20,12 @@ from app.api.schemas import (
     ValidationSubResult,
 )
 from app.config import settings
+from app.db import async_session
 from app.llm.openai_client import openai_client
+from app.models.query_log import QueryLog
 from app.reasoning.planner import PlannerTransientError
 from app.reasoning.router import RouteType, classify_route, execute_route
+from app.validation.pipeline import run_validation_pipeline
 
 router = APIRouter()
 
@@ -111,8 +114,16 @@ def _build_refusal_response(
     reason: str,
     plan: Plan | None = None,
     query_log_id: str | None = None,
+    validation: ValidationResult | None = None,
 ) -> QueryResponse:
     used_plan = plan or Plan(query_type="single_lookup", steps=[PlanStep(action="retrieve")])
+    used_validation = validation or ValidationResult(
+        gatekeeper=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+        auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+        strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+        regeneration_count=0,
+        failed_node=None,
+    )
     return QueryResponse(
         status="refused",
         answer=f"I cannot answer this from the available documents. {reason}".strip(),
@@ -121,14 +132,40 @@ def _build_refusal_response(
         plan=used_plan,
         query_log_id=query_log_id or str(uuid.uuid4()),
         latency_ms=latency_ms,
-        validation=ValidationResult(
-            gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
-            auditor=ValidationSubResult(verdict="pass", rationale=""),
-            strategist=ValidationSubResult(verdict="pass", rationale=""),
-            regeneration_count=0,
-            failed_node=None,
-        ),
+        validation=used_validation,
     )
+
+
+async def _write_query_log(
+    query_log_id: str,
+    query_text: str,
+    status: str,
+    response_text: str | None,
+    plan: Plan,
+    citations: list[CitationItem],
+    validation: ValidationResult,
+    latency_ms: int,
+) -> None:
+    """Persist a query log row to the database."""
+    try:
+        async with async_session() as session:
+            log = QueryLog(
+                id=uuid.UUID(query_log_id),
+                query_text=query_text,
+                plan_json=plan.model_dump(),
+                retrieved_chunk_ids=[uuid.UUID(c.chunk_id) for c in citations if c.chunk_id],
+                response_text=response_text,
+                validation_json=validation.model_dump(),
+                latency_ms=latency_ms,
+                status=status,
+            )
+            session.add(log)
+            await session.commit()
+    except Exception as exc:
+        import structlog
+        logger = structlog.get_logger(__name__)
+        logger.error("query_log_persist_failed", error=str(exc), query_log_id=query_log_id)
+
 
 
 class GeneratorTransientError(Exception):
@@ -229,62 +266,86 @@ async def query(request: QueryRequest) -> QueryResponse:
     # Handle clarify route
     if route_type == RouteType.CLARIFY:
         latency_ms = int((time.time() - start_time) * 1000)
+        response_plan = Plan(
+            query_type=plan.query_type,
+            requires_multi_agent=False,
+            steps=[
+                PlanStep(
+                    action=s.action,
+                    index=s.index,
+                    input=s.args.get("query") if s.args else None,
+                    args=s.args,
+                    depends_on=s.depends_on,
+                )
+                for s in plan.steps
+            ],
+            clarification_needed=plan.clarification_needed,
+        )
+        validation = ValidationResult(
+            gatekeeper=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            regeneration_count=0,
+            failed_node=None,
+        )
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status="clarify",
+            response_text=plan.clarification_needed or "Could you clarify your question?",
+            plan=response_plan,
+            citations=[],
+            validation=validation,
+            latency_ms=latency_ms,
+        )
         return QueryResponse(
             status="clarify",
             answer=None,
             clarification_question=plan.clarification_needed or "Could you clarify your question?",
             refusal_reason=None,
             citations=[],
-            plan=Plan(
-                query_type=plan.query_type,
-                requires_multi_agent=False,
-                steps=[
-                    PlanStep(
-                        action=s.action,
-                        index=s.index,
-                        input=s.args.get("query") if s.args else None,
-                        args=s.args,
-                        depends_on=s.depends_on,
-                    )
-                    for s in plan.steps
-                ],
-                clarification_needed=plan.clarification_needed,
-            ),
+            plan=response_plan,
             query_log_id=query_log_id,
             latency_ms=latency_ms,
-            validation=ValidationResult(
-                gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
-                auditor=ValidationSubResult(verdict="pass", rationale=""),
-                strategist=ValidationSubResult(verdict="pass", rationale=""),
-                regeneration_count=0,
-                failed_node=None,
-            ),
+            validation=validation,
         )
 
     # Handle cannot_answer route
     if route_type == RouteType.CANNOT_ANSWER:
         latency_ms = int((time.time() - start_time) * 1000)
-        return _build_refusal_response(
+        response_plan = Plan(
+            query_type=plan.query_type,
+            requires_multi_agent=False,
+            steps=[
+                PlanStep(
+                    action=s.action,
+                    index=s.index,
+                    input=s.args.get("query") if s.args else None,
+                    args=s.args,
+                    depends_on=s.depends_on,
+                )
+                for s in plan.steps
+            ],
+            clarification_needed=plan.clarification_needed,
+        )
+        response = _build_refusal_response(
             request.query,
             latency_ms,
             "The query is outside the scope of available documents.",
-            plan=Plan(
-                query_type=plan.query_type,
-                requires_multi_agent=False,
-                steps=[
-                    PlanStep(
-                        action=s.action,
-                        index=s.index,
-                        input=s.args.get("query") if s.args else None,
-                        args=s.args,
-                        depends_on=s.depends_on,
-                    )
-                    for s in plan.steps
-                ],
-                clarification_needed=plan.clarification_needed,
-            ),
+            plan=response_plan,
             query_log_id=query_log_id,
         )
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status="refused",
+            response_text=response.answer,
+            plan=response_plan,
+            citations=[],
+            validation=response.validation,
+            latency_ms=latency_ms,
+        )
+        return response
 
     # Execute the route (single_lookup, multi_step, multi_agent)
     route_result = await execute_route(
@@ -312,28 +373,41 @@ async def query(request: QueryRequest) -> QueryResponse:
 
         latency_ms = int((time.time() - start_time) * 1000)
 
+        response_plan = Plan(
+            query_type=plan.query_type,
+            requires_multi_agent=actual_requires_multi_agent,
+            steps=[
+                PlanStep(
+                    action=s.action,
+                    index=s.index,
+                    input=s.args.get("query") if s.args else None,
+                    args=s.args,
+                    depends_on=s.depends_on,
+                )
+                for s in plan.steps
+            ],
+            clarification_needed=plan.clarification_needed,
+        )
+
         if status == "refused" or not final_answer:
-            return _build_refusal_response(
+            response = _build_refusal_response(
                 request.query,
                 latency_ms,
                 error or "No relevant documents found.",
-                plan=Plan(
-                    query_type=plan.query_type,
-                    requires_multi_agent=actual_requires_multi_agent,
-                    steps=[
-                        PlanStep(
-                            action=s.action,
-                            index=s.index,
-                            input=s.args.get("query") if s.args else None,
-                            args=s.args,
-                            depends_on=s.depends_on,
-                        )
-                        for s in plan.steps
-                    ],
-                    clarification_needed=plan.clarification_needed,
-                ),
+                plan=response_plan,
                 query_log_id=query_log_id,
             )
+            await _write_query_log(
+                query_log_id=query_log_id,
+                query_text=request.query,
+                status="refused",
+                response_text=response.answer,
+                plan=response_plan,
+                citations=[],
+                validation=response.validation,
+                latency_ms=latency_ms,
+            )
+            return response
 
         # Deduplicate citations
         _seen: set[str] = set()
@@ -344,43 +418,76 @@ async def query(request: QueryRequest) -> QueryResponse:
                 _seen.add(cid)
                 _deduped.append(item)
 
+        # Run validation pipeline (unless disabled)
+        if settings.VALIDATION_ENABLED:
+            validation_outcome = await run_validation_pipeline(
+                query=request.query,
+                answer=final_answer,
+                chunks=_deduped,
+            )
+
+            # Filter out excluded chunks from citations
+            if validation_outcome.excluded_chunk_ids:
+                _deduped = [
+                    c for c in _deduped
+                    if str(c.get("chunk_id", "")) not in validation_outcome.excluded_chunk_ids
+                ]
+
+            final_answer = validation_outcome.answer
+            final_validation = validation_outcome.validation
+
+            # Determine final status
+            final_status = "answered"
+            refusal_reason = None
+            canonical_refusal = "I cannot answer this from the available documents."
+            if validation_outcome.status == "refused" or canonical_refusal.lower() in final_answer.lower():
+                final_status = "refused"
+                refusal_reason = final_validation.failed_node or "Validation failed"
+        else:
+            final_status = "answered"
+            refusal_reason = None
+            canonical_refusal = "I cannot answer this from the available documents."
+            if canonical_refusal.lower() in final_answer.lower():
+                final_status = "refused"
+                refusal_reason = final_answer.replace(canonical_refusal, "").strip()
+                if not refusal_reason:
+                    refusal_reason = "Insufficient information in retrieved documents."
+            final_validation = ValidationResult(
+                gatekeeper=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+                auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+                strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+                regeneration_count=0,
+                failed_node=None,
+            )
+
         citations = _extract_citations_from_answer(final_answer, _deduped)
-        if not citations:
+        if final_status == "answered" and not citations:
             citations = _extract_citations_from_answer("", _deduped)
 
         clean_answer = re.sub(r"\[\d+\]", "", final_answer).strip()
 
-        return QueryResponse(
-            status="answered",
-            answer=clean_answer,
+        response = QueryResponse(
+            status=final_status,
+            answer=clean_answer if final_status == "answered" else final_answer.strip(),
             clarification_question=None,
-            refusal_reason=None,
+            refusal_reason=refusal_reason,
             citations=citations,
-            plan=Plan(
-                query_type=plan.query_type,
-                requires_multi_agent=actual_requires_multi_agent,
-                steps=[
-                    PlanStep(
-                        action=s.action,
-                        index=s.index,
-                        input=s.args.get("query") if s.args else None,
-                        args=s.args,
-                        depends_on=s.depends_on,
-                    )
-                    for s in plan.steps
-                ],
-                clarification_needed=plan.clarification_needed,
-            ),
+            plan=response_plan,
             query_log_id=query_log_id,
             latency_ms=latency_ms,
-            validation=ValidationResult(
-                gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
-                auditor=ValidationSubResult(verdict="pass", rationale=""),
-                strategist=ValidationSubResult(verdict="pass", rationale=""),
-                regeneration_count=0,
-                failed_node=None,
-            ),
+            validation=final_validation,
         )
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status=final_status,
+            response_text=response.answer or "",
+            plan=response_plan,
+            citations=citations,
+            validation=final_validation,
+            latency_ms=latency_ms,
+        )
+        return response
 
     # Extract retrieved chunks from step outputs (single_lookup / multi_step)
     raw_results: list[dict[str, Any]] = []
@@ -435,13 +542,24 @@ async def query(request: QueryRequest) -> QueryResponse:
     # If no chunks retrieved AND no computed value, refuse
     if not deduped_results and computed_value is None:
         latency_ms = int((time.time() - start_time) * 1000)
-        return _build_refusal_response(
+        response = _build_refusal_response(
             request.query,
             latency_ms,
             "No relevant documents found.",
             plan=response_plan,
             query_log_id=query_log_id,
         )
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status="refused",
+            response_text=response.answer,
+            plan=response_plan,
+            citations=[],
+            validation=response.validation,
+            latency_ms=latency_ms,
+        )
+        return response
 
     # Build grounded prompt
     if deduped_results:
@@ -476,49 +594,98 @@ async def query(request: QueryRequest) -> QueryResponse:
         ) from exc
     except Exception:
         latency_ms = int((time.time() - start_time) * 1000)
-        return _build_refusal_response(
+        response = _build_refusal_response(
             request.query,
             latency_ms,
             "Generation service unavailable.",
             plan=response_plan,
             query_log_id=query_log_id,
         )
+        await _write_query_log(
+            query_log_id=query_log_id,
+            query_text=request.query,
+            status="refused",
+            response_text=response.answer,
+            plan=response_plan,
+            citations=[],
+            validation=response.validation,
+            latency_ms=latency_ms,
+        )
+        return response
 
     latency_ms = int((time.time() - start_time) * 1000)
 
-    # Determine status
-    status = "answered"
-    refusal_reason = None
-    canonical_refusal = "I cannot answer this from the available documents."
-    if canonical_refusal.lower() in answer.lower():
-        status = "refused"
-        refusal_reason = answer.replace(canonical_refusal, "").strip()
-        if not refusal_reason:
-            refusal_reason = "Insufficient information in retrieved documents."
+    # Run validation pipeline (unless disabled)
+    if settings.VALIDATION_ENABLED:
+        validation_outcome = await run_validation_pipeline(
+            query=request.query,
+            answer=answer,
+            chunks=deduped_results,
+        )
 
-    # Build citations
-    citations = _extract_citations_from_answer(answer, deduped_results)
-    if status == "answered" and not citations:
+        # Filter out excluded chunks from citations
+        if validation_outcome.excluded_chunk_ids:
+            deduped_results = [
+                c for c in deduped_results
+                if str(c.get("chunk_id", "")) not in validation_outcome.excluded_chunk_ids
+            ]
+
+        final_answer = validation_outcome.answer
+        final_validation = validation_outcome.validation
+
+        # Determine final status
+        final_status = "answered"
+        refusal_reason = None
+        canonical_refusal = "I cannot answer this from the available documents."
+        if validation_outcome.status == "refused" or canonical_refusal.lower() in final_answer.lower():
+            final_status = "refused"
+            refusal_reason = final_validation.failed_node or "Validation failed"
+    else:
+        final_answer = answer
+        final_status = "answered"
+        refusal_reason = None
+        canonical_refusal = "I cannot answer this from the available documents."
+        if canonical_refusal.lower() in final_answer.lower():
+            final_status = "refused"
+            refusal_reason = final_answer.replace(canonical_refusal, "").strip()
+            if not refusal_reason:
+                refusal_reason = "Insufficient information in retrieved documents."
+        final_validation = ValidationResult(
+            gatekeeper=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
+            regeneration_count=0,
+            failed_node=None,
+        )
+
+    # Build citations from the final answer
+    citations = _extract_citations_from_answer(final_answer, deduped_results)
+    if final_status == "answered" and not citations:
         # Fallback: cite all retrieved chunks if the LLM forgot markers
         citations = _extract_citations_from_answer("", deduped_results)
 
     # Strip inline citation markers from the final answer text for cleanliness
-    clean_answer = re.sub(r"\[\d+\]", "", answer).strip()
+    clean_answer = re.sub(r"\[\d+\]", "", final_answer).strip()
 
-    return QueryResponse(
-        status=status,
-        answer=clean_answer if status == "answered" else answer.strip(),
+    response = QueryResponse(
+        status=final_status,
+        answer=clean_answer if final_status == "answered" else final_answer.strip(),
         clarification_question=None,
         refusal_reason=refusal_reason,
         citations=citations,
         plan=response_plan,
         query_log_id=query_log_id,
         latency_ms=latency_ms,
-        validation=ValidationResult(
-            gatekeeper=ValidationSubResult(verdict="pass", rationale=""),
-            auditor=ValidationSubResult(verdict="pass", rationale=""),
-            strategist=ValidationSubResult(verdict="pass", rationale=""),
-            regeneration_count=0,
-            failed_node=None,
-        ),
+        validation=final_validation,
     )
+    await _write_query_log(
+        query_log_id=query_log_id,
+        query_text=request.query,
+        status=final_status,
+        response_text=response.answer or "",
+        plan=response_plan,
+        citations=citations,
+        validation=final_validation,
+        latency_ms=latency_ms,
+    )
+    return response

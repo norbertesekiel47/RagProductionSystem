@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+from unittest.mock import AsyncMock
+
+import pytest
+from app.api.schemas import ValidationSubResult
+from app.validation.pipeline import ValidationOutcome, run_validation_pipeline
+
+
+@pytest.fixture
+def sample_chunks() -> list[dict]:
+    return [
+        {
+            "chunk_id": "c1",
+            "document_id": "d1",
+            "document_filename": "doc.md",
+            "section_heading": "Sec1",
+            "text": "Real info",
+            "version": 1,
+            "access_level": "all_employees",
+        },
+        {
+            "chunk_id": "c2",
+            "document_id": "d2",
+            "document_filename": "doc2.md",
+            "section_heading": "Sec2",
+            "text": "More info",
+            "version": 2,
+            "access_level": "all_employees",
+        },
+    ]
+
+
+class TestValidationPipeline:
+    async def test_all_pass_no_regeneration(self, monkeypatch, sample_chunks):
+        """When all validators pass on first pass, answer is accepted with regeneration_count=0."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="The policy is 30 days.",
+            chunks=sample_chunks,
+        )
+
+        assert isinstance(result, ValidationOutcome)
+        assert result.status == "accepted"
+        assert result.answer == "The policy is 30 days."
+        assert result.validation.regeneration_count == 0
+        assert result.validation.failed_node is None
+        assert result.validation.gatekeeper.verdict == "pass"
+        assert result.validation.auditor.verdict == "pass"
+        assert result.validation.strategist.verdict == "pass"
+        assert result.validation.auditor.score == 0.95
+
+    async def test_gatekeeper_fail_then_pass_after_regeneration(self, monkeypatch, sample_chunks):
+        """Gatekeeper fails first pass, regeneration fixes it, second pass passes."""
+        call_count = 0
+
+        async def gk(query, answer, chunks):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 1:
+                return ValidationSubResult(score=0.2, verdict="fail", rationale="Drift detected")
+            return ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")
+
+        monkeypatch.setattr("app.validation.pipeline.gatekeeper_check", gk)
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+
+        regenerated_answer = "Fixed answer."
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value=regenerated_answer),
+        )
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="Off-topic answer.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "accepted"
+        assert result.answer == regenerated_answer
+        assert result.validation.regeneration_count == 1
+        assert result.validation.failed_node is None
+        assert result.validation.gatekeeper.verdict == "pass"
+
+    async def test_auditor_fail_then_still_fail_after_regeneration(self, monkeypatch, sample_chunks):
+        """Auditor fails both passes; result is refused with failed_node='auditor'."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.1, verdict="fail", rationale="Hallucination")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value="Regenerated answer."),
+        )
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="Hallucinated answer.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "refused"
+        assert result.validation.regeneration_count == 1
+        assert result.validation.failed_node == "auditor"
+        assert result.validation.auditor.verdict == "fail"
+        assert result.validation.gatekeeper.verdict == "pass"
+        assert "I cannot answer this from the available documents." in result.answer
+
+    async def test_strategist_warn_does_not_trigger_regeneration(self, monkeypatch, sample_chunks):
+        """Strategist 'warn' should not trigger regeneration; answer is accepted."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.5, verdict="warn", rationale="Missing caveat")),
+        )
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="The policy is 30 days.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "accepted"
+        assert result.validation.regeneration_count == 0
+        assert result.validation.strategist.verdict == "warn"
+        assert result.validation.failed_node is None
+
+    async def test_gatekeeper_excludes_off_topic_chunks(self, monkeypatch, sample_chunks):
+        """Gatekeeper failure with excluded chunk IDs removes them from chunks list for regeneration."""
+        call_count = [0]
+
+        async def gk(query, answer, chunks):
+            call_count[0] += 1
+            if call_count[0] == 1:
+                return ValidationSubResult(
+                    score=0.2,
+                    verdict="fail",
+                    rationale="Chunk c2 is off-topic",
+                    excluded_chunk_ids=["c2"],
+                )
+            return ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")
+
+        monkeypatch.setattr("app.validation.pipeline.gatekeeper_check", gk)
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+
+        regenerate_mock = AsyncMock(return_value="Fixed answer.")
+        monkeypatch.setattr("app.validation.pipeline._regenerate_answer", regenerate_mock)
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="Off-topic answer.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "accepted"
+        # Regenerate should have been called with filtered chunks (only c1)
+        args, kwargs = regenerate_mock.call_args
+        # _regenerate_answer is called positionally: (query, answer, chunks, feedback, failed_node)
+        filtered_chunks = args[2]
+        assert len(filtered_chunks) == 1
+        assert filtered_chunks[0]["chunk_id"] == "c1"
+
+    async def test_freshness_caveat_appended_on_strategist_warn(self, monkeypatch, sample_chunks):
+        """When strategist returns a freshness caveat, it is appended to the accepted answer."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(
+                return_value=ValidationSubResult(
+                    score=0.6,
+                    verdict="warn",
+                    rationale="Uses older version",
+                    freshness_caveat="This information may be outdated.",
+                )
+            ),
+        )
+
+        result = await run_validation_pipeline(
+            query="What is the policy?",
+            answer="The policy is 30 days.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "accepted"
+        assert "This information may be outdated." in result.answer

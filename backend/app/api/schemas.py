@@ -141,8 +141,12 @@ class Plan(BaseModel):
 
 
 class ValidationSubResult(BaseModel):
+    score: float = 0.0
     verdict: str
     rationale: str
+    excluded_chunk_ids: list[str] | None = None
+    freshness_caveat: str | None = None
+    claims: list[dict[str, Any]] | None = None
 
 
 class ValidationResult(BaseModel):

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     GENERATION_MODEL: str = "gpt-4o-mini"
     RERANKER_MODEL: str = "BAAI/bge-reranker-base"
     JUDGE_SAMPLE_RATE: float = 0.1
+    VALIDATION_ENABLED: bool = True
 
     model_config = {"env_file": str(_find_env_file()), "env_file_encoding": "utf-8"}
 
