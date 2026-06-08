@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import time
 import uuid
 from unittest.mock import patch
 
@@ -255,6 +257,101 @@ async def test_multi_agent_failure_graceful():
     # Failed agent step has error output (retrieval records "errors" list)
     error_step = [t for t in trace if t.output_json and (t.output_json.get("error") or t.output_json.get("errors"))]
     assert len(error_step) >= 1
+
+    # Cleanup
+    async with process_db.async_session() as session:
+        for row in trace:
+            await session.delete(row)
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_multi_agent_timeout_records_step_and_continues():
+    """Slow agent node (>15s) times out, records error in process_states, graph continues."""
+    qid = uuid.uuid4()
+
+    with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
+        # Simulate a slow retrieval that exceeds 15s timeout
+        async def _slow_retrieve(*args, **kwargs):
+            await asyncio.sleep(20)
+            return {"results": [], "took_ms": 20000}
+
+        mock_hybrid.side_effect = _slow_retrieve
+        start = time.time()
+        result = await run_multi_agent(
+            query="Compare California vs Texas parental leave",
+            query_log_id=str(qid),
+            plan={"query_type": "multi_agent"},
+            default_filters={"access_levels": ["all_employees"]},
+        )
+        elapsed = time.time() - start
+
+    # Should not wait the full 20s; capped by per-step timeout + other agent time
+    assert elapsed < 25, f"Expected timeout to cap elapsed time, but got {elapsed:.1f}s"
+
+    # Result should be graceful
+    assert result["status"] in ("answered", "refused")
+    assert result["error"] is not None
+
+    trace = await process_db.read_trace(qid)
+    assert len(trace) >= 1
+    # At least one step records a timeout error
+    timeout_steps = [
+        t for t in trace
+        if "timeout" in (t.output_json.get("error") or "").lower()
+        or "timed out" in (t.output_json.get("error") or "").lower()
+    ]
+    assert len(timeout_steps) >= 1, f"No timeout step found in trace: {[t.output_json for t in trace]}"
+
+    # Cleanup
+    async with process_db.async_session() as session:
+        for row in trace:
+            await session.delete(row)
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_multi_agent_partial_timeout_continues():
+    """Retrieval times out but synthesis still runs with empty chunks."""
+    qid = uuid.uuid4()
+
+    with patch("app.agents.retrieval_agent.hybrid_retrieve_impl") as mock_hybrid:
+        async def _slow_retrieve(*args, **kwargs):
+            await asyncio.sleep(20)
+            return {"results": [], "took_ms": 20000}
+
+        mock_hybrid.side_effect = _slow_retrieve
+        with patch("app.agents.synthesis_agent.openai_client.chat_completion") as mock_chat:
+            mock_chat.return_value = type(
+                "Resp",
+                (),
+                {
+                    "choices": [
+                        type(
+                            "Choice",
+                            (),
+                            {
+                                "message": type(
+                                    "Message",
+                                    (),
+                                    {"content": "I cannot answer this from the available documents."},
+                                )()
+                            },
+                        )()
+                    ]
+                },
+            )()
+            _result = await run_multi_agent(
+                query="Compare California vs Texas parental leave",
+                query_log_id=str(qid),
+                plan={"query_type": "multi_agent"},
+                default_filters={"access_levels": ["all_employees"]},
+            )
+
+    # Synthesis agent should still have run despite retrieval timeout
+    trace = await process_db.read_trace(qid)
+    agent_names = {t.agent_name for t in trace}
+    assert "synthesis_agent" in agent_names, f"synthesis_agent not in trace: {agent_names}"
 
     # Cleanup
     async with process_db.async_session() as session:

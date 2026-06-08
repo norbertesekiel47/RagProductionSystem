@@ -18,13 +18,47 @@ class RouteType(StrEnum):
 
 # Patterns that suggest the query needs multi-step planning or clarification
 _MULTI_STEP_INDICATORS = re.compile(
-    r"(?:compare|versus|vs\.|difference between|and also|summarize.*and|"
+    r"(?:compare|versus|\bvs\b|\bvs\.|difference between|differences between|and also|summarize.*and|"
     r"calculate|compute|how many.*total|list.*and|"
     r"what about|according to.*and|"
+    r"differ|contrast|similarities and differences|pros and cons|advantages and disadvantages|"
+    r"which is (?:better|worse)|how (?:does|do).*compare|how is.*different from|"
+    r"what (?:is|are) the differences?|in comparison (?:to|with)|compared (?:to|with)|"
     r"(?:total|combined|sum of|add up|added together).*(?:week|day|month|year|dollar|cost|price|rate)|"
     r"(?:week|day|month|year|dollar|cost|price|rate).*(?:total|combined|sum of|add up|added together))",
     re.IGNORECASE,
 )
+
+# Patterns that strongly indicate a cross-domain comparison requiring multi-agent
+_MULTI_AGENT_INDICATORS = re.compile(
+    r"(?:"
+    r"\bcompare\b(?:\s+(?:to|with|against))?"
+    r"|\bversus\b"
+    r"|\bvs\b(?!\w)|\bvs\.\b"
+    r"|\bdifference(?:s)?\s+between\b"
+    r"|\bdiffer(?:s|ent)?(?:\s+from)?\b"
+    r"|\bcontrast(?:\s+with)?\b"
+    r"|\bcompared\s+(?:to|with)\b"
+    r"|\bin\s+comparison\s+(?:to|with)\b"
+    r"|\bsimilarities\s+and\s+differences\b"
+    r"|\bpros\s+and\s+cons\b"
+    r"|\badvantages\s+and\s+disadvantages\b"
+    r"|\bwhich\s+is\s+(?:better|worse)\b"
+    r"|\bhow\s+(?:does|do)\b.*?\bcompare\b"
+    r"|\bhow\s+is\b.*?\bdifferent\s+from\b"
+    r"|\bwhat\s+(?:is|are)\s+the\s+differences?\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _looks_like_multi_agent(query: str) -> bool:
+    """Heuristic: does this query look like a cross-domain comparison?
+
+    If so, we skip the planner LLM call and use a deterministic multi-agent
+    plan, saving 1-2 seconds of latency while ensuring consistent routing.
+    """
+    return bool(_MULTI_AGENT_INDICATORS.search(query.strip()))
 
 
 def _looks_like_simple_lookup(query: str) -> bool:
@@ -69,13 +103,69 @@ def _looks_like_simple_lookup(query: str) -> bool:
     return bool(factual_pattern.search(q))
 
 
+def _build_multi_agent_plan(query: str) -> QueryPlan:
+    """Build a deterministic multi-agent plan for comparison queries.
+
+    Splits the query into two retrieve steps covering both sides
+    of the comparison.
+    """
+    # Simple heuristic: split on common comparison separators to form sub-queries
+    lower = query.lower()
+    separators = [" vs ", " versus ", " vs. ", " compared to ", " compared with ",
+                  " and ", " against ", " in contrast to ", " difference between ",
+                  " differences between "]
+    parts: list[str] = []
+    for sep in separators:
+        if sep in lower:
+            raw_parts = query.split(sep)
+            for p in raw_parts:
+                p = p.strip()
+                if p:
+                    # Remove leading compare keywords
+                    for prefix in ("compare ", "comparing ", "difference between ",
+                                   "differences between ", "what is the difference between ",
+                                   "how does ", "how do ", "contrast ", "contrasting "):
+                        if p.lower().startswith(prefix):
+                            p = p[len(prefix):].strip()
+                            break
+                    if p:
+                        parts.append(p)
+            if len(parts) >= 2:
+                break
+
+    if len(parts) < 2:
+        # Fallback: use the whole query as one side, no split
+        parts = [query]
+
+    steps = [
+        QueryPlanStep(
+            index=i,
+            action="retrieve",
+            args={"query": part},
+        )
+        for i, part in enumerate(parts)
+    ]
+
+    return QueryPlan(
+        query_type="multi_agent",
+        requires_multi_agent=True,
+        steps=steps,
+        clarification_needed=None,
+    )
+
+
 async def classify_route(query: str) -> tuple[RouteType, QueryPlan]:
     """Plan the query and classify the execution route.
 
     Uses a fast deterministic path for simple factual queries
-    to avoid the planner LLM latency overhead.
+    and cross-domain comparisons to avoid the planner LLM latency overhead.
     """
-    # Fast path: simple factual queries skip the planner LLM call entirely
+    # Fast path 1: cross-domain comparisons skip the planner and go straight to multi-agent
+    if _looks_like_multi_agent(query):
+        plan = _build_multi_agent_plan(query)
+        return RouteType.MULTI_AGENT, plan
+
+    # Fast path 2: simple factual queries skip the planner LLM call entirely
     if _looks_like_simple_lookup(query):
         plan = QueryPlan(
             query_type="single_lookup",

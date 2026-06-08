@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import uuid
 from typing import Any
 
@@ -16,6 +17,46 @@ from app.agents.synthesis_agent import synthesis_agent_node
 logger = structlog.get_logger(__name__)
 
 
+_AGENT_TIMEOUT = 15.0
+_OVERALL_TIMEOUT = 20.0
+
+
+def _with_timeout(agent_func, agent_name: str, step: int, timeout: float = _AGENT_TIMEOUT):
+    """Wrap an agent node with a per-step timeout.
+
+    On timeout, record an error in process_states and return the current
+    state so the graph can continue with partial results.
+    """
+    async def wrapper(state: dict[str, Any]) -> dict[str, Any]:
+        query_log_id = state.get("query_log_id")
+        try:
+            return await asyncio.wait_for(agent_func(state), timeout=timeout)
+        except TimeoutError:
+            logger.warning(
+                f"{agent_name}_timeout",
+                query_log_id=query_log_id,
+                timeout=timeout,
+            )
+            if query_log_id:
+                try:
+                    await record_step(
+                        query_log_id=uuid.UUID(query_log_id),
+                        agent_name=agent_name,
+                        step=step,
+                        input_data={"query": state.get("query"), "timeout": timeout},
+                        output_data={
+                            "error": f"{agent_name} timed out after {timeout}s",
+                            "status": "timeout",
+                        },
+                    )
+                except Exception as rec_exc:
+                    logger.error("record_step_failed", agent=agent_name, error=str(rec_exc))
+            new_state = dict(state)
+            new_state["error"] = f"{agent_name} timed out after {timeout}s"
+            return new_state
+    return wrapper
+
+
 def _build_agent_graph() -> Any:
     """Build the LangGraph topology for multi-agent execution.
 
@@ -29,11 +70,11 @@ def _build_agent_graph() -> Any:
     """
     graph = StateGraph(dict[str, Any])  # type: ignore[type-var]
 
-    graph.add_node("retrieval_agent", retrieval_agent_node)  # type: ignore[type-var]
-    graph.add_node("summarization_agent", summarization_agent_node)  # type: ignore[type-var]
-    graph.add_node("calculation_agent", calculation_agent_node)  # type: ignore[type-var]
-    graph.add_node("domain_expert_agent", domain_expert_agent_node)  # type: ignore[type-var]
-    graph.add_node("synthesis_agent", synthesis_agent_node)  # type: ignore[type-var]
+    graph.add_node("retrieval_agent", _with_timeout(retrieval_agent_node, "retrieval_agent", 0))  # type: ignore[type-var]
+    graph.add_node("summarization_agent", _with_timeout(summarization_agent_node, "summarization_agent", 1))  # type: ignore[type-var]
+    graph.add_node("calculation_agent", _with_timeout(calculation_agent_node, "calculation_agent", 2))  # type: ignore[type-var]
+    graph.add_node("domain_expert_agent", _with_timeout(domain_expert_agent_node, "domain_expert_agent", 3))  # type: ignore[type-var]
+    graph.add_node("synthesis_agent", _with_timeout(synthesis_agent_node, "synthesis_agent", 4))  # type: ignore[type-var]
 
     graph.set_entry_point("retrieval_agent")
     graph.add_edge("retrieval_agent", "summarization_agent")
@@ -75,7 +116,36 @@ async def run_multi_agent(
     }
 
     try:
-        final_state = await _AGENT_GRAPH.ainvoke(initial_state)
+        final_state = await asyncio.wait_for(
+            _AGENT_GRAPH.ainvoke(initial_state),
+            timeout=_OVERALL_TIMEOUT,
+        )
+    except TimeoutError:
+        logger.error(
+            "multi_agent_graph_overall_timeout",
+            query_log_id=query_log_id,
+            timeout=_OVERALL_TIMEOUT,
+        )
+        try:
+            await record_step(
+                query_log_id=uuid.UUID(query_log_id),
+                agent_name="multi_agent_graph",
+                step=99,
+                input_data={"query": query, "timeout": _OVERALL_TIMEOUT},
+                output_data={
+                    "error": f"Multi-agent graph timed out after {_OVERALL_TIMEOUT}s",
+                    "status": "timeout",
+                },
+            )
+        except Exception as rec_exc:
+            logger.error("record_step_failed", agent="multi_agent_graph", error=str(rec_exc))
+
+        return {
+            "status": "refused",
+            "final_answer": None,
+            "citations": [],
+            "error": f"Multi-agent graph timed out after {_OVERALL_TIMEOUT}s",
+        }
     except Exception as exc:
         logger.error("multi_agent_graph_failed", error=str(exc), query_log_id=query_log_id)
         # Record the failure

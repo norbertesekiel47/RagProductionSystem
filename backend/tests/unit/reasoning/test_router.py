@@ -168,6 +168,111 @@ async def test_classify_route_fast_path_short_queries_go_to_planner(mock_plan_qu
 
 
 # ---------------------------------------------------------------------------
+# Multi-agent fast path (VAL-QUERY-019)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_classify_route_vs_routes_multi_agent(mock_plan_query):
+    """'vs' without period forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("California vs Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert plan.requires_multi_agent is True
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_versus_routes_multi_agent(mock_plan_query):
+    """'versus' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("Compare California versus Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_difference_between_routes_multi_agent(mock_plan_query):
+    """'difference between' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("What is the difference between California and Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_differ_routes_multi_agent(mock_plan_query):
+    """'differ' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("How do California and Texas policies differ")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_compared_to_routes_multi_agent(mock_plan_query):
+    """'compared to' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("California parental leave compared to Texas")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_contrast_routes_multi_agent(mock_plan_query):
+    """'contrast' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("Contrast California and Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_similarities_and_differences_routes_multi_agent(mock_plan_query):
+    """'similarities and differences' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("What are the similarities and differences between California and Texas")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_pros_and_cons_routes_multi_agent(mock_plan_query):
+    """'pros and cons' forces MULTI_AGENT and skips planner."""
+    route, plan = await classify_route("Pros and cons of California vs Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert plan.query_type == "multi_agent"
+    assert mock_plan_query.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_classify_route_multi_agent_has_retrieve_steps(mock_plan_query):
+    """Multi-agent fast path plan contains retrieve steps for each comparison side."""
+    route, plan = await classify_route("Compare California and Texas parental leave")
+
+    assert route == RouteType.MULTI_AGENT
+    assert len(plan.steps) >= 2
+    assert all(step.action == "retrieve" for step in plan.steps)
+
+
+@pytest.mark.asyncio
+async def test_classify_route_multi_agent_preserves_non_comparison(mock_plan_query):
+    """Non-comparison queries still use the fast path (single_lookup skips planner)."""
+    route, _ = await classify_route("What is the refund policy?")
+
+    assert route == RouteType.SINGLE_LOOKUP
+    # Simple factual queries skip the planner entirely (existing fast-path behaviour)
+    assert mock_plan_query.call_count == 0
+
+
+# ---------------------------------------------------------------------------
 # execute_route
 # ---------------------------------------------------------------------------
 
