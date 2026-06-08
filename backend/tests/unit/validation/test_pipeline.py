@@ -232,3 +232,73 @@ class TestValidationPipeline:
 
         assert result.status == "accepted"
         assert "This information may be outdated." in result.answer
+
+    async def test_no_third_pass(self, monkeypatch, sample_chunks):
+        """Validators are called at most twice (first pass + second pass); no third unconditional pass."""
+        gk_calls = [0]
+        au_calls = [0]
+        st_calls = [0]
+
+        async def gk(query, answer, chunks):
+            gk_calls[0] += 1
+            if gk_calls[0] == 1:
+                return ValidationSubResult(score=0.2, verdict="fail", rationale="Drift")
+            return ValidationSubResult(score=0.9, verdict="pass", rationale="OK")
+
+        async def au(answer, chunks):
+            au_calls[0] += 1
+            return ValidationSubResult(score=0.95, verdict="pass", rationale="Grounded")
+
+        async def st(query, answer, chunks):
+            st_calls[0] += 1
+            return ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")
+
+        monkeypatch.setattr("app.validation.pipeline.gatekeeper_check", gk)
+        monkeypatch.setattr("app.validation.pipeline.auditor_check", au)
+        monkeypatch.setattr("app.validation.pipeline.strategist_check", st)
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value="Fixed."),
+        )
+
+        result = await run_validation_pipeline(
+            query="Q",
+            answer="Bad.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "accepted"
+        # gatekeeper called twice (first + second pass); auditor/strategist only
+        # called in the second pass because gatekeeper failed the first pass.
+        assert gk_calls[0] == 2
+        assert au_calls[0] == 1
+        assert st_calls[0] == 1
+
+    async def test_canonical_refusal_no_appended_rationale(self, monkeypatch, sample_chunks):
+        """A refused answer contains exactly the canonical refusal text."""
+        monkeypatch.setattr(
+            "app.validation.pipeline.gatekeeper_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.9, verdict="pass", rationale="On topic")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.auditor_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.1, verdict="fail", rationale="Hallucination")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline.strategist_check",
+            AsyncMock(return_value=ValidationSubResult(score=0.8, verdict="pass", rationale="Complete")),
+        )
+        monkeypatch.setattr(
+            "app.validation.pipeline._regenerate_answer",
+            AsyncMock(return_value="Regenerated."),
+        )
+
+        result = await run_validation_pipeline(
+            query="Q",
+            answer="Bad.",
+            chunks=sample_chunks,
+        )
+
+        assert result.status == "refused"
+        assert result.answer == "I cannot answer this from the available documents."
+        assert "Hallucination" not in result.answer

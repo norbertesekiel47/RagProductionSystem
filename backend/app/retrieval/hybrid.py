@@ -159,6 +159,7 @@ async def hybrid_retrieve(
             "score": round(score, 6),
             "match_sources": sources,
             "access_level": c.access_level,
+            "superseded_by": str(d.superseded_by) if d.superseded_by else None,
         })
 
     took_ms = int((time.time() - start) * 1000)

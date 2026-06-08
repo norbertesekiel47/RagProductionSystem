@@ -6,6 +6,7 @@ import time
 import uuid
 from typing import Any
 
+import structlog
 from fastapi import APIRouter, HTTPException
 
 from app.agents.process_db import read_trace
@@ -108,6 +109,9 @@ def _extract_citations_from_answer(answer: str, chunks: list[dict[str, Any]]) ->
     return citations
 
 
+CANONICAL_REFUSAL = "I cannot answer this from the available documents."
+
+
 def _build_refusal_response(
     query: str,
     latency_ms: int,
@@ -115,6 +119,7 @@ def _build_refusal_response(
     plan: Plan | None = None,
     query_log_id: str | None = None,
     validation: ValidationResult | None = None,
+    failed_node: str | None = None,
 ) -> QueryResponse:
     used_plan = plan or Plan(query_type="single_lookup", steps=[PlanStep(action="retrieve")])
     used_validation = validation or ValidationResult(
@@ -122,11 +127,11 @@ def _build_refusal_response(
         auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
         strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
         regeneration_count=0,
-        failed_node=None,
+        failed_node=failed_node,
     )
     return QueryResponse(
         status="refused",
-        answer=f"I cannot answer this from the available documents. {reason}".strip(),
+        answer=CANONICAL_REFUSAL,
         refusal_reason=reason,
         citations=[],
         plan=used_plan,
@@ -162,7 +167,6 @@ async def _write_query_log(
             session.add(log)
             await session.commit()
     except Exception as exc:
-        import structlog
         logger = structlog.get_logger(__name__)
         logger.error("query_log_persist_failed", error=str(exc), query_log_id=query_log_id)
 
@@ -334,6 +338,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             "The query is outside the scope of available documents.",
             plan=response_plan,
             query_log_id=query_log_id,
+            failed_node="router_cannot_answer",
         )
         await _write_query_log(
             query_log_id=query_log_id,
@@ -396,6 +401,7 @@ async def query(request: QueryRequest) -> QueryResponse:
                 error or "No relevant documents found.",
                 plan=response_plan,
                 query_log_id=query_log_id,
+                failed_node="strategist" if error else "auditor",
             )
             await _write_query_log(
                 query_log_id=query_log_id,
@@ -548,6 +554,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             "No relevant documents found.",
             plan=response_plan,
             query_log_id=query_log_id,
+            failed_node="auditor",
         )
         await _write_query_log(
             query_log_id=query_log_id,
@@ -600,6 +607,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             "Generation service unavailable.",
             plan=response_plan,
             query_log_id=query_log_id,
+            failed_node="strategist",
         )
         await _write_query_log(
             query_log_id=query_log_id,
@@ -639,6 +647,16 @@ async def query(request: QueryRequest) -> QueryResponse:
         canonical_refusal = "I cannot answer this from the available documents."
         if validation_outcome.status == "refused" or canonical_refusal.lower() in final_answer.lower():
             final_status = "refused"
+            if final_validation.failed_node is None:
+                # LLM self-refused before any validator failed; default to auditor
+                final_validation = ValidationResult(
+                    faithfulness=final_validation.faithfulness,
+                    gatekeeper=final_validation.gatekeeper,
+                    auditor=final_validation.auditor,
+                    strategist=final_validation.strategist,
+                    regeneration_count=final_validation.regeneration_count,
+                    failed_node="auditor",
+                )
             refusal_reason = final_validation.failed_node or "Validation failed"
     else:
         final_answer = answer
@@ -655,7 +673,7 @@ async def query(request: QueryRequest) -> QueryResponse:
             auditor=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
             strategist=ValidationSubResult(score=1.0, verdict="pass", rationale=""),
             regeneration_count=0,
-            failed_node=None,
+            failed_node="auditor" if final_status == "refused" else None,
         )
 
     # Build citations from the final answer

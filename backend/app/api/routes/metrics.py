@@ -4,7 +4,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 
 from app.agents.process_db import read_trace
 from app.db import async_session
@@ -50,11 +50,11 @@ async def list_query_logs(
         rows = list(result.scalars().all())
 
         # Count total
-        count_stmt = select(QueryLog)
+        count_stmt = select(func.count()).select_from(QueryLog)
         if status is not None:
             count_stmt = count_stmt.where(QueryLog.status == status)
         count_result = await session.execute(count_stmt)
-        total = len(list(count_result.scalars().all()))
+        total = count_result.scalar_one() or 0
 
     return {
         "items": [

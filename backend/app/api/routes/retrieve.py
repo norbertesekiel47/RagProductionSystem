@@ -66,6 +66,7 @@ async def retrieve(request: RetrieveRequest) -> RetrieveResponse:
                 score=float(item.get("score", 0.0)),
                 match_sources=[str(s) for s in item.get("match_sources", [])],
                 access_level=str(item.get("access_level", "all_employees")),
+                superseded_by=str(item.get("superseded_by")) if item.get("superseded_by") is not None else None,
             )
         )
 

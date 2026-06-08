@@ -115,6 +115,7 @@ async def run_validation_pipeline(
 
     On first failure, regenerate once with feedback.
     On second failure, return the canonical refusal.
+    Uses exactly two LLM call sets (first pass + regeneration/second pass).
     """
     current_answer = answer
     current_chunks = list(chunks)
@@ -122,76 +123,80 @@ async def run_validation_pipeline(
     failed_node: str | None = None
 
     # First pass
-    gk = await gatekeeper_check(query, current_answer, current_chunks)
-    if gk.verdict == "fail":
+    gk1 = await gatekeeper_check(query, current_answer, current_chunks)
+    au1: ValidationSubResult | None = None
+    st1: ValidationSubResult | None = None
+    if gk1.verdict == "fail":
         failed_node = "gatekeeper"
-        excluded = gk.excluded_chunk_ids or []
+        excluded = gk1.excluded_chunk_ids or []
         if excluded:
             current_chunks = _filter_chunks(current_chunks, excluded)
     else:
-        au = await auditor_check(current_answer, current_chunks)
-        if au.verdict == "fail":
+        au1 = await auditor_check(current_answer, current_chunks)
+        if au1.verdict == "fail":
             failed_node = "auditor"
         else:
-            st = await strategist_check(query, current_answer, current_chunks)
-            if st.verdict == "fail":
+            st1 = await strategist_check(query, current_answer, current_chunks)
+            if st1.verdict == "fail":
                 failed_node = "strategist"
 
+    gk2: ValidationSubResult | None = None
+    au2: ValidationSubResult | None = None
+    st2: ValidationSubResult | None = None
+
     if failed_node and regeneration_count == 0:
-        # Regenerate once with feedback
+        # Regenerate once with first-pass feedback (no redundant re-run)
         regeneration_count = 1
         feedback = ""
         if failed_node == "gatekeeper":
-            feedback = gk.rationale
+            feedback = gk1.rationale
         elif failed_node == "auditor":
-            au_first = await auditor_check(current_answer, current_chunks)
-            feedback = au_first.rationale
+            feedback = au1.rationale if au1 else ""
         else:
-            st_first = await strategist_check(query, current_answer, current_chunks)
-            feedback = st_first.rationale
+            feedback = st1.rationale if st1 else ""
 
         current_answer = await _regenerate_answer(
             query, answer, current_chunks, feedback, failed_node
         )
 
-        # Second pass
+        # Second pass — results become the final results
         failed_node = None
-        gk = await gatekeeper_check(query, current_answer, current_chunks)
-        if gk.verdict == "fail":
+        gk2 = await gatekeeper_check(query, current_answer, current_chunks)
+        if gk2.verdict == "fail":
             failed_node = "gatekeeper"
-            excluded = gk.excluded_chunk_ids or []
+            excluded = gk2.excluded_chunk_ids or []
             if excluded:
                 current_chunks = _filter_chunks(current_chunks, excluded)
         else:
-            au = await auditor_check(current_answer, current_chunks)
-            if au.verdict == "fail":
+            au2 = await auditor_check(current_answer, current_chunks)
+            if au2.verdict == "fail":
                 failed_node = "auditor"
             else:
-                st = await strategist_check(query, current_answer, current_chunks)
-                if st.verdict == "fail":
+                st2 = await strategist_check(query, current_answer, current_chunks)
+                if st2.verdict == "fail":
                     failed_node = "strategist"
 
-    # Build final validation result
-    final_gk = await gatekeeper_check(query, current_answer, current_chunks)
-    final_au = await auditor_check(current_answer, current_chunks)
-    final_st = await strategist_check(query, current_answer, current_chunks)
+    # Use the latest available validator results as final (no third pass).
+    # If second pass ran, use it; otherwise fall back to first pass.
+    final_gk = gk2 if gk2 is not None else gk1
+    final_au = au2 if au2 is not None else au1
+    final_st = st2 if st2 is not None else st1
 
-    # Apply freshness caveat from strategist if present
-    if final_st.freshness_caveat and current_answer:
+    # For the rare case where au/st were never run in either pass,
+    # run them once to ensure complete validation data.
+    if final_au is None:
+        final_au = await auditor_check(current_answer, current_chunks)
+    if final_st is None:
+        final_st = await strategist_check(query, current_answer, current_chunks)
+
+    # Apply freshness caveat from strategist if present (only on accepted answers)
+    if not failed_node and final_st.freshness_caveat and current_answer:
         current_answer = f"{current_answer}\n\nNote: {final_st.freshness_caveat}"
 
     if failed_node:
-        refusal_text = CANONICAL_REFUSAL
-        if failed_node == "auditor":
-            refusal_text = f"{CANONICAL_REFUSAL} ({final_au.rationale})"
-        elif failed_node == "gatekeeper":
-            refusal_text = f"{CANONICAL_REFUSAL} ({final_gk.rationale})"
-        elif failed_node == "strategist":
-            refusal_text = f"{CANONICAL_REFUSAL} ({final_st.rationale})"
-
         return ValidationOutcome(
             status="refused",
-            answer=refusal_text,
+            answer=CANONICAL_REFUSAL,
             validation=_build_refusal_validation(
                 gatekeeper=final_gk,
                 auditor=final_au,

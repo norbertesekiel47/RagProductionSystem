@@ -107,6 +107,7 @@ class RetrieveResultItem(BaseModel):
     score: float
     match_sources: list[str]
     access_level: str
+    superseded_by: str | None = None
 
 
 class RetrieveResponse(BaseModel):
