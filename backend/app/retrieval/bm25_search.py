@@ -5,7 +5,7 @@ import json
 import uuid
 from datetime import datetime
 
-from rank_bm25 import BM25Okapi  # type: ignore[import-not-found,import-untyped]
+from rank_bm25 import BM25Okapi
 from sqlalchemy import select
 
 from app.db import async_session

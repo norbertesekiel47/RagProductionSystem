@@ -28,7 +28,10 @@ def upgrade() -> None:
     op.create_table(
         "evaluations",
         sa.Column("id", UUID(as_uuid=True), primary_key=True, server_default=sa.func.gen_random_uuid()),
-        sa.Column("query_log_id", UUID(as_uuid=True), sa.ForeignKey("query_logs.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "query_log_id", UUID(as_uuid=True),
+            sa.ForeignKey("query_logs.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("judge_name", sa.Text, nullable=False),
         sa.Column("score", sa.Numeric(4, 3), nullable=False),
         sa.Column("verdict", sa.Text, nullable=False),
@@ -97,13 +100,19 @@ def upgrade() -> None:
             },
             {
                 "query": "What is the security incident response procedure?",
-                "expected_answer": "Report incidents to the security team within 1 hour, initiate containment, and document findings.",
+                "expected_answer": (
+                    "Report incidents to the security team within 1 hour, "
+                    "initiate containment, and document findings."
+                ),
                 "relevant_chunk_ids": [],
                 "notes": "Security policy - engineering access",
             },
             {
                 "query": "What are the product spec requirements for the mobile app?",
-                "expected_answer": "The mobile app must support iOS 14+ and Android 10+, with offline mode and push notifications.",
+                "expected_answer": (
+                    "The mobile app must support iOS 14+ and Android 10+, "
+                    "with offline mode and push notifications."
+                ),
                 "relevant_chunk_ids": [],
                 "notes": "Product spec",
             },
@@ -127,7 +136,10 @@ def upgrade() -> None:
             },
             {
                 "query": "What should I do if I suspect a security breach?",
-                "expected_answer": "Immediately disconnect affected systems, notify the security team, and preserve logs.",
+                "expected_answer": (
+                    "Immediately disconnect affected systems, notify the "
+                    "security team, and preserve logs."
+                ),
                 "relevant_chunk_ids": [],
                 "notes": "Security policy",
             },
@@ -163,7 +175,10 @@ def upgrade() -> None:
             },
             {
                 "query": "How should security incidents be documented?",
-                "expected_answer": "All security incidents must be documented in the incident tracking system with timestamps and affected systems.",
+                "expected_answer": (
+                    "All security incidents must be documented in the "
+                    "incident tracking system with timestamps and affected systems."
+                ),
                 "relevant_chunk_ids": [],
                 "notes": "Security policy",
             },
@@ -181,7 +196,10 @@ def upgrade() -> None:
             },
             {
                 "query": "What is the procedure for requesting parental leave?",
-                "expected_answer": "Submit a request through the HR portal at least 30 days before the intended start date.",
+                "expected_answer": (
+                    "Submit a request through the HR portal at least "
+                    "30 days before the intended start date."
+                ),
                 "relevant_chunk_ids": [],
                 "notes": "HR policy",
             },

@@ -103,6 +103,28 @@ async def embed_texts(
                         error=str(exc),
                     )
                     raise
+            except openai.APIConnectionError:
+                # Transient network/connection failures (includes APITimeoutError).
+                latency_ms = (time.time() - start) * 1000
+                attempt += 1
+                if attempt > max_retries:
+                    logger.error(
+                        "openai_embedding_error",
+                        model=model,
+                        latency_ms=round(latency_ms, 2),
+                        error="Connection error after retries",
+                        attempts=attempt,
+                    )
+                    raise
+                wait = 2**attempt
+                logger.warning(
+                    "openai_connection_retry",
+                    model=model,
+                    attempt=attempt,
+                    wait_seconds=wait,
+                    latency_ms=round(latency_ms, 2),
+                )
+                await asyncio.sleep(wait)
             except Exception as exc:
                 latency_ms = (time.time() - start) * 1000
                 logger.error(

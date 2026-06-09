@@ -30,7 +30,7 @@ async def question_match(
             .join(Document, Chunk.document_id == Document.id)
             .where(Chunk.access_level.in_(levels))
             .where(ChunkQuestion.embedding.is_not(None))
-            .order_by(ChunkQuestion.embedding.cosine_distance(query_embedding))  # type: ignore[arg-type]
+            .order_by(ChunkQuestion.embedding.cosine_distance(query_embedding))
             .limit(top_k)
         )
 

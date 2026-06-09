@@ -7,7 +7,7 @@ import uuid
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from app.agents.process_db import read_trace
 from app.api.schemas import (
@@ -25,6 +25,7 @@ from app.api.schemas import (
 from app.config import settings
 from app.db import async_session
 from app.evaluation.judges import run_judges
+from app.evaluation.sampler import trigger_judge_sampling
 from app.evaluation.token_tracker import TokenUsage
 from app.llm.openai_client import openai_client
 from app.models.evaluation import Evaluation
@@ -253,9 +254,41 @@ async def _generate_with_retry(
     raise last_exc or Exception("Generation failed after retries")
 
 
+async def _run_inline_judges(
+    query_log_id: str,
+    query_text: str,
+    answer: str,
+    chunks: list[dict[str, Any]] | None,
+) -> EvaluationInline | None:
+    """Run all five judges inline and persist results; return inline payload."""
+    all_judges = ["faithfulness", "relevance", "completeness", "conciseness", "tone"]
+    try:
+        judge_results = await run_judges(
+            query=query_text,
+            answer=answer,
+            chunks=chunks,
+            judges=all_judges,
+        )
+    except Exception:
+        return None
+    await _persist_evaluations(query_log_id, judge_results)
+    return EvaluationInline(
+        judges=[
+            JudgeResult(
+                judge_name=r["judge_name"],
+                score=r["score"],
+                verdict=r["verdict"],
+                rationale=r["rationale"],
+            )
+            for r in judge_results
+        ]
+    )
+
+
 @router.post("/query", response_model=QueryResponse)
 async def query(
     request: QueryRequest,
+    background_tasks: BackgroundTasks,
     force_judge: bool = False,
 ) -> QueryResponse:
     start_time = time.time()
@@ -341,27 +374,43 @@ async def query(
             regeneration_count=0,
             failed_node=None,
         )
+        clarify_text = plan.clarification_needed or "Could you clarify your question?"
         await _write_query_log(
             query_log_id=query_log_id,
             query_text=request.query,
             status="clarify",
-            response_text=plan.clarification_needed or "Could you clarify your question?",
+            response_text=clarify_text,
             plan=response_plan,
             citations=[],
             validation=validation,
             latency_ms=latency_ms,
             token_usage=token_usage,
         )
+        eval_inline = None
+        if force_judge:
+            eval_inline = await _run_inline_judges(
+                query_log_id, request.query, clarify_text or "", None
+            )
+        if not force_judge:
+            background_tasks.add_task(
+                trigger_judge_sampling,
+                query_log_id,
+                request.query,
+                clarify_text,
+                None,
+                force=False,
+            )
         return QueryResponse(
             status="clarify",
             answer=None,
-            clarification_question=plan.clarification_needed or "Could you clarify your question?",
+            clarification_question=clarify_text,
             refusal_reason=None,
             citations=[],
             plan=response_plan,
             query_log_id=query_log_id,
             latency_ms=latency_ms,
             validation=validation,
+            evaluation=eval_inline,
         )
 
     # Handle cannot_answer route
@@ -401,6 +450,33 @@ async def query(
             latency_ms=latency_ms,
             token_usage=token_usage,
         )
+        eval_inline = None
+        if force_judge:
+            eval_inline = await _run_inline_judges(
+                query_log_id, request.query, response.answer or "", None
+            )
+        if not force_judge:
+            background_tasks.add_task(
+                trigger_judge_sampling,
+                query_log_id,
+                request.query,
+                response.answer or "",
+                None,
+                force=False,
+            )
+        if eval_inline is not None:
+            return QueryResponse(
+                status=response.status,
+                answer=response.answer,
+                clarification_question=response.clarification_question,
+                refusal_reason=response.refusal_reason,
+                citations=response.citations,
+                plan=response.plan,
+                query_log_id=response.query_log_id,
+                latency_ms=response.latency_ms,
+                validation=response.validation,
+                evaluation=eval_inline,
+            )
         return response
 
     # Execute the route (single_lookup, multi_step, multi_agent)
@@ -542,23 +618,20 @@ async def query(
         # Run inline judges when force_judge=true
         evaluation_inline: EvaluationInline | None = None
         if force_judge:
-            judge_results = await run_judges(
-                query=request.query,
-                answer=clean_answer if final_status == "answered" else final_answer.strip(),
-                chunks=_deduped,
-                judges=["faithfulness", "relevance"],
+            evaluation_inline = await _run_inline_judges(
+                query_log_id,
+                request.query,
+                clean_answer if final_status == "answered" else final_answer.strip(),
+                _deduped,
             )
-            await _persist_evaluations(query_log_id, judge_results)
-            evaluation_inline = EvaluationInline(
-                judges=[
-                    JudgeResult(
-                        judge_name=r["judge_name"],
-                        score=r["score"],
-                        verdict=r["verdict"],
-                        rationale=r["rationale"],
-                    )
-                    for r in judge_results
-                ]
+        if not force_judge:
+            background_tasks.add_task(
+                trigger_judge_sampling,
+                query_log_id,
+                request.query,
+                clean_answer if final_status == "answered" else final_answer.strip(),
+                _deduped,
+                force=False,
             )
 
         return QueryResponse(
@@ -646,6 +719,33 @@ async def query(
             latency_ms=latency_ms,
             token_usage=token_usage,
         )
+        eval_inline = None
+        if force_judge:
+            eval_inline = await _run_inline_judges(
+                query_log_id, request.query, response.answer or "", None
+            )
+        if not force_judge:
+            background_tasks.add_task(
+                trigger_judge_sampling,
+                query_log_id,
+                request.query,
+                response.answer or "",
+                None,
+                force=False,
+            )
+        if eval_inline is not None:
+            return QueryResponse(
+                status=response.status,
+                answer=response.answer,
+                clarification_question=response.clarification_question,
+                refusal_reason=response.refusal_reason,
+                citations=response.citations,
+                plan=response.plan,
+                query_log_id=response.query_log_id,
+                latency_ms=response.latency_ms,
+                validation=response.validation,
+                evaluation=eval_inline,
+            )
         return response
 
     # Build grounded prompt
@@ -700,6 +800,33 @@ async def query(
             latency_ms=latency_ms,
             token_usage=token_usage,
         )
+        eval_inline = None
+        if force_judge:
+            eval_inline = await _run_inline_judges(
+                query_log_id, request.query, response.answer or "", None
+            )
+        if not force_judge:
+            background_tasks.add_task(
+                trigger_judge_sampling,
+                query_log_id,
+                request.query,
+                response.answer or "",
+                None,
+                force=False,
+            )
+        if eval_inline is not None:
+            return QueryResponse(
+                status=response.status,
+                answer=response.answer,
+                clarification_question=response.clarification_question,
+                refusal_reason=response.refusal_reason,
+                citations=response.citations,
+                plan=response.plan,
+                query_log_id=response.query_log_id,
+                latency_ms=response.latency_ms,
+                validation=response.validation,
+                evaluation=eval_inline,
+            )
         return response
 
     latency_ms = int((time.time() - start_time) * 1000)
@@ -781,25 +908,22 @@ async def query(
     )
 
     # Run inline judges when force_judge=true
-    eval_inline: EvaluationInline | None = None
+    eval_inline = None
     if force_judge:
-        judge_results = await run_judges(
-            query=request.query,
-            answer=clean_answer if final_status == "answered" else final_answer.strip(),
-            chunks=deduped_results,
-            judges=["faithfulness", "relevance"],
+        eval_inline = await _run_inline_judges(
+            query_log_id,
+            request.query,
+            clean_answer if final_status == "answered" else final_answer.strip(),
+            deduped_results,
         )
-        await _persist_evaluations(query_log_id, judge_results)
-        eval_inline = EvaluationInline(
-            judges=[
-                JudgeResult(
-                    judge_name=r["judge_name"],
-                    score=r["score"],
-                    verdict=r["verdict"],
-                    rationale=r["rationale"],
-                )
-                for r in judge_results
-            ]
+    if not force_judge:
+        background_tasks.add_task(
+            trigger_judge_sampling,
+            query_log_id,
+            request.query,
+            clean_answer if final_status == "answered" else final_answer.strip(),
+            deduped_results,
+            force=False,
         )
 
     return QueryResponse(

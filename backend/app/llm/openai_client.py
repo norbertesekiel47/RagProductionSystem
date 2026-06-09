@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any
 
@@ -83,44 +84,69 @@ class OpenAIClient:
         If *usage_sink* is provided, token counts are accumulated into it under
         keys ``prompt_tokens`` and ``completion_tokens``.
         """
-        start = time.time()
         used_model = model or settings.GENERATION_MODEL
-        try:
-            if response_format is not None:
-                resp = await self._client.beta.chat.completions.parse(
+        attempt = 0
+        max_retries = 5
+        while True:
+            start = time.time()
+            try:
+                if response_format is not None:
+                    resp = await self._client.beta.chat.completions.parse(
+                        model=used_model,
+                        messages=messages,  # type: ignore[arg-type]
+                        response_format=response_format,
+                    )
+                else:
+                    resp = await self._client.beta.chat.completions.parse(
+                        model=used_model,
+                        messages=messages,  # type: ignore[arg-type]
+                    )
+                latency_ms = (time.time() - start) * 1000
+                usage = _extract_chat_usage(resp)
+                logger.info(
+                    "openai_chat_completion",
                     model=used_model,
-                    messages=messages,  # type: ignore[arg-type]
-                    response_format=response_format,  # type: ignore[arg-type]
+                    latency_ms=round(latency_ms, 2),
+                    prompt_tokens=usage["prompt_tokens"],
+                    completion_tokens=usage["completion_tokens"],
+                    total_tokens=usage["total_tokens"],
                 )
-            else:
-                resp = await self._client.beta.chat.completions.parse(
+                if usage_sink is not None:
+                    from typing import cast
+                    prior_in = cast(int, usage_sink.get("input_tokens", 0))
+                    prior_out = cast(int, usage_sink.get("output_tokens", 0))
+                    usage_sink["input_tokens"] = prior_in + usage["prompt_tokens"]
+                    usage_sink["output_tokens"] = prior_out + usage["completion_tokens"]
+                return resp
+            except openai.APIConnectionError:
+                # Transient network/connection failures (includes APITimeoutError).
+                attempt += 1
+                if attempt > max_retries:
+                    logger.error(
+                        "openai_chat_completion_error",
+                        model=used_model,
+                        latency_ms=round((time.time() - start) * 1000, 2),
+                        error="Connection error after retries",
+                        attempts=attempt,
+                    )
+                    raise
+                wait = 2**attempt
+                logger.warning(
+                    "openai_connection_retry",
                     model=used_model,
-                    messages=messages,  # type: ignore[arg-type]
+                    attempt=attempt,
+                    wait_seconds=wait,
                 )
-            latency_ms = (time.time() - start) * 1000
-            usage = _extract_chat_usage(resp)
-            logger.info(
-                "openai_chat_completion",
-                model=used_model,
-                latency_ms=round(latency_ms, 2),
-                prompt_tokens=usage["prompt_tokens"],
-                completion_tokens=usage["completion_tokens"],
-                total_tokens=usage["total_tokens"],
-            )
-            if usage_sink is not None:
-                from typing import cast
-                usage_sink["input_tokens"] = cast(int, usage_sink.get("input_tokens", 0)) + usage["prompt_tokens"]
-                usage_sink["output_tokens"] = cast(int, usage_sink.get("output_tokens", 0)) + usage["completion_tokens"]
-            return resp
-        except Exception as exc:
-            latency_ms = (time.time() - start) * 1000
-            logger.error(
-                "openai_chat_completion_error",
-                model=used_model,
-                latency_ms=round(latency_ms, 2),
-                error=str(exc),
-            )
-            raise
+                await asyncio.sleep(wait)
+            except Exception as exc:
+                latency_ms = (time.time() - start) * 1000
+                logger.error(
+                    "openai_chat_completion_error",
+                    model=used_model,
+                    latency_ms=round(latency_ms, 2),
+                    error=str(exc),
+                )
+                raise
 
 
 # Module-level accessor for convenience

@@ -103,6 +103,69 @@ async def relevance_judge(
     return await _run_judge("relevance", system_prompt, user_prompt)
 
 
+async def completeness_judge(
+    query: str,
+    answer: str,
+) -> dict[str, Any]:
+    """Judge whether the answer is complete relative to the question asked."""
+    system_prompt = (
+        "You are a Completeness Judge. Evaluate whether an answer fully covers all aspects "
+        "of the user's question.\n\n"
+        "Rules:\n"
+        "- Score 1.0 if the answer addresses every part of the question with no missing information.\n"
+        "- Score 0.0 if the answer misses major parts of the question or is evasive.\n"
+        "- verdict=pass for score >= 0.9, verdict=warn for 0.5-0.9, verdict=fail for < 0.5.\n"
+    )
+    user_prompt = (
+        f"Question: {query}\n\n"
+        f"Answer: {answer}\n\n"
+        "Evaluate the completeness of the answer."
+    )
+    return await _run_judge("completeness", system_prompt, user_prompt)
+
+
+async def conciseness_judge(
+    query: str,
+    answer: str,
+) -> dict[str, Any]:
+    """Judge whether the answer is appropriately concise."""
+    system_prompt = (
+        "You are a Conciseness Judge. Evaluate whether an answer is appropriately concise "
+        "without unnecessary verbosity or repetition.\n\n"
+        "Rules:\n"
+        "- Score 1.0 if the answer is crisp, focused, and free of redundant phrasing.\n"
+        "- Score 0.0 if the answer is rambling, repetitive, or much longer than needed.\n"
+        "- verdict=pass for score >= 0.9, verdict=warn for 0.5-0.9, verdict=fail for < 0.5.\n"
+    )
+    user_prompt = (
+        f"Question: {query}\n\n"
+        f"Answer: {answer}\n\n"
+        "Evaluate the conciseness of the answer."
+    )
+    return await _run_judge("conciseness", system_prompt, user_prompt)
+
+
+async def tone_judge(
+    query: str,
+    answer: str,
+) -> dict[str, Any]:
+    """Judge whether the answer has an appropriate professional tone."""
+    system_prompt = (
+        "You are a Tone Judge. Evaluate whether an answer maintains a professional, "
+        "helpful, and respectful tone.\n\n"
+        "Rules:\n"
+        "- Score 1.0 if the tone is consistently professional, polite, and helpful.\n"
+        "- Score 0.0 if the tone is rude, condescending, overly casual, or inappropriate.\n"
+        "- verdict=pass for score >= 0.9, verdict=warn for 0.5-0.9, verdict=fail for < 0.5.\n"
+    )
+    user_prompt = (
+        f"Question: {query}\n\n"
+        f"Answer: {answer}\n\n"
+        "Evaluate the tone of the answer."
+    )
+    return await _run_judge("tone", system_prompt, user_prompt)
+
+
 async def run_judges(
     query: str,
     answer: str,
@@ -110,7 +173,8 @@ async def run_judges(
     judges: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Run a set of judges and return their results."""
-    requested = judges or ["faithfulness", "relevance"]
+    all_judges = ["faithfulness", "relevance", "completeness", "conciseness", "tone"]
+    requested = judges or all_judges
     results: list[dict[str, Any]] = []
 
     for judge_name in requested:
@@ -118,6 +182,12 @@ async def run_judges(
             result = await faithfulness_judge(query, answer, chunks or [])
         elif judge_name == "relevance":
             result = await relevance_judge(query, answer)
+        elif judge_name == "completeness":
+            result = await completeness_judge(query, answer)
+        elif judge_name == "conciseness":
+            result = await conciseness_judge(query, answer)
+        elif judge_name == "tone":
+            result = await tone_judge(query, answer)
         else:
             continue
         results.append(result)

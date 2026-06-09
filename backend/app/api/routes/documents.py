@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import (
     ChunkListResponse,
@@ -20,7 +21,7 @@ from app.models.document import Document
 router = APIRouter()
 
 
-async def _build_version_chain(session, doc: Document) -> list[DocumentChainItem]:
+async def _build_version_chain(session: AsyncSession, doc: Document) -> list[DocumentChainItem]:
     """Build a version chain for a document, including all versions ordered by created_at."""
     # Find the earliest version in the chain by following backwards
     # (there's no backwards pointer, so we find all docs with the same source_uri)

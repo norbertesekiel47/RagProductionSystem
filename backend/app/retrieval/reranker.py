@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from app.config import settings
 
 if TYPE_CHECKING:
-    from sentence_transformers import CrossEncoder  # type: ignore[import-not-found]
+    from sentence_transformers import CrossEncoder
 
 logger = logging.getLogger(__name__)
 

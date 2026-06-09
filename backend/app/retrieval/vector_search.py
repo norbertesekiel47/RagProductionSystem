@@ -28,7 +28,7 @@ async def vector_search(
             .join(Document, Chunk.document_id == Document.id)
             .where(Chunk.access_level.in_(levels))
             .where(Chunk.embedding.is_not(None))
-            .order_by(Chunk.embedding.cosine_distance(query_embedding))  # type: ignore[arg-type]
+            .order_by(Chunk.embedding.cosine_distance(query_embedding))
             .limit(top_k)
         )
 

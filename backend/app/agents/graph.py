@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import structlog
@@ -16,12 +17,19 @@ from app.agents.synthesis_agent import synthesis_agent_node
 
 logger = structlog.get_logger(__name__)
 
+AgentNode = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
+
 
 _AGENT_TIMEOUT = 15.0
 _OVERALL_TIMEOUT = 20.0
 
 
-def _with_timeout(agent_func, agent_name: str, step: int, timeout: float = _AGENT_TIMEOUT):
+def _with_timeout(
+    agent_func: AgentNode,
+    agent_name: str,
+    step: int,
+    timeout: float = _AGENT_TIMEOUT,
+) -> AgentNode:
     """Wrap an agent node with a per-step timeout.
 
     On timeout, record an error in process_states and return the current
@@ -70,11 +78,11 @@ def _build_agent_graph() -> Any:
     """
     graph = StateGraph(dict[str, Any])  # type: ignore[type-var]
 
-    graph.add_node("retrieval_agent", _with_timeout(retrieval_agent_node, "retrieval_agent", 0))  # type: ignore[type-var]
-    graph.add_node("summarization_agent", _with_timeout(summarization_agent_node, "summarization_agent", 1))  # type: ignore[type-var]
-    graph.add_node("calculation_agent", _with_timeout(calculation_agent_node, "calculation_agent", 2))  # type: ignore[type-var]
-    graph.add_node("domain_expert_agent", _with_timeout(domain_expert_agent_node, "domain_expert_agent", 3))  # type: ignore[type-var]
-    graph.add_node("synthesis_agent", _with_timeout(synthesis_agent_node, "synthesis_agent", 4))  # type: ignore[type-var]
+    graph.add_node("retrieval_agent", _with_timeout(retrieval_agent_node, "retrieval_agent", 0))  # type: ignore[call-overload]
+    graph.add_node("summarization_agent", _with_timeout(summarization_agent_node, "summarization_agent", 1))  # type: ignore[call-overload]
+    graph.add_node("calculation_agent", _with_timeout(calculation_agent_node, "calculation_agent", 2))  # type: ignore[call-overload]
+    graph.add_node("domain_expert_agent", _with_timeout(domain_expert_agent_node, "domain_expert_agent", 3))  # type: ignore[call-overload]
+    graph.add_node("synthesis_agent", _with_timeout(synthesis_agent_node, "synthesis_agent", 4))  # type: ignore[call-overload]
 
     graph.set_entry_point("retrieval_agent")
     graph.add_edge("retrieval_agent", "summarization_agent")
