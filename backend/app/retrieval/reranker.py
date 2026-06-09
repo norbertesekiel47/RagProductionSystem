@@ -54,6 +54,11 @@ def warm_reranker() -> bool:
     return get_reranker_status()[0]
 
 
+def is_reranker_ready() -> bool:
+    """Non-blocking readiness check — does NOT trigger a model load."""
+    return _reranker_ready
+
+
 async def rerank(
     query: str,
     chunks: list[tuple[uuid.UUID, str, float]],

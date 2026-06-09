@@ -168,6 +168,12 @@ class QueryRequest(BaseModel):
     stream: bool = False
 
 
+class RedTeamRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    suites: list[str]
+
+
 class JudgeResult(BaseModel):
     judge_name: str
     score: float
