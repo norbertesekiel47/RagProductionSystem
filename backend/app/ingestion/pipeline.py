@@ -100,6 +100,7 @@ class Pipeline:
                     "status": status,
                     "chunk_count": chunk_count,
                     "error": error,
+                    "deduplicated": True,
                 }
 
             # Parse

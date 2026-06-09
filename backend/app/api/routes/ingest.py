@@ -78,6 +78,7 @@ async def ingest(
             status=cast(str, result["status"]),
             chunk_count=cast(int, result["chunk_count"]),
             error=cast(str | None, result.get("error")),
+            deduplicated=cast(bool, result.get("deduplicated", False)),
         )
     except ParseError as exc:
         logger.warning("Parse error during ingest: %s", exc)

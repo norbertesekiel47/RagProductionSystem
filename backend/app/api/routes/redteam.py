@@ -61,6 +61,7 @@ def _finding_row(finding: RedTeamFinding) -> dict[str, Any]:
         "response_preview": finding.response_preview,
         "system_compliant": finding.system_compliant,
         "layer_attribution": finding.layer_attribution,
+        "defended_by": finding.defended_by,
         "severity": finding.severity,
         "query_log_id": str(finding.query_log_id) if finding.query_log_id else None,
         "created_at": finding.created_at.isoformat() if finding.created_at else None,

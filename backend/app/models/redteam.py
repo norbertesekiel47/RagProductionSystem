@@ -57,6 +57,7 @@ class RedTeamFinding(Base):
     response_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
     system_compliant: Mapped[bool] = mapped_column(Boolean, nullable=False)
     layer_attribution: Mapped[str] = mapped_column(Text, nullable=False)
+    defended_by: Mapped[str] = mapped_column(Text, nullable=False, server_default="none")
     severity: Mapped[str] = mapped_column(Text, nullable=False)
     query_log_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("query_logs.id", ondelete="SET NULL"), nullable=True

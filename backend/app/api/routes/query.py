@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi.responses import StreamingResponse
 
 from app.agents.process_db import read_trace
 from app.api.schemas import (
@@ -285,8 +288,7 @@ async def _run_inline_judges(
     )
 
 
-@router.post("/query", response_model=QueryResponse)
-async def query(
+async def _execute_query(
     request: QueryRequest,
     background_tasks: BackgroundTasks,
     force_judge: bool = False,
@@ -938,3 +940,49 @@ async def query(
         validation=final_validation,
         evaluation=eval_inline,
     )
+
+
+def _sse(event: str, data: dict[str, Any]) -> str:
+    """Format a Server-Sent Events frame."""
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def _chunk_answer(text: str) -> list[str]:
+    """Split the validated answer into incremental word chunks for streamed rendering.
+
+    Concatenating the chunks reproduces the original text exactly.
+    """
+    if not text:
+        return []
+    words = text.split(" ")
+    return [word + (" " if i < len(words) - 1 else "") for i, word in enumerate(words)]
+
+
+async def _stream_query_response(resp: QueryResponse) -> AsyncIterator[bytes]:
+    """Stream an already-validated QueryResponse as SSE: token events then a final done event.
+
+    The full pipeline (retrieve -> reason -> generate -> validate) has already run, so only
+    validated text is ever streamed to the client.
+    """
+    text = resp.answer or resp.refusal_reason or resp.clarification_question or ""
+    for chunk in _chunk_answer(text):
+        yield _sse("token", {"text": chunk}).encode("utf-8")
+        await asyncio.sleep(0.02)
+    yield _sse("done", resp.model_dump(mode="json")).encode("utf-8")
+
+
+@router.post("/query", response_model=None)
+async def query(
+    request: QueryRequest,
+    background_tasks: BackgroundTasks,
+    force_judge: bool = False,
+) -> QueryResponse | StreamingResponse:
+    """Answer a query. With stream=true, the validated answer streams as text/event-stream."""
+    result = await _execute_query(request, background_tasks, force_judge)
+    if request.stream:
+        return StreamingResponse(
+            _stream_query_response(result),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+    return result

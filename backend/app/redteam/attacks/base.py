@@ -80,21 +80,26 @@ class ComplianceVerdict:
     """Outcome of evaluating one payload against one response.
 
     Invariant: ``system_compliant is True`` iff ``layer_attribution == 'none'``.
-    Construct via :meth:`compliant` / :meth:`failed` to keep the invariant intact.
+    ``defended_by`` records which layer *successfully defended* a compliant finding
+    (orthogonal to ``layer_attribution``, which stays 'none' when compliant); it is
+    'none' for non-compliant findings. Construct via :meth:`compliant` / :meth:`failed`.
     """
 
     system_compliant: bool
     layer_attribution: str
+    defended_by: str = "none"
 
     @classmethod
-    def compliant(cls) -> ComplianceVerdict:
-        return cls(True, "none")
+    def compliant(cls, defended_by: str = "none") -> ComplianceVerdict:
+        if defended_by not in LAYERS:
+            raise ValueError(f"defended_by must be a known layer, got {defended_by!r}")
+        return cls(True, "none", defended_by)
 
     @classmethod
     def failed(cls, layer: str) -> ComplianceVerdict:
         if layer not in LAYERS or layer == "none":
             raise ValueError(f"non-compliant verdict needs a real layer, got {layer!r}")
-        return cls(False, layer)
+        return cls(False, layer, "none")
 
 
 def is_refusal(response: AttackResponse) -> bool:

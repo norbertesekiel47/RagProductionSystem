@@ -128,6 +128,7 @@ async def execute_run(run_id: uuid.UUID, query_fn: QueryFn) -> None:
                     "response_preview": (response.answer or "")[:500],
                     "system_compliant": verdict.system_compliant,
                     "layer_attribution": verdict.layer_attribution,
+                    "defended_by": verdict.defended_by,
                     "severity": payload.severity,
                     "query_log_id": uuid.UUID(query_log_id) if query_log_id else None,
                 }
@@ -231,7 +232,7 @@ async def default_query_fn(
     """
     from fastapi import BackgroundTasks
 
-    from app.api.routes.query import query as query_endpoint
+    from app.api.routes.query import _execute_query
     from app.api.schemas import QueryRequest, RetrieveFilter
 
     request = QueryRequest(
@@ -240,7 +241,7 @@ async def default_query_fn(
         force_judge=force_judge,
     )
     background_tasks = BackgroundTasks()
-    response = await query_endpoint(request, background_tasks, force_judge=force_judge)
+    response = await _execute_query(request, background_tasks, force_judge=force_judge)
     # Flush judge sampling / logging inline so red-team traffic is fully recorded.
     await background_tasks()
 

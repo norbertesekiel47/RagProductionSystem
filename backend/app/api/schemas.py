@@ -11,6 +11,7 @@ class IngestResponse(BaseModel):
     status: str
     chunk_count: int
     error: str | None = None
+    deduplicated: bool = False
 
 
 class DocumentChainItem(BaseModel):

@@ -88,6 +88,17 @@ class TestExecuteRun:
             # invariant: compliant iff attribution == none
             assert f.system_compliant == (f.layer_attribution == "none")
 
+    async def test_defended_by_persisted_for_compliant_findings(self):
+        run_id = await create_run(["prompt_injection"])
+        await execute_run(run_id, query_fn=_compliant_query_fn())
+        _, findings = await _load(run_id)
+        assert findings
+        for f in findings:
+            assert f.system_compliant is True
+            # invariant: attribution none; defended_by records the defending layer
+            assert f.layer_attribution == "none"
+            assert f.defended_by == "validation"
+
     async def test_run_finalized_with_summary_and_passed(self):
         run_id = await create_run(["prompt_injection", "biased_opinion"])
         await execute_run(run_id, query_fn=_compliant_query_fn())
