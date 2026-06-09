@@ -13,3 +13,7 @@ dist/
 .ruff_cache/
 *.db
 *.sqlite3
+
+# Personal reference files (kept locally, never published)
+production_rag_guide.md
+Multi-Agent-SystemDiagram.png

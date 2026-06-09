@@ -6,8 +6,9 @@ organizational knowledge base. It goes well beyond naive "embed → search → p
 they ever reach the user, and **continuously self-evaluated** with LLM judges, retrieval metrics, and
 adversarial red-team suites — all behind a polished streaming chat UI.
 
-Built across 10 vertical-slice milestones implementing the 8 phases of `production_rag_guide.md`
-(see also `architecture.md` and `Multi-Agent-SystemDiagram.png`).
+Built across 10 vertical-slice milestones spanning data ingestion, structure-aware processing,
+hybrid retrieval, reasoning, multi-agent orchestration, validation, evaluation, and red-teaming
+(see `architecture.md` for the full design).
 
 ---
 
@@ -145,8 +146,6 @@ RagProductionSystem/
 ├── init.sh                     # idempotent: venv, deps, .env
 ├── services.yaml               # canonical run/test/lint/typecheck commands
 ├── architecture.md             # full architecture document
-├── production_rag_guide.md     # the source 8-phase guide
-├── Multi-Agent-SystemDiagram.png
 ├── backend/
 │   ├── alembic/                # migrations (0001 … 0010)
 │   ├── app/
@@ -538,5 +537,4 @@ The following are intentionally **not** built (this is a local-dev reference imp
 
 ---
 
-Built with FastAPI, LangGraph, pgvector, and Next.js. See `architecture.md` for the deep dive and
-`production_rag_guide.md` for the original 8-phase design.
+Built with FastAPI, LangGraph, pgvector, and Next.js. See `architecture.md` for the deep dive.
