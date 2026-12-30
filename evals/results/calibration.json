@@ -98,12 +98,12 @@
   }
  ],
  "bad_answers_passed": {
-  "count": 4,
-  "of": 187
+  "count": 2,
+  "of": 165
  },
  "good_answers_failed": {
-  "count": 0,
-  "of": 30
+  "count": 2,
+  "of": 52
  },
  "disagreements": [
   {
