@@ -267,3 +267,19 @@ ts	id	event	commit	hash	note	result
 2026-12-30T18:51:01Z	onscreen	run	539be8d	d4dad4e65ef85df4	exit 0, 4.9 s	holds
 2026-12-30T18:52:10Z	onscreen	mutate	539be8d	d4dad4e65ef85df4	killed 27, survived 0, invalid 0. 27 planted. Report in verify/mutation/onscreen.txt	killed 27 of 27
 2026-12-30T18:52:18Z	onscreen	sync	539be8d	d4dad4e65ef85df4	the promise is unchanged: a stopped turn now says who stopped it, and useApi says when a page doesn't exist. 27 of 27 planted faults caught again	holds
+2026-12-30T19:02:45Z	reads	run	8a44194	60f8315797c1135f	exit 0, 30.5 s	holds
+2026-12-30T19:03:15Z	pages	run	8a44194	de308111e4f8b6b5	exit 0, 13.4 s	holds
+2026-12-30T19:03:29Z	jobs	run	8a44194	5f95089406ec3732	exit 0, 10.3 s	holds
+2026-12-30T19:03:39Z	spend	run	8a44194	43c3ef188d30055e	exit 0, 4.5 s	holds
+2026-12-30T19:03:44Z	quotes	run	8a44194	c371f25f1acedb50	exit 0, 2 s	holds
+2026-12-30T19:03:46Z	verified	run	8a44194	7957963b19974bfb	exit 0, 2.3 s	holds
+2026-12-30T19:03:48Z	ends	run	8a44194	e7854f858b695fdf	exit 0, 7.4 s	holds
+2026-12-30T19:03:55Z	signin	run	8a44194	f944dc83bc87211d	exit 0, 32.2 s	holds
+2026-12-30T19:04:28Z	limits	run	8a44194	e7f2eeb4be73d089	exit 0, 3.7 s	holds
+2026-12-30T19:04:31Z	sums	run	8a44194	90b184e5dce2fedd	exit 0, 1.5 s	holds
+2026-12-30T19:04:33Z	slices	run	8a44194	19b50570ab29a4b2	exit 0, 3.4 s	holds
+2026-12-30T19:04:36Z	places	run	8a44194	b8ab9a56359d8ccf	exit 0, 1.9 s	holds
+2026-12-30T19:04:38Z	scores	run	8a44194	926bb6f7ba08b4b6	exit 0, 34.4 s	holds
+2026-12-30T19:05:12Z	fallback	run	8a44194	fb1b1a8fe7dc70c0	exit 0, 11.6 s	holds
+2026-12-30T19:05:24Z	replies	run	8a44194	1d7d7a67e5ec5024	exit 0, 2.6 s	holds
+2026-12-30T19:05:27Z	onscreen	run	8a44194	d4dad4e65ef85df4	exit 0, 5.3 s	holds
