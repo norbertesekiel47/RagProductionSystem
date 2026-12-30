@@ -112,6 +112,7 @@
 
 /* A badge with one notch for each group the person belongs to. */
 .badge {
+  flex: none;
   display: grid;
   place-items: center;
   width: 2rem;

@@ -229,3 +229,4 @@ ts	id	event	commit	hash	note	result
 2026-12-30T14:23:48Z	sums	run	3d25dc6	90b184e5dce2fedd	exit 0, 1.5 s	holds
 2026-12-30T14:23:58Z	sums	mutate	3d25dc6	90b184e5dce2fedd	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/sums.txt	killed 8 of 8
 2026-12-30T14:24:03Z	sums	sync	3d25dc6	90b184e5dce2fedd	calculator.py also refuses squared, cubed and halves, which change a number; the promise is the same	holds
+2026-12-30T14:52:12Z	onscreen	mutate	10afa54	7e29d21386d7725f	killed 13, survived 0, invalid 0. 13 planted. Report in verify/mutation/onscreen.txt	killed 13 of 13

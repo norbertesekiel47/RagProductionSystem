@@ -1,15 +1,34 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Nav from "@/app/components/Nav";
 import { SessionProvider } from "@/app/lib/session";
 import { useApi } from "@/app/lib/useApi";
 import AskPage from "@/app/page";
+import { claim } from "./claim";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const PEOPLE = [
-  { id: "new_hire", name: "Noor", title: "New hire", groups: ["everyone"], is_admin: false },
-  { id: "security_engineer", name: "Seo", title: "Security engineer", groups: ["everyone", "security"], is_admin: false },
+  {
+    id: "new_hire",
+    name: "Noor",
+    title: "New hire",
+    groups: ["everyone"],
+    is_admin: false,
+  },
+  {
+    id: "security_engineer",
+    name: "Seo",
+    title: "Security engineer",
+    groups: ["everyone", "security"],
+    is_admin: false,
+  },
 ];
 const PAGE = {
   id: "security/tls@2026-01-01",
@@ -41,8 +60,21 @@ const ANSWER = {
   text: "",
   notes: [],
   run_id: "r1",
-  sentences: [{ text: "Only TLS 1.3.", citations: [CITATION], calculation: null, problems: [] }],
-  totals: { input_tokens: 1, output_tokens: 1, cost_usd: 0, latency_ms: 1, model: "m" },
+  sentences: [
+    {
+      text: "Only TLS 1.3.",
+      citations: [CITATION],
+      calculation: null,
+      problems: [],
+    },
+  ],
+  totals: {
+    input_tokens: 1,
+    output_tokens: 1,
+    cost_usd: 0,
+    latency_ms: 1,
+    model: "m",
+  },
 };
 
 /** A backend whose replies to one person for one address wait until they are let go. */
@@ -62,7 +94,9 @@ function backend(slow: string, to = "security_engineer") {
       ],
     }),
     "/api/suggested": () => ({ questions: [`A question for ${user}?`] }),
-    "/api/documents": () => ({ documents: user === "security_engineer" ? [{ ...PAGE, passages: 1 }] : [] }),
+    "/api/documents": () => ({
+      documents: user === "security_engineer" ? [{ ...PAGE, passages: 1 }] : [],
+    }),
     [`/api/documents/security/tls%402026-01-01`]: () => PAGE,
   };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -71,11 +105,22 @@ function backend(slow: string, to = "security_engineer") {
       return Response.json({});
     }
     if (url === "/api/ask") {
-      const events = [["run", { id: "r1", recorded: false, mode: "agent" }], ["answer", ANSWER]] as const;
-      return new Response(events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(""));
+      const events = [
+        ["run", { id: "r1", recorded: false, mode: "agent" }],
+        ["answer", ANSWER],
+      ] as const;
+      return new Response(
+        events
+          .map(
+            ([name, data]) =>
+              `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`,
+          )
+          .join(""),
+      );
     }
     const reply = Response.json(answers[url]());
-    if (url === slow && user === to) await new Promise<void>((go) => waiting.push(go));
+    if (url === slow && user === to)
+      await new Promise<void>((go) => waiting.push(go));
     return reply;
   });
   return {
@@ -96,12 +141,18 @@ async function open(page: React.ReactNode) {
 
 async function switchToNoor() {
   fireEvent.click(screen.getByRole("button", { name: /Noor\s*New hire/ }));
-  await waitFor(() => expect(screen.getByRole("button", { name: /Noor\s*New hire/ })).toHaveAttribute("aria-pressed", "true"));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: /Noor\s*New hire/ }),
+    ).toHaveAttribute("aria-pressed", "true"),
+  );
 }
 
 describe("a reply for the last person that comes after the next one signed in", () => {
   it("does not open a page of the library", async () => {
-    const { asked, letGo } = backend("/api/documents/security/tls%402026-01-01");
+    const { asked, letGo } = backend(
+      "/api/documents/security/tls%402026-01-01",
+    );
     await open(<AskPage />);
     fireEvent.click(await screen.findByRole("button", { name: "TLS rules" }));
     await asked();
@@ -117,35 +168,51 @@ describe("a reply for the last person that comes after the next one signed in", 
     await switchToNoor();
     await screen.findByText("A question for new_hire?");
     await letGo();
-    expect(screen.queryByText("A question for security_engineer?")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("A question for security_engineer?"),
+    ).not.toBeInTheDocument();
   });
 
   it("does not finish an answer they left", async () => {
-    const { asked, letGo } = backend("/api/documents/security/tls%402026-01-01");
+    const { asked, letGo } = backend(
+      "/api/documents/security/tls%402026-01-01",
+    );
     await open(<AskPage />);
-    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "Which TLS?" } });
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "Which TLS?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await asked();
     await switchToNoor();
     await letGo();
-    expect(screen.queryByText(/Only TLS 1.3/)).not.toBeInTheDocument();
+    expect(screen.queryByText(claim(/Only TLS 1.3/))).not.toBeInTheDocument();
   });
 
   it("does not finish an answer that was stopped", async () => {
-    const { asked, letGo } = backend("/api/documents/security/tls%402026-01-01");
+    const { asked, letGo } = backend(
+      "/api/documents/security/tls%402026-01-01",
+    );
     await open(<AskPage />);
-    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "Which TLS?" } });
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "Which TLS?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
     await asked();
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     await letGo();
     expect(screen.getByText("You stopped this one.")).toBeInTheDocument();
-    expect(screen.queryByText(/Only TLS 1.3/)).not.toBeInTheDocument();
+    expect(screen.queryByText(claim(/Only TLS 1.3/))).not.toBeInTheDocument();
   });
 
   function Titles() {
     const { data } = useApi<{ documents: { title: string }[] }>("/documents");
-    return <p>{data ? `Pages: ${data.documents.map((page) => page.title).join(", ")}.` : "Loading"}</p>;
+    return (
+      <p>
+        {data
+          ? `Pages: ${data.documents.map((page) => page.title).join(", ")}.`
+          : "Loading"}
+      </p>
+    );
   }
 
   it("hides what was read for them while the next person's copy loads", async () => {

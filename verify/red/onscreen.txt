@@ -2,7 +2,7 @@
 # command: cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/api.test.ts
 # defect: frontend/app/page.tsx:101 edit: a page still loading opens for the next person
 # exit: 1
-# digest: a1382f143c3841e1
+# digest: d1d4fa5f6a39afc8
 FAIL  onscreen. a planted defect made the check fail at frontend/app/page.tsx:101: edit: a page still loading opens for the next person (exit 1)
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -10,8 +10,8 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  RUN  v4.1.12 <project>/frontend
 
- ❯ tests/switching.test.tsx (6 tests | 1 failed) 2197ms
-     × does not open a page of the library 962ms
+ ❯ tests/switching.test.tsx (6 tests | 1 failed) 2501ms
+     × does not open a page of the library 1485ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
@@ -21,18 +21,18 @@ Error: [2mexpect([22m[31melement[39m[2m).not.toBeInTheDocument()[22m
 [31mexpected document not to contain element, found <span>
   Use TLS 1.3 for new work.
 </span> instead[39m
- ❯ tests/switching.test.tsx:110:47
-    108|     await switchToNoor();
-    109|     await letGo();
-    110|     expect(screen.queryByText(PAGE.body)).not.toBeInTheDocument();
+ ❯ tests/switching.test.tsx:161:47
+    159|     await switchToNoor();
+    160|     await letGo();
+    161|     expect(screen.queryByText(PAGE.body)).not.toBeInTheDocument();
        |                                               ^
-    111|   });
-    112|
+    162|   });
+    163|
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
  Test Files  1 failed | 2 passed (3)
       Tests  1 failed | 24 passed (25)
-   Start at  04:13:59
-   Duration  8.89s (transform 3.04s, setup 3.26s, import 2.95s, tests 5.38s, environment 8.81s)
+   Start at  06:51:30
+   Duration  9.38s (transform 3.97s, setup 3.47s, import 4.95s, tests 6.75s, environment 4.06s)

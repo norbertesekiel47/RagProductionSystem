@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { day, dollars, seconds } from "../lib/format";
 import type { Answer, Citation, Totals } from "../lib/types";
 import { StatusMark } from "./StatusMark";
@@ -15,19 +16,26 @@ export interface Source {
 }
 
 /** Number the quotes in reading order. The same quote keeps its number when two sentences use it. */
-export function numberQuotes(answer: Answer): Map<string, { n: number; citation: Citation }> {
+export function numberQuotes(
+  answer: Answer,
+): Map<string, { n: number; citation: Citation }> {
   const numbered = new Map<string, { n: number; citation: Citation }>();
-  for (const citation of answer.sentences.flatMap((sentence) => sentence.citations)) {
+  for (const citation of answer.sentences.flatMap(
+    (sentence) => sentence.citations,
+  )) {
     const key = quoteKey(citation);
-    if (!numbered.has(key)) numbered.set(key, { n: numbered.size + 1, citation });
+    if (!numbered.has(key))
+      numbered.set(key, { n: numbered.size + 1, citation });
   }
   return numbered;
 }
 
-export const quoteKey = (citation: Citation) => `${citation.chunk_id}:${citation.start}:${citation.end}`;
+export const quoteKey = (citation: Citation) =>
+  `${citation.chunk_id}:${citation.start}:${citation.end}`;
 
 const FALLBACK: Partial<Record<Answer["status"], string>> = {
-  not_found: "Either no page covers it, or one does and this person can't open it. The app doesn't say which.",
+  not_found:
+    "Either no page covers it, or one does and this person can't open it. The app doesn't say which.",
 };
 
 interface Props {
@@ -39,14 +47,23 @@ interface Props {
   onOpen: (citation: Citation) => void;
 }
 
-export function AnswerView({ answer, totals, runId, recorded, open, onOpen }: Props) {
+export function AnswerView({
+  answer,
+  totals,
+  runId,
+  recorded,
+  open,
+  onOpen,
+}: Props) {
   const quotes = numberQuotes(answer);
   return (
     <div className="answer">
       {answer.sentences.length === 0 ? (
         <>
           <p className="answer-text">{answer.text}</p>
-          {FALLBACK[answer.status] && <p className="note">{FALLBACK[answer.status]}</p>}
+          {FALLBACK[answer.status] && (
+            <p className="note">{FALLBACK[answer.status]}</p>
+          )}
           {answer.notes.map((note) => (
             <p key={note} className="note">
               {note}
@@ -55,33 +72,45 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen }: Pr
         </>
       ) : (
         <p className="answer-text">
-          {answer.sentences.map((sentence, n) => (
-            <span
-              key={n}
-              className={`claim${sentence.citations.some((c) => quoteKey(c) === open) ? " open" : ""}${sentence.problems.length ? " doubtful" : ""}`}
-              onClick={() => sentence.citations[0] && onOpen(sentence.citations[0])}
-            >
-              {sentence.text}
-              {sentence.citations.map((citation) => {
-                const key = quoteKey(citation);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className="cite"
-                    aria-pressed={open === key}
-                    aria-label={`Quote ${quotes.get(key)?.n}, from ${citation.title}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onOpen(citation);
-                    }}
-                  >
-                    {quotes.get(key)?.n}
-                  </button>
-                );
-              })}{" "}
-            </span>
-          ))}
+          {answer.sentences.map((sentence, n) => {
+            const marks = sentence.citations.map((citation) => {
+              const key = quoteKey(citation);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className="cite"
+                  aria-pressed={open === key}
+                  aria-label={`Quote ${quotes.get(key)?.n}, from ${citation.title}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpen(citation);
+                  }}
+                >
+                  {quotes.get(key)?.n}
+                </button>
+              );
+            });
+            // The last word keeps the first number with it, so a number never starts a line on its own.
+            const lastWord = sentence.text.lastIndexOf(" ") + 1;
+            return (
+              <Fragment key={n}>
+                <span
+                  className={`claim${sentence.citations.some((c) => quoteKey(c) === open) ? " open" : ""}${sentence.problems.length ? " doubtful" : ""}`}
+                  onClick={() =>
+                    sentence.citations[0] && onOpen(sentence.citations[0])
+                  }
+                >
+                  {sentence.text.slice(0, lastWord)}
+                  <span className="nobr">
+                    {sentence.text.slice(lastWord)}
+                    {marks[0]}
+                  </span>
+                  {marks.slice(1)}
+                </span>{" "}
+              </Fragment>
+            );
+          })}
         </p>
       )}
 
@@ -114,13 +143,21 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen }: Pr
         <ol className="quotes">
           {[...quotes].map(([key, { n, citation }]) => (
             <li key={key}>
-              <button type="button" className="quote" aria-pressed={open === key} onClick={() => onOpen(citation)}>
+              <button
+                type="button"
+                className="quote"
+                aria-pressed={open === key}
+                onClick={() => onOpen(citation)}
+              >
                 <span className="quote-n">{n}</span>
                 <span className="quote-body">
                   <span className="quote-text">{citation.quote}</span>
                   <span className="quote-from">
-                    {citation.title}, in force from {day(citation.effective_from)}
-                    {!citation.current && <span className="tag">replaced since</span>}
+                    {citation.title}, in force from{" "}
+                    {day(citation.effective_from)}
+                    {!citation.current && (
+                      <span className="tag">replaced since</span>
+                    )}
                   </span>
                 </span>
               </button>
