@@ -47,5 +47,3 @@ export function opening(text: string, most = 200): string {
   if (text.length <= most) return text;
   return `${text.slice(0, text.lastIndexOf(" ", most) || most).trimEnd()}…`;
 }
-
-export const withArticle = (words: string) => `${/^[aeiou]/i.test(words) ? "an" : "a"} ${words}`;

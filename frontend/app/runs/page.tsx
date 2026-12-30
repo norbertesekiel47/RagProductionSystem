@@ -76,7 +76,7 @@ export default function RunsPage() {
                 <td data-label="Cost" className="num">
                   {dollars(run.cost_usd)}
                 </td>
-                <td data-label="When">{ago(run.created_at)}</td>
+                <td data-label="When" className="when">{ago(run.created_at)}</td>
               </tr>
             ))}
           </tbody>

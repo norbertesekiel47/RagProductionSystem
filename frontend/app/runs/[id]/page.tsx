@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { BackIcon } from "../../components/icons";
 import { StatusMark } from "../../components/StatusMark";
 import { describe } from "../../components/Steps";
@@ -10,8 +10,10 @@ import { Loading, Problem } from "../../components/Waiting";
 import { pagePath } from "../../lib/api";
 import { day, dollars, opening, plural, seconds } from "../../lib/format";
 import type { Hit, Run, TraceStep } from "../../lib/types";
+import { useSession } from "../../lib/session";
 import { useApi } from "../../lib/useApi";
 import { useStartAtTop } from "../../lib/useStartAtTop";
+import { useTitle } from "../../lib/useTitle";
 
 interface FoundHit {
   chunk_id: string;
@@ -32,9 +34,23 @@ function asLive(step: TraceStep, run: Run) {
 }
 
 export default function RunPage() {
+  // The address can name the person whose run it is, and it is only known in the browser.
+  return (
+    <Suspense>
+      <OneRun />
+    </Suspense>
+  );
+}
+
+function OneRun() {
   const { id } = useParams<{ id: string }>();
   useStartAtTop(id);
-  const { data: run, problem, loading, reload } = useApi<Run>(`/runs/${id}`);
+  const { session, signIn } = useSession();
+  const as = useSearchParams().get("as") ?? undefined;
+  // Someone else's half of a comparison. It is read as them, and the person who is signed in stays the same.
+  const owner = as === session?.user?.id ? undefined : session?.people.find((person) => person.id === as);
+  const { data: run, problem, loading, reload } = useApi<Run>(`/runs/${id}`, owner?.id);
+  useTitle(run?.question);
   const [picked, setPicked] = useState<number | null>(null);
 
   if (!run)
@@ -59,6 +75,16 @@ export default function RunPage() {
         <BackIcon />
         All runs
       </Link>
+      {owner && (
+        <div className="notice problem run-owner">
+          <p>
+            This run is {owner.name}&apos;s, and it is opened as {owner.name}. You are still {session?.user?.name}.
+          </p>
+          <button type="button" onClick={() => void signIn(owner.id)}>
+            Go on as {owner.name}
+          </button>
+        </div>
+      )}
       <header className="run-head">
         <h1>{run.question}</h1>
         <p className="run-answer">{run.answer.text}</p>
@@ -123,13 +149,14 @@ export default function RunPage() {
             );
           })}
         </ol>
-        {run.steps[open] && <StepDetail step={run.steps[open]} run={run} />}
+        {run.steps[open] && <StepDetail step={run.steps[open]} run={run} links={!owner} />}
       </div>
     </div>
   );
 }
 
-function StepDetail({ step, run }: { step: TraceStep; run: Run }) {
+/** `links` is false when the pages are open to the run's owner and may not be to the person who is signed in. */
+function StepDetail({ step, run, links }: { step: TraceStep; run: Run; links: boolean }) {
   const hits = hitsOf(step);
   const rest = Object.fromEntries(Object.entries(step.output).filter(([key]) => key !== "hits"));
   return (
@@ -158,7 +185,11 @@ function StepDetail({ step, run }: { step: TraceStep; run: Run }) {
                 <li key={hit.chunk_id}>
                   {passage ? (
                     <>
-                      <Link href={`/pages/${pagePath(passage.document_id)}`}>{passage.heading}</Link>
+                      {links ? (
+                        <Link href={`/pages/${pagePath(passage.document_id)}`}>{passage.heading}</Link>
+                      ) : (
+                        <b>{passage.heading}</b>
+                      )}
                       <p>{opening(passage.body)}</p>
                       <small>
                         In force from {day(passage.effective_from)}

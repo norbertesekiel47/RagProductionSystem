@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import os
 from collections.abc import AsyncIterator
@@ -28,11 +29,17 @@ async def small_database() -> AsyncIterator[World]:
             yield world
 
 
+def _clear(world: World) -> None:
+    for table in ("runs", "documents", "jobs", "spend", "request_counts"):
+        world.sql(f"DELETE FROM {table}")
+
+
 @pytest.fixture
 async def empty(small_database: World) -> World:
     """No pages, no runs, no jobs, nothing spent. The seven demo people are there."""
-    for table in ("runs", "documents", "jobs", "spend", "request_counts"):
-        small_database.sql(f"DELETE FROM {table}")
+    # In a thread: a run that the last test left early may still be closing its books in this event loop, and holds
+    # the row until it has. Waiting for that row on the loop itself would wait for ever.
+    await asyncio.to_thread(_clear, small_database)
     add_users()
     return small_database
 

@@ -2,24 +2,24 @@
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_limits.py
 # defect: backend/app/core/limits.py:19 edit: one question too many is let through
 # exit: 1
-# digest: 6884aaba553ef62c
+# digest: d63b5d15b1cdb832
 FAIL  limits. a planted defect made the check fail at backend/app/core/limits.py:19: edit: one question too many is let through (exit 1)
 FF.FFF.                                                                  [100%]
 =================================== FAILURES ===================================
 ______ test_calls_over_the_limit_are_refused_even_when_they_come_at_once _______
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798645989_22943_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10fb76f30>, embedder=<tests.fakes.WordEmbedder object at 0x10fb4bda0>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798654021_79585_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x1113a37d0>, embedder=<tests.fakes.WordEmbedder object at 0x110fa3e60>)
 
     async def test_calls_over_the_limit_are_refused_even_when_they_come_at_once(empty: World) -> None:
         answers = await asyncio.gather(*(allow(empty.database, "noor", 5, DAY) for _ in range(20)))
 >       assert sum(answers) == 5
 E       assert 6 == 5
-E        +  where 6 = sum([True, True, True, True, True, False, ...])
+E        +  where 6 = sum([True, True, True, True, True, True, ...])
 
 tests/test_limits.py:22: AssertionError
 ______________ test_each_caller_and_each_window_has_its_own_count ______________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798645989_22943_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10fb76f30>, embedder=<tests.fakes.WordEmbedder object at 0x10fb4bda0>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798654021_79585_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x1113a37d0>, embedder=<tests.fakes.WordEmbedder object at 0x110fa3e60>)
 
     async def test_each_caller_and_each_window_has_its_own_count(empty: World) -> None:
         assert await allow(empty.database, "noor", 1, DAY)
@@ -29,8 +29,8 @@ E       assert not True
 tests/test_limits.py:27: AssertionError
 _________ test_the_minute_limit_answers_429_before_the_model_is_asked __________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798645989_22943_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10fb76f30>, embedder=<tests.fakes.WordEmbedder object at 0x10fb4bda0>)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fbabe90>
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798654021_79585_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x1113a37d0>, embedder=<tests.fakes.WordEmbedder object at 0x110fa3e60>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1114819d0>
 
     async def test_the_minute_limit_answers_429_before_the_model_is_asked(
         empty: World, monkeypatch: pytest.MonkeyPatch
@@ -49,8 +49,8 @@ E            +  where 200 = <Response [200 OK]>.status_code
 tests/test_limits.py:59: AssertionError
 ________________________ test_the_day_limit_answers_429 ________________________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798645989_22943_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10fb76f30>, embedder=<tests.fakes.WordEmbedder object at 0x10fb4bda0>)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fc43920>
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798654021_79585_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x1113a37d0>, embedder=<tests.fakes.WordEmbedder object at 0x110fa3e60>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1113d4f20>
 
     async def test_the_day_limit_answers_429(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, "questions_per_minute", 1_000)
@@ -62,11 +62,11 @@ E
 E             At index 2 diff: 200 != 429
 E             Use -v to get more diff
 
-tests/test_limits.py:70: AssertionError
+tests/test_limits.py:71: AssertionError
 ______________ test_a_made_up_address_does_not_buy_a_fresh_limit _______________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798645989_22943_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10fb76f30>, embedder=<tests.fakes.WordEmbedder object at 0x10fb4bda0>)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fc40740>
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798654021_79585_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x1113a37d0>, embedder=<tests.fakes.WordEmbedder object at 0x110fa3e60>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111483d70>
 
     async def test_a_made_up_address_does_not_buy_a_fresh_limit(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, "questions_per_minute", 1_000)
@@ -79,11 +79,11 @@ E
 E             At index 0 diff: 200 != 429
 E             Use -v to get more diff
 
-tests/test_limits.py:79: AssertionError
+tests/test_limits.py:80: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_limits.py::test_calls_over_the_limit_are_refused_even_when_they_come_at_once
 FAILED tests/test_limits.py::test_each_caller_and_each_window_has_its_own_count
 FAILED tests/test_limits.py::test_the_minute_limit_answers_429_before_the_model_is_asked
 FAILED tests/test_limits.py::test_the_day_limit_answers_429 - assert [200, 20...
 FAILED tests/test_limits.py::test_a_made_up_address_does_not_buy_a_fresh_limit
-5 failed, 2 passed in 11.32s
+5 failed, 2 passed in 2.34s

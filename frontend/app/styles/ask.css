@@ -24,6 +24,17 @@
 .comparing .notice {
   max-width: 47rem;
 }
+/* What a page would cover moves into the half that stays free. */
+@media (min-width: 1101px) {
+  .comparing:has(.has-page) :is(.ask-head, .composer, .exchange > h2, .difference),
+  .comparing:has(.has-page) .ask-main > .notice {
+    max-width: min(47rem, calc(50% - var(--s5) / 2));
+  }
+  .comparing:has(.over-first) :is(.ask-head, .composer, .exchange > h2, .difference),
+  .comparing:has(.over-first) .ask-main > .notice {
+    margin-left: calc(50% + var(--s5) / 2);
+  }
+}
 .comparing .desk {
   z-index: 5;
   grid-area: 1 / 2 / 2 / 3;
@@ -96,6 +107,10 @@
   resize: none;
   outline: none;
   field-sizing: content;
+}
+.composer-short {
+  padding: 0 var(--s4) var(--s2);
+  color: var(--warn);
 }
 .composer-foot {
   display: flex;
@@ -203,6 +218,37 @@
   align-self: flex-start;
   min-width: 9rem;
 }
+.contrast > .loading {
+  max-width: none;
+  min-height: 13.5rem;
+  padding: 0;
+  justify-content: space-evenly;
+}
+/* On the smallest screens the button is in view before anything is scrolled. The card says what the intro says. */
+@media (max-width: 23rem), (max-height: 30rem) {
+  .ask-head p,
+  .contrast :is(.reach, .reach-key) {
+    display: none;
+  }
+  .contrast {
+    gap: var(--s3);
+    padding: var(--s4);
+  }
+  .contrast ul {
+    gap: var(--s3);
+  }
+  .contrast > .loading {
+    min-height: 9rem;
+  }
+}
+@media (max-height: 30rem) {
+  .contrast-question {
+    font-size: var(--t-body);
+  }
+  .contrast ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 /* The whole library as one row of marks: filled where someone may read, hollow where not. */
 .reach {
@@ -235,6 +281,31 @@
 .reach .closed i.lit {
   background: none;
   box-shadow: inset 0 0 0 2px var(--ink-line);
+}
+.reach-key,
+.reach-key span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+}
+.reach-key span {
+  gap: var(--s2);
+}
+.reach-key i {
+  width: 4px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--text-3);
+}
+.reach-key i.closed {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--text-3);
+}
+.reach-key i.lit {
+  width: 7px;
+  height: 16px;
+  background: var(--ink-line);
 }
 
 .suggestions h2 {
@@ -275,6 +346,7 @@
   padding: var(--s5) 0;
   border-top: 1px solid var(--line);
   animation: appear var(--slow) var(--ease) both;
+  container-type: inline-size;
 }
 .exchange > h2 {
   max-width: 47rem;
@@ -283,10 +355,17 @@
 }
 .turn {
   min-width: 0;
+  scroll-margin-top: 4.5rem;
+  outline: none;
+}
+.turn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 .answers.several {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
   gap: var(--s5);
 }
 .answers.several .turn {
@@ -304,11 +383,51 @@
   grid-column: 1 / -1;
   margin-top: var(--s2);
 }
+/* Why two answers differ. It stands above them, and where they are not side by side, so does how each one ended. */
 .difference {
   max-width: 62rem;
-  margin-top: var(--s5);
+  margin-bottom: var(--s5);
   padding-left: var(--s4);
   border-left: 3px solid var(--ink-line);
+}
+.difference > .reach-key {
+  margin-top: var(--s3);
+}
+.outcomes {
+  display: none;
+}
+@container (max-width: 49rem) {
+  .outcomes {
+    display: grid;
+    margin-bottom: var(--s4);
+  }
+  .outcomes li + li {
+    border-top: 1px solid var(--line);
+  }
+}
+.outcomes button {
+  justify-content: flex-start;
+  gap: var(--s2) var(--s3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--s2) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+}
+.outcomes .badge {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r1);
+  font-size: var(--t-note);
+}
+.outcomes .status {
+  margin-left: auto;
+}
+.outcomes small {
+  color: var(--text-3);
+  font-size: inherit;
 }
 .difference h3 {
   margin-bottom: var(--s1);

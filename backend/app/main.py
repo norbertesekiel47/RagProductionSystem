@@ -49,7 +49,7 @@ async def no_store(request: Request, call_next: Callable[[Request], Awaitable[Re
 
 @app.exception_handler(HTTPException)
 async def http_problem(request: Request, error: HTTPException) -> JSONResponse:
-    return JSONResponse({"error": error.detail}, error.status_code)
+    return JSONResponse({"error": error.detail}, error.status_code, headers=error.headers)
 
 
 @app.exception_handler(RequestValidationError)

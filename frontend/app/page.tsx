@@ -1,16 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { quoteKey } from "./components/AnswerView";
-import { Contrast } from "./components/Contrast";
+import { Composer } from "./components/Composer";
+import { Contrast, ContrastLoading } from "./components/Contrast";
 import { ExchangeView } from "./components/ExchangeView";
-import { CloseIcon } from "./components/icons";
 import { Library } from "./components/Library";
-import { Reader } from "./components/Reader";
+import { Pane } from "./components/Pane";
 import { api, pagePath } from "./lib/api";
 import { useAsking } from "./lib/asking";
-import { day, groupName } from "./lib/format";
 import { openFromShelf, returnToShelf } from "./lib/pageMorph";
 import { useSession } from "./lib/session";
 import { exchanges, type Turn } from "./lib/turns";
@@ -23,7 +21,7 @@ interface Opened {
   page: HandbookPage;
   quotes: Citation[];
   key: string | null;
-  turn: number | null;
+  turn: Turn | null;
   /** Someone chose it, so the keyboard follows. A page that opens by itself leaves the keyboard where it is. */
   chosen: boolean;
 }
@@ -38,16 +36,13 @@ const NOBODY = new Set<string>();
 const NO_OFFER: Offer = { questions: [], contrast: null };
 /** How long the quoted page stays lit on the shelf before it opens. */
 const SHELF_MS = 900;
-const MOST = 500;
 /** On a small screen a page opens as a sheet over the answers. */
 const small = () => window.matchMedia?.("(max-width: 1100px)").matches ?? false;
 const wide = () => window.matchMedia?.("(min-width: 1101px)").matches ?? false;
 
 export default function AskPage() {
   const { session, refresh } = useSession();
-  const { turns, busy, problem, ask, askAs, askBoth, become, stop, clear } = useAsking();
-  const router = useRouter();
-  const [draft, setDraft] = useState("");
+  const { turns, busy, ask, stop, clear } = useAsking();
   const [mode, setMode] = useState<Mode>("agent");
   const [pane, setOpened] = useState<Opened | null>(null);
   const [unopened, setUnopened] = useState<{ user?: string; title: string } | null>(null);
@@ -56,6 +51,8 @@ export default function AskPage() {
   const opening = useRef(0);
   const inHistory = useRef(false);
   const cameFrom = useRef<HTMLElement | null>(null);
+  /** Set when a page closes: where the keyboard goes back to once the screen is drawn without it. */
+  const goBackTo = useRef<HTMLElement | null>(null);
   const pageTitle = useRef<HTMLHeadingElement>(null);
   const turnsList = useRef<HTMLDivElement>(null);
   const user = session?.user ?? null;
@@ -64,9 +61,10 @@ export default function AskPage() {
   const opened = pane?.user === userId ? pane : null;
   const offer = found.user === userId ? found : NO_OFFER;
   const shelfProblem = unopened?.user === userId ? unopened?.title : undefined;
-  const latest = turns[0];
   const asked = useMemo(() => exchanges(turns), [turns]);
   const newest = asked[0];
+  /** The one that was asked last. */
+  const latest = newest?.turns.reduce((last, turn) => (turn.key > last.key ? turn : last));
   const comparing = (newest?.turns.length ?? 0) > 1;
 
   const show = useCallback((next: Opened) => {
@@ -87,7 +85,7 @@ export default function AskPage() {
   const openQuote = useCallback(
     (turn: Turn, citation: Citation, chosen = true) => {
       const page = turn.pages[citation.document_id];
-      if (page) show({ user: userId, page, quotes: [citation], key: quoteKey(citation), turn: turn.key, chosen });
+      if (page) show({ user: userId, page, quotes: [citation], key: quoteKey(citation), turn, chosen });
     },
     [show, userId],
   );
@@ -103,22 +101,36 @@ export default function AskPage() {
   }, []);
   const close = useCallback(() => {
     if (!opened) return;
+    goBackTo.current = cameFrom.current;
     returnToShelf(opened.page.id, putAway);
-    const back = cameFrom.current;
-    cameFrom.current = null;
-    // The shelf is drawn again when a page closes, so a sheet on it has to be looked up.
-    const place = back?.dataset.page ? `.library [data-page="${CSS.escape(back.dataset.page)}"]` : "";
-    window.requestAnimationFrame(() => (place ? document.querySelector<HTMLElement>(place) : back)?.focus());
   }, [opened, putAway]);
 
   useEffect(() => {
     const onBack = () => {
       inHistory.current = false;
+      goBackTo.current = cameFrom.current;
       setOpened(null);
     };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
+  useEffect(() => {
+    if (opened) return;
+    const back = goBackTo.current;
+    goBackTo.current = null;
+    cameFrom.current = null;
+    // The shelf is drawn again when a page closes, so a sheet on it has to be looked up.
+    const place = back?.dataset.page ? `.library [data-page="${CSS.escape(back.dataset.page)}"]` : "";
+    (place ? document.querySelector<HTMLElement>(place) : back)?.focus();
+  }, [opened]);
+  useEffect(() => {
+    // The page covers a small screen, so what is behind it stays still.
+    if (!opened || !small()) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [opened]);
   useEffect(() => {
     if (!opened) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
@@ -138,7 +150,7 @@ export default function AskPage() {
     if (userId)
       api<Offer>("/suggested").then(
         (questions) => !left && setOffer({ ...questions, user: userId }),
-        () => undefined,
+        () => !left && setOffer({ ...NO_OFFER, user: userId }),
       );
     return () => {
       left = true;
@@ -146,10 +158,10 @@ export default function AskPage() {
   }, [userId]);
 
   // On a small screen the title and the question box fill the view, so bring the new question to the top.
-  const latestKey = busy ? latest?.key : undefined;
+  const running = busy ? newest?.question : undefined;
   useEffect(() => {
-    if (latestKey && small()) turnsList.current?.scrollIntoView({ block: "start" });
-  }, [latestKey]);
+    if (running && small()) turnsList.current?.scrollIntoView({ block: "start" });
+  }, [running]);
 
   // When an answer arrives on a wide screen, open its first quote. Two answers side by side need the room themselves.
   useEffect(() => {
@@ -171,12 +183,10 @@ export default function AskPage() {
     else setUnopened({ user: userId, title: summary.title });
   }
 
-  function submit(question: string, other?: Person) {
-    const text = question.trim();
-    if (!user || text.length < 3) return;
+  function submit(question: string, people: Person[], how = mode) {
+    cameFrom.current = null;
     putAway();
-    setDraft("");
-    void (other ? askBoth(text, other, "agent") : ask(text, mode));
+    ask(question, how, people);
   }
 
   const { read, cited } = useMemo(() => {
@@ -190,7 +200,8 @@ export default function AskPage() {
   const other = session?.people.find((person) => person.id === offer.contrast?.other);
   const first = turns.length === 0;
   // Side by side, the page covers the answer that it does not belong to.
-  const openedTurn = comparing && opened ? (newest?.turns.findIndex((turn) => turn.key === opened.turn) ?? 0) : 0;
+  const place = comparing && opened ? newest.turns.findIndex((turn) => turn.key === opened.turn?.key) : 0;
+  const owner = opened?.turn?.person;
 
   return (
     <div className={`ask${comparing ? " comparing" : ""}`}>
@@ -204,65 +215,28 @@ export default function AskPage() {
             </p>
           )}
         </header>
-        <form
-          className="composer"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit(draft);
-          }}
-        >
-          <label className="sr-only" htmlFor="question">
-            Your question
-          </label>
-          <textarea
-            id="question"
-            rows={2}
-            maxLength={MOST}
-            value={draft}
-            placeholder={user ? `What does ${user.name} want to know?` : "Your question"}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                submit(draft);
-              }
-            }}
+        {first && (!userId || found.user !== userId) && <ContrastLoading />}
+        {first && user && session && other && offer.contrast && (
+          <Contrast
+            question={offer.contrast.question}
+            people={[user, other]}
+            library={session.library}
+            onAsk={() => offer.contrast && submit(offer.contrast.question, [user, other], "agent")}
           />
-          <div className="composer-foot">
-            <label className="mode">
-              <span>Answer with</span>
-              <select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
-                <option value="agent">the agent</option>
-                <option value="plain">one search</option>
-              </select>
-            </label>
-            {draft.length > MOST - 100 && (
-              <span className="note">
-                {draft.length} of {MOST}
-              </span>
-            )}
-            {busy ? (
-              // It takes the place of Ask, so the second click of a double click lands here.
-              <button type="button" onClick={(event) => event.detail < 2 && stop()}>
-                Stop
-              </button>
-            ) : (
-              <button type="submit" className="primary" disabled={!user || draft.trim().length < 3}>
-                Ask
-              </button>
-            )}
-          </div>
-        </form>
-
-        {problem && (
-          <p className="notice bad" role="alert">
-            {problem}
-          </p>
         )}
+        <Composer
+          user={user}
+          mode={mode}
+          onMode={setMode}
+          busy={busy}
+          onAsk={(question) => user && submit(question, [user])}
+          onStop={stop}
+        />
+
         {session && !session.live && (
           <p className="notice">
-            No API key is set. The questions below replay answers recorded earlier, and anything else runs a keyword
-            search.
+            No API key is set. The questions offered here replay answers recorded earlier, and anything else runs a
+            keyword search.
           </p>
         )}
         {session?.public && (
@@ -271,14 +245,6 @@ export default function AskPage() {
           </p>
         )}
 
-        {first && user && session && other && offer.contrast && (
-          <Contrast
-            question={offer.contrast.question}
-            people={[user, other]}
-            library={session.library}
-            onAsk={() => offer.contrast && submit(offer.contrast.question, other)}
-          />
-        )}
         {first && offer.questions.length > 0 && (
           <section className="suggestions" aria-label="Questions to try">
             <h2>{other ? `Or ask as ${user?.name} alone` : "Try one of these"}</h2>
@@ -287,7 +253,7 @@ export default function AskPage() {
                 .filter((question) => question !== offer.contrast?.question)
                 .map((question) => (
                   <li key={question}>
-                    <button type="button" onClick={() => submit(question)}>
+                    <button type="button" onClick={() => user && submit(question, [user])}>
                       {question}
                     </button>
                   </li>
@@ -304,15 +270,9 @@ export default function AskPage() {
                 exchange={exchange}
                 session={session}
                 offers={n === 0 && !busy}
-                open={opened}
+                open={opened && { turn: opened.turn?.key ?? null, key: opened.key }}
                 onOpen={openQuote}
-                onAskAs={(person, turn) => {
-                  putAway();
-                  void askAs(person, turn.question, turn.mode);
-                }}
-                onStepsAs={(turn) =>
-                  void become(turn.person).then((done) => done && router.push(`/runs/${turn.runId}`))
-                }
+                onAskAs={(person, turn) => submit(turn.question, [person], turn.mode)}
               />
             ))}
         </div>
@@ -324,26 +284,15 @@ export default function AskPage() {
       </div>
 
       {opened ? (
-        <aside
-          className={`desk has-page${openedTurn % 2 === 1 ? " over-first" : ""}`}
-          aria-label="Source page"
-          {...(small() && { role: "dialog", "aria-modal": true })}
-        >
-          <div className="desk-bar">
-            <div>
-              <h2 ref={pageTitle} tabIndex={-1}>
-                {opened.page.title}
-              </h2>
-              <p className="note">
-                {opened.page.groups.map(groupName).join(", ")}, in force from {day(opened.page.effective_from)}
-              </p>
-            </div>
-            <button type="button" className="icon-button desk-close" aria-label="Close the page" onClick={close}>
-              <CloseIcon />
-            </button>
-          </div>
-          <Reader page={opened.page} quotes={opened.quotes} />
-        </aside>
+        <Pane
+          page={opened.page}
+          quotes={opened.quotes}
+          as={owner && owner.id !== userId ? owner : undefined}
+          sheet={small()}
+          overFirst={place % 2 === 1}
+          title={pageTitle}
+          onClose={close}
+        />
       ) : (
         !comparing && (
           <aside className="desk" aria-label="Library">

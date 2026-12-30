@@ -1,9 +1,9 @@
 # made by 100x verify mutate
 # command: cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/comparing.test.tsx tests/api.test.ts
-# defect: frontend/app/lib/useApi.ts:27 edit: a late reply for the last person replaces the next one's
+# defect: frontend/app/lib/useApi.ts:28 edit: a late reply for the last person replaces the next one's
 # exit: 1
-# digest: 5e13c4783d622974
-FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.ts:27: edit: a late reply for the last person replaces the next one's (exit 1)
+# digest: 0cc9ef3a515ed943
+FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.ts:28: edit: a late reply for the last person replaces the next one's (exit 1)
             [36m</a>[39m
           [36m</li>[39m
           [36m<li>[39m
@@ -189,18 +189,18 @@ FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.
  ❯ ../../../../../../../../..<project>/frontend/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
  ❯ ../../../../../../../../..<project>/frontend/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
  ❯ ../../../../../../../../..<project>/frontend/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
- ❯ tests/switching.test.tsx:241:19
-    239|     expect(await screen.findByText("Pages: Holidays.")).toBeInTheDocum…
-    240|     await letGo();
-    241|     expect(screen.getByText("Pages: Holidays.")).toBeInTheDocument();
+ ❯ tests/switching.test.tsx:228:19
+    226|     expect(await screen.findByText("Pages: Holidays.")).toBeInTheDocum…
+    227|     await letGo();
+    228|     expect(screen.getByText("Pages: Holidays.")).toBeInTheDocument();
        |                   ^
-    242|   });
-    243| });
+    229|   });
+    230| });
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
  Test Files  1 failed | 3 passed (4)
-      Tests  1 failed | 50 passed (51)
-   Start at  07:43:44
-   Duration  15.99s (transform 4.39s, setup 2.61s, import 9.89s, tests 12.25s, environment 14.46s)
+      Tests  1 failed | 62 passed (63)
+   Start at  10:05:56
+   Duration  6.65s (transform 1.17s, setup 2.75s, import 1.38s, tests 7.48s, environment 5.68s)

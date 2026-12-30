@@ -57,7 +57,8 @@ async def test_the_minute_limit_answers_429_before_the_model_is_asked(
         asked = len(model.decisions)
         refused = await client.post("/api/ask", json=QUESTION)
         assert refused.status_code == 429
-        assert "one minute" in refused.json()["error"]
+        assert refused.json()["error"] == "2 questions a minute is the limit."
+        assert 1 <= int(refused.headers["retry-after"]) <= 60
         assert len(model.decisions) == asked
     async with empty.client("support_engineer", model) as other:
         assert await statuses(other, 1) == [200]
@@ -68,7 +69,7 @@ async def test_the_day_limit_answers_429(empty: World, monkeypatch: pytest.Monke
     monkeypatch.setattr(settings, "questions_per_day", 2)
     async with empty.client("new_hire", ScriptedModel(NOTHING_FOUND)) as client:
         assert await statuses(client, 3) == [200, 200, 429]
-        assert "today's question limit" in (await client.post("/api/ask", json=QUESTION)).json()["error"]
+        assert "questions a day is the limit" in (await client.post("/api/ask", json=QUESTION)).json()["error"]
 
 
 async def test_a_made_up_address_does_not_buy_a_fresh_limit(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:

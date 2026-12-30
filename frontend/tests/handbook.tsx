@@ -58,22 +58,29 @@ interface Over {
   documents?: object[];
 }
 
-/** A pretend backend: it remembers who is signed in, and only the security engineer gets an answer. */
+/** A pretend backend. As the real one it holds two sessions, and a request gets the one that it names. Only the
+    security engineer gets an answer. */
 export function backend(over: Over = {}) {
   let user = "security_engineer";
+  let beside = "";
   const asked: string[] = [];
   const held: (() => void)[] = [];
-  /** `down` is what the server can't do now. `hold` makes each answer wait until it is let go. */
-  const state = { down: [] as string[], hold: false };
+  /** `down` is what the server can't do now. `hold` makes each answer wait until it is let go. `limited` is how many
+      seconds each person has to wait before they may ask again. */
+  const state = { down: [] as string[], hold: false, limited: {} as Record<string, number> };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (state.down.some((part) => url.startsWith(part))) return gone();
     if (url === "/api/session" && init?.method === "POST") {
-      user = (JSON.parse(String(init.body)) as { user_id: string }).user_id;
+      const body = JSON.parse(String(init.body)) as { user_id: string; beside: boolean };
+      if (body.beside) beside = body.user_id;
+      else user = body.user_id;
       return Response.json({});
     }
+    const named = new Headers(init?.headers).get("X-Acting-As") ?? user;
+    if (named !== user && named !== beside) return new Response('{"error":"Someone else."}', { status: 409 });
     if (url === "/api/session")
       return Response.json({
-        user: PEOPLE.find((person) => person.id === user),
+        user: PEOPLE.find((person) => person.id === named),
         people: PEOPLE,
         live: over.live ?? true,
         budget: { spent_usd: 0, cap_usd: 2 },
@@ -87,18 +94,28 @@ export function backend(over: Over = {}) {
       return Response.json({ questions: ["Suggested first?"], contrast: over.contrast ?? null });
     if (url === "/api/documents") return Response.json({ documents: over.documents ?? [] });
     if (url.startsWith("/api/documents/"))
-      return user === "security_engineer" ? Response.json(PAGE) : new Response('{"error":"no"}', { status: 404 });
-    const asker = user;
-    asked.push(asker);
+      return named === "security_engineer" ? Response.json(PAGE) : new Response('{"error":"no"}', { status: 404 });
+    const wait = state.limited[named];
+    if (wait)
+      return new Response('{"error":"6 questions a minute is the limit."}', {
+        status: 429,
+        headers: { "Retry-After": String(wait) },
+      });
+    asked.push(named);
     if (state.hold) await new Promise<void>((go) => held.push(go));
     const refused = { status: "not_found", sentences: [], text: REFUSAL };
-    const answer = over.answer ?? (asker === "security_engineer" ? FOUND : refused);
+    const answer = over.answer ?? (named === "security_engineer" ? FOUND : refused);
     return new Response(
-      event("run", { id: `run-of-${asker}`, recorded: false, mode: "agent" }) +
-        event("answer", { text: "", notes: [], run_id: `run-of-${asker}`, totals: TOTALS, ...answer }),
+      event("run", { id: `run-of-${named}`, recorded: false, mode: "agent" }) +
+        event("answer", { text: "", notes: [], run_id: `run-of-${named}`, totals: TOTALS, ...answer }),
     );
   });
-  return { asked, state, letGo: () => act(async () => held.splice(0).forEach((go) => go())) };
+  return {
+    asked,
+    state,
+    letGo: () => act(async () => held.splice(0).forEach((go) => go())),
+    signedIn: () => user,
+  };
 }
 
 /** A page of the app with everything that is around it. */
@@ -126,5 +143,7 @@ export async function ask(question: string) {
   });
 }
 
-/** Pick Noor in the side bar. */
-export const pickNoor = () => fireEvent.click(screen.getByRole("button", { name: /^Noor\s*New hire$/ }));
+/** Pick someone in the side bar. */
+export const pick = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+export const NOOR = /^Noor\s*New hire$/;
+export const SEO = /^Seo\s*Security engineer$/;

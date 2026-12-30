@@ -80,6 +80,25 @@ async def test_a_sentence_that_does_not_match_its_source_is_unverified(sentence:
     assert model.checks == [], "a second opinion could not rescue it, so none is paid for"
 
 
+@pytest.mark.parametrize(
+    "sentence, plain",
+    [
+        (
+            Sentence("You get 25 days.", (Citation("p2", "25 days"),)),
+            "it names a page that was not read for this question",
+        ),
+        (
+            Sentence("You get 25 days.", (Citation("p1", "no such"),)),
+            "it quotes words that are not on the page it names",
+        ),
+    ],
+)
+async def test_a_reader_is_told_what_is_wrong_without_the_id_of_a_passage(sentence: Sentence, plain: str) -> None:
+    answer, _, _ = await check(sentence)
+    assert answer.as_dict()["sentences"][0]["problems"] == (plain,)
+    assert "passage p" in answer.sentences[0].problems[0], "the model needs the id to put it right"
+
+
 async def test_one_bad_sentence_makes_the_whole_answer_unverified() -> None:
     bad = Sentence("There is no sick leave.", (Citation("p1", "no sick leave at all"),))
     answer, _, model = await check(GOOD, bad)

@@ -8,6 +8,26 @@ interface Props {
   quoted?: HandbookPage[];
 }
 
+/** What the marks mean. */
+export function ReachKey({ quoted = false }: { quoted?: boolean }) {
+  return (
+    <p className="reach-key note">
+      <span>Each bar is a page:</span>
+      <span>
+        <i /> can open
+      </span>
+      <span>
+        <i className="closed" /> can&apos;t
+      </span>
+      {quoted && (
+        <span>
+          <i className="lit" /> quoted
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** The whole library as one row of marks: filled where this person may read, hollow where not. A quoted page is lit
     in the same place for everyone, so the row shows at a glance who could reach it. */
 export function Reach({ person, library, quoted = [] }: Props) {

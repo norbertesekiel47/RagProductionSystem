@@ -1,14 +1,10 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import AskPage from "@/app/page";
 import { claim } from "./claim";
-import { ask, backend, inApp, openAsk as open, pickNoor, QUOTE } from "./handbook";
+import { ask, backend, inApp, NOOR, openAsk as open, pick, QUOTE } from "./handbook";
 
-const route = vi.hoisted(() => ({ path: "/", router: { push: vi.fn() } }));
-vi.mock("next/navigation", () => ({ usePathname: () => route.path, useRouter: () => route.router }));
-beforeEach(() => {
-  route.path = "/";
-});
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const wide = () =>
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.startsWith("(min-width: 1101px)") }));
@@ -39,11 +35,10 @@ describe("asking", () => {
   it("does not open the last person's page when someone else signs in first", async () => {
     wide();
     backend();
-    route.path = "/runs"; // picking someone on the Ask screen asks as them instead
     await open();
     await ask("Is TLS 1.2 fine?");
     await screen.findByText(claim(/Use TLS 1.3/));
-    pickNoor();
+    pick(NOOR);
     await waitFor(() => expect(screen.queryByText(claim(/Use TLS 1.3/))).not.toBeInTheDocument());
     await act(() => new Promise((done) => setTimeout(done, 1000)));
     expect(screen.queryByRole("complementary", { name: "Source page" })).not.toBeInTheDocument();
@@ -55,7 +50,7 @@ describe("asking", () => {
     await open();
     await ask("Is TLS 1.2 fine?");
     await screen.findByText(claim(/Use TLS 1.3/));
-    pickNoor();
+    fireEvent.click(screen.getByRole("button", { name: /^Ask as Noor/ }));
     await screen.findByText("What made the difference");
     await act(() => new Promise((done) => setTimeout(done, 1000)));
     expect(screen.queryByRole("complementary", { name: "Source page" })).not.toBeInTheDocument();
@@ -74,7 +69,7 @@ describe("asking", () => {
   it("is still the same person after the tab is loaded again", async () => {
     backend();
     await open();
-    pickNoor();
+    pick(NOOR);
     await screen.findByPlaceholderText("What does Noor want to know?");
     cleanup();
     backend(); // signed in as Seo, as another tab left it
@@ -82,14 +77,25 @@ describe("asking", () => {
     expect(screen.getByPlaceholderText("What does Noor want to know?")).toBeInTheDocument();
   });
 
-  it("clears the last person's answers when someone else signs in", async () => {
-    backend();
-    route.path = "/runs";
+  it("keeps all the numbers of a sentence on the line of its last word", async () => {
+    const citations = [10, 50, 90].map((start) => ({ ...QUOTE, start }));
+    const sentences = [{ text: "Use TLS 1.3.", citations, calculation: null, problems: [] }];
+    backend({ answer: { status: "verified", sentences } });
     await open();
     await ask("Is TLS 1.2 fine?");
-    await screen.findByText(claim(/Use TLS 1.3/));
-    pickNoor();
-    await waitFor(() => expect(screen.queryByText(claim(/Use TLS 1.3/))).not.toBeInTheDocument());
+    const last = (await screen.findByRole("button", { name: "Quote 3, from TLS rules" })).parentElement!;
+    expect(last).toHaveClass("nobr");
+    expect(last).toHaveTextContent("1.3.123");
+  });
+
+  it("shows a quote from a table without the bars between its cells", async () => {
+    const citations = [{ ...QUOTE, quote: "| RED | one year |" }];
+    backend({
+      answer: { status: "verified", sentences: [{ text: "A year.", citations, calculation: null, problems: [] }] },
+    });
+    await open();
+    await ask("How long?");
+    expect(await screen.findByText("RED · one year")).toBeInTheDocument();
   });
 
   it("says plainly when an answer isn't verified, and why", async () => {
@@ -109,6 +115,19 @@ describe("asking", () => {
     await open();
     expect(await screen.findByRole("button", { name: "Suggested first?" })).toBeInTheDocument();
     expect(screen.getByText(/No API key is set/)).toBeInTheDocument();
+  });
+
+  it("says so when Enter comes before there is a question", async () => {
+    const { asked } = backend();
+    await open();
+    const box = screen.getByLabelText("Your question");
+    fireEvent.change(box, { target: { value: "hi" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(screen.getByRole("alert")).toHaveTextContent("A question needs at least three letters.");
+    expect(box).toHaveAccessibleDescription("A question needs at least three letters.");
+    fireEvent.change(box, { target: { value: "hi?" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
   });
 
   it("counts the characters once the end is near", async () => {
@@ -179,13 +198,21 @@ describe("the page beside the answer", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Quote 1, from TLS rules" }));
     expect(await screen.findByRole("dialog", { name: "Source page" })).toBeInTheDocument();
     expect(push).toHaveBeenCalledTimes(1);
+    expect(document.body.style.overflow).toBe("hidden"); // what is behind it stays still
     fireEvent.popState(window);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(document.body.style.overflow).toBe("");
     expect(screen.getByText(claim(/Use TLS 1.3/))).toBeInTheDocument();
   });
 });
 
 describe("the server", () => {
+  it("is waited for with the shape of what will come", async () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    inApp(<AskPage />);
+    expect(screen.getAllByRole("status").map((part) => part.textContent)).toEqual(["Loading", "Loading"]);
+  });
+
   it("says so when it can't be reached, and gets going when it is back", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("failed to fetch");

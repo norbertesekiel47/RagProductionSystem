@@ -12,10 +12,11 @@ interface Loaded<T> {
   reload: () => void;
 }
 
-/** Read something from the API as the person who is signed in, and read it again when that changes. */
-export function useApi<T>(path: string | null): Loaded<T> {
+/** Read something from the API as the person who is signed in, and read it again when that changes. `as` reads it as
+    someone else, without signing them in. */
+export function useApi<T>(path: string | null, as?: string): Loaded<T> {
   const { session, problem: unreachable } = useSession();
-  const userId = session?.user?.id;
+  const userId = session?.user ? (as ?? session.user.id) : undefined;
   const key = userId && path ? `${userId} ${path}` : null;
   const [state, setState] = useState<{ key: string; data: T | null; problem: string } | null>(null);
   const [round, setRound] = useState(0);
@@ -23,7 +24,7 @@ export function useApi<T>(path: string | null): Loaded<T> {
   useEffect(() => {
     if (!key || !path) return;
     let left = false;
-    api<T>(path).then(
+    api<T>(path, { as: userId }).then(
       (data) => !left && setState({ key, data, problem: "" }),
       (error: unknown) =>
         !left &&
@@ -32,7 +33,7 @@ export function useApi<T>(path: string | null): Loaded<T> {
     return () => {
       left = true;
     };
-  }, [key, path, round]);
+  }, [key, path, userId, round]);
 
   const reload = useCallback(() => setRound((n) => n + 1), []);
   // What was read for someone else is never shown while the next person's copy loads.

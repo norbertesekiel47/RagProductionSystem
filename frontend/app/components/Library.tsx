@@ -7,6 +7,7 @@ import { groupName, plural, reach } from "../lib/format";
 import { useSession } from "../lib/session";
 import type { PageSummary } from "../lib/types";
 import { LockIcon } from "./icons";
+import { Loading } from "./Waiting";
 
 interface Props {
   /** Pages the agent has read in this run. */
@@ -68,7 +69,12 @@ export function Library({ read, cited, onOpen }: Props) {
     }));
   }, [loaded, session, user]);
 
-  if (!session || !user) return null;
+  if (!session || !user)
+    return (
+      <div className="library">
+        <Loading />
+      </div>
+    );
   const sheets = shelves.flatMap((shelf) => shelf.sheets);
   // The sheet that Tab goes to: where the arrows were last, or else the first one.
   const tabStop = sheets.some((page) => page.id === stop) ? stop : sheets[0]?.id;

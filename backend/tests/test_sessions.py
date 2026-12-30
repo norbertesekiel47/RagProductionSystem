@@ -49,8 +49,9 @@ async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> N
     async with small.client() as client:
         by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
         by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+        by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
         shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
-    assert by_cookie.status_code == by_header.status_code == 401
+    assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
     assert by_header.json() == {"error": "Sign in first."}
     assert shown.json()["user"] is None
 
@@ -74,6 +75,51 @@ async def test_a_tab_that_shows_someone_else_is_refused_before_anything_is_read(
         assert (await client.get("/api/documents", headers=noor)).status_code == 200
 
 
+async def test_a_second_person_signed_in_beside_the_first_changes_nothing_for_the_first(small: World) -> None:
+    """One question can be asked as two people at once. Each request names the one it is for."""
+    noor, seo, paz = ({"X-Acting-As": one} for one in ("new_hire", "security_engineer", "people_partner"))
+
+    async def who(headers: dict[str, str] | None = None) -> tuple[int, str | None]:
+        response = await client.get("/api/session", headers=headers)
+        return response.status_code, response.json().get("user", {}).get("id")
+
+    async with small.client("security_engineer") as client:
+        assert await who(noor) == (409, None), "nobody signed Noor in yet"
+        beside = await client.post("/api/session", json={"user_id": "new_hire", "beside": True})
+        assert beside.json()["user"]["id"] == "new_hire"
+        assert await who() == (200, "security_engineer"), "without a name it is the first one"
+        assert await who(seo) == (200, "security_engineer")
+        assert await who(noor) == (200, "new_hire")
+        assert await who(paz) == (409, None), "a name that was not signed in gets nothing"
+
+        pages = [
+            {page["source"] for page in (await client.get("/api/documents", headers=one)).json()["documents"]}
+            for one in (seo, noor)
+        ]
+        assert pages[1] < pages[0], "each gets their own pages"
+
+        await client.post("/api/session", json={"user_id": "people_partner", "beside": True})
+        assert await who(noor) == (409, None), "there is room for one beside"
+        assert await who(paz) == (200, "people_partner")
+
+
+async def test_the_second_person_alone_is_never_meant_without_a_name(small: World) -> None:
+    async with small.client() as client:
+        await client.post("/api/session", json={"user_id": "admin", "beside": True})
+        assert (await client.get("/api/session")).json()["user"] is None
+        assert (await client.get("/api/jobs")).status_code == 401
+        assert (await client.get("/api/jobs", headers={"X-Acting-As": "admin"})).status_code == 200
+
+
+@pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+    async with small.client("new_hire") as client:
+        cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+        for name in ("admin", "root"):
+            refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+            assert refused.status_code in (401, 409)
+
+
 async def test_the_cookie_names_the_person_and_nothing_else(small: World) -> None:
     async with small.client("people_partner") as client:
         claims = jwt.decode(client.cookies[session.COOKIE], options={"verify_signature": False})
@@ -87,8 +133,10 @@ async def test_the_cookie_is_out_of_reach_of_scripts_and_other_sites(
 ) -> None:
     monkeypatch.setattr(settings, "secure_cookies", True)
     async with small.client() as client:
-        header = (await client.post("/api/session", json={"user_id": "new_hire"})).headers["set-cookie"]
-    assert {"HttpOnly", "SameSite=lax", "Secure"} <= {part.strip() for part in header.split(";")}
+        for beside in (False, True):
+            signed_in = await client.post("/api/session", json={"user_id": "new_hire", "beside": beside})
+            parts = {part.strip() for part in signed_in.headers["set-cookie"].split(";")}
+            assert {"HttpOnly", "SameSite=lax", "Secure"} <= parts
 
 
 async def test_groups_sent_by_the_client_are_ignored(small: World) -> None:
@@ -106,9 +154,11 @@ async def test_groups_sent_by_the_client_are_ignored(small: World) -> None:
 
 async def test_signing_out_ends_the_session(small: World) -> None:
     async with small.client("new_hire") as client:
-        assert (await client.get("/api/documents")).status_code == 200
+        await client.post("/api/session", json={"user_id": "people_partner", "beside": True})
+        everyone_here = ({}, {"X-Acting-As": "new_hire"}, {"X-Acting-As": "people_partner"})
+        assert {(await client.get("/api/documents", headers=one)).status_code for one in everyone_here} == {200}
         assert (await client.delete("/api/session")).status_code == 204
-        assert (await client.get("/api/documents")).status_code == 401
+        assert {(await client.get("/api/documents", headers=one)).status_code for one in everyone_here} == {401}
 
 
 async def test_signing_in_as_nobody_known_fails(small: World) -> None:

@@ -43,13 +43,15 @@ What follows from that:
 - **Closing a page closes its past.** When a new version is for fewer people, the older versions close to everyone else on
   the day it starts. The app asks the database to do that before its first read of a day, so it can't be late, and if it
   fails nothing is read. Opening a page to more people doesn't open what it used to say.
-- **Two tabs can't mix people up.** They share one cookie, so each request also names the person its tab shows
-  (`X-Acting-As`). If the cookie belongs to someone else, the API answers 409 and the tab signs its own person in again.
-  The header can only cause a refusal. It never decides what may be read.
+- **Two people can be asked at once.** A browser holds up to two sessions, each signed by the server: the person who is
+  signed in, and one beside them for a comparison. Each request names the one it is for (`X-Acting-As`). The header only
+  picks between those two. Without it the second one is never meant, and for any other name the API answers 409.
+- **Two tabs can't mix people up.** They share the cookies, so a tab can find someone else signed in. It then gets that
+  409 and signs its own person in again.
 - **Scores don't leak either.** BM25 counts only the pages the person can see, so a score says nothing about hidden ones.
 - **Old answers follow the rule.** A saved run lists the passages it read. If you lose access to one, the run disappears.
 - **A refusal gives nothing away.** The app says the same thing for a page you may not open and a page that doesn't exist.
-  "What made the difference", under two answers side by side, is worked out in the browser from the pages the other person
+  "What made the difference", above two answers side by side, is worked out in the browser from the pages the other person
   was allowed to read. The server never says it.
 
 The API refuses to start if its database role could bypass the policies. The tests in `test_access*.py` try every person
@@ -113,9 +115,9 @@ The admin's upload becomes a row in `jobs`. A worker takes it with `FOR UPDATE S
 it keeps renewing. If the worker dies, the lease runs out and another worker takes the job. The page, its passages and
 the "done" mark are written in one transaction, so a page is never half there or added twice.
 
-Removing goes through the same queue, because only the worker may change pages. It deletes one version and every saved run
-that read it, and the version before it is in force again. A finished job keeps no page text, so no copy is left. The bundled pages are loaded once for each edition of the set, so one that was removed stays
-removed after a restart.
+Removing goes through the same queue, because only the worker may change pages. It deletes one version and every saved
+run that read it, and the version before it is in force again. A finished job keeps no page text, so no copy is left.
+The bundled pages are loaded once for each edition of the set, so one that was removed stays removed after a restart.
 
 ## Traces, limits and spending
 
@@ -188,8 +190,10 @@ Format: date, what failed → why → what to do.
   to must load the development questions only.
 - 2026-12-30 Buttons stayed too small for a finger → the touch sizes stood in the first stylesheet, and later files with rules
   of the same weight won → `touch.css` holds them and is loaded last.
-- 2026-12-30 Two answers side by side were gone after a reload → they are kept under the name of the person signed in. A look
-  into the first person's run changed the person but not the answers, so they weren't saved again → save when either changes.
+- 2026-12-30 After two people were asked the same question, the second one stayed signed in, next to a page only the first
+  may open → there was one session, so asking as someone else meant becoming them → hold a second one beside it.
+- 2026-12-30 The tests hung now and then → the cleanup between two tests waited for a row on the event loop, while a run in
+  the same loop held that row and could not go on → anything that can wait for a lock runs in a thread.
 
 ## Where things are
 

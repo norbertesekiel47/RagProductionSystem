@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAsking } from "../lib/asking";
 import { groupName } from "../lib/format";
 import { useSession } from "../lib/session";
 import type { Person } from "../lib/types";
@@ -33,19 +32,12 @@ function Brand({ onClick }: { onClick?: () => void }) {
 
 function People({ onPick }: { onPick: () => void }) {
   const { session, signIn } = useSession();
-  const { turns, askAs } = useAsking();
   const [problem, setProblem] = useState("");
-  // With an answer on the screen, picking someone asks them the same question. The answers stay side by side.
-  const asked = usePathname() === "/" ? turns[0] : undefined;
   if (!session) return null;
 
   async function pick(person: Person) {
     if (person.id === session?.user?.id) return onPick();
     setProblem("");
-    if (asked) {
-      onPick();
-      return askAs(person, asked.question, asked.mode);
-    }
     try {
       await signIn(person.id);
       onPick();
@@ -56,7 +48,7 @@ function People({ onPick }: { onPick: () => void }) {
 
   return (
     <section className="people" aria-label="Who is asking">
-      <h2>{asked ? "Ask the same as" : "Ask as"}</h2>
+      <h2>Ask as</h2>
       {session.people.map((person) => (
         <button
           key={person.id}

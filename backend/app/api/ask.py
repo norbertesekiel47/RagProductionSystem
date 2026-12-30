@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
@@ -33,9 +34,11 @@ class Ask(BaseModel):
 async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep) -> StreamingResponse:
     who = caller(request, user)
     if not await allow(services.database, who, settings.questions_per_minute, 60):
-        raise HTTPException(429, "That is a lot of questions in one minute. Wait a moment, then try again.")
+        raise _too_many(f"{settings.questions_per_minute} questions a minute is the limit.", 60)
     if not await allow(services.database, who, settings.questions_per_day, 86_400):
-        raise HTTPException(429, "You have reached today's question limit.")
+        raise _too_many(
+            f"{settings.questions_per_day} questions a day is the limit. It is counted anew at 00:00 UTC.", 86_400
+        )
 
     async def stream() -> AsyncIterator[str]:
         try:
@@ -54,6 +57,11 @@ async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep)
 async def suggested(user: UserDep) -> dict[str, Any]:
     """Questions to start with, and one to ask as two people."""
     return {"questions": recorded.suggested(user.id), "contrast": recorded.contrast(user.id)}
+
+
+def _too_many(message: str, window: int) -> HTTPException:
+    """The windows of `allow` start at whole multiples of their length, so the end of this one is known."""
+    return HTTPException(429, message, headers={"Retry-After": str(window - int(time.time()) % window)})
 
 
 def _event(name: str, data: dict[str, Any]) -> str:

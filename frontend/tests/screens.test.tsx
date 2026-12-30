@@ -25,7 +25,15 @@ const ADMIN = { id: "admin", name: "Ada", title: "Knowledge admin", groups: ["ev
 
 function open(page: ReactNode, params: typeof route.params, answers: Record<string, unknown>, over = {}) {
   route.params = params;
-  const session = { user: ADMIN, people: [ADMIN], live: true, budget: { spent_usd: 0, cap_usd: 2 }, public: false, library: [], ...over };
+  const session = {
+    user: ADMIN,
+    people: [ADMIN],
+    live: true,
+    budget: { spent_usd: 0, cap_usd: 2 },
+    public: false,
+    library: [],
+    ...over,
+  };
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const body = { "/api/session": session, ...answers }[init?.method === "DELETE" ? `DELETE ${url}` : url];
     return body ? Response.json(body) : new Response('{"error":"Not found."}', { status: 404 });
@@ -85,7 +93,9 @@ describe("a handbook page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove this page" }));
     expect(screen.getByText(/Nobody will find it any more/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
-    expect(await screen.findByText(/It could not be removed: the database is away/, {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/It could not be removed: the database is away/, {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove it" })).toBeEnabled();
   });
 
@@ -99,8 +109,14 @@ describe("a handbook page", () => {
   });
 
   it("shows which version is in force", async () => {
-    open(<PagePage />, { id: ["leave@2025-01-01"] }, { "/api/documents/leave%402025-01-01": { ...page, id: "leave@2025-01-01" } });
-    const versions = within(await screen.findByRole("navigation", { name: "Versions of this page" })).getAllByRole("link");
+    open(
+      <PagePage />,
+      { id: ["leave@2025-01-01"] },
+      { "/api/documents/leave%402025-01-01": { ...page, id: "leave@2025-01-01" } },
+    );
+    const versions = within(await screen.findByRole("navigation", { name: "Versions of this page" })).getAllByRole(
+      "link",
+    );
     expect(versions[0]).toHaveTextContent("In force");
     expect(versions[1]).toHaveAttribute("aria-current", "page");
   });
@@ -113,7 +129,12 @@ describe("a handbook page", () => {
   });
 
   it.each(["leave@2025-01-01", "leave@2026-01-01"])("compares old with new, whichever is open: %s", async (id) => {
-    const old = { ...page, id: "leave@2025-01-01", effective_from: "2025-01-01", body: page.body.replace("five", "three") };
+    const old = {
+      ...page,
+      id: "leave@2025-01-01",
+      effective_from: "2025-01-01",
+      body: page.body.replace("five", "three"),
+    };
     const answers = { "/api/documents/leave%402025-01-01": old, "/api/documents/leave%402026-01-01": page };
     open(<PagePage />, { id: [id] }, answers);
     fireEvent.click(await screen.findByRole("button", { name: "What changed" }));
@@ -165,7 +186,12 @@ describe("the list of pages", () => {
   it("starts with the group in the address", async () => {
     route.search = "group=security";
     const documents = [listed("Holidays", "everyone"), listed("Tokens", "security")];
-    open(<PagesPage />, {}, { "/api/documents": { documents } }, { user: { ...ADMIN, groups: ["everyone", "security"] } });
+    open(
+      <PagesPage />,
+      {},
+      { "/api/documents": { documents } },
+      { user: { ...ADMIN, groups: ["everyone", "security"] } },
+    );
     expect(await screen.findByRole("link", { name: "Tokens" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Holidays" })).not.toBeInTheDocument();
     route.search = "";
@@ -195,7 +221,15 @@ describe("adding a page", () => {
 });
 
 describe("a saved run", () => {
-  const step = { input: {}, output: {}, started_ms: 0, duration_ms: 900, input_tokens: 0, output_tokens: 0, cost_usd: 0 };
+  const step = {
+    input: {},
+    output: {},
+    started_ms: 0,
+    duration_ms: 900,
+    input_tokens: 0,
+    output_tokens: 0,
+    cost_usd: 0,
+  };
   const run = {
     id: "r1",
     question: "How long can a token live?",
@@ -220,7 +254,12 @@ describe("a saved run", () => {
         name: "search",
         started_ms: 900,
         input: { query: "token lifetime" },
-        output: { hits: [{ chunk_id: "tokens#1", score: 1, ranks: { vector: 1 } }, { chunk_id: "hidden#1", score: 0.5, ranks: {} }] },
+        output: {
+          hits: [
+            { chunk_id: "tokens#1", score: 1, ranks: { vector: 1 } },
+            { chunk_id: "hidden#1", score: 0.5, ranks: {} },
+          ],
+        },
       },
     ],
     passages: {
@@ -240,15 +279,47 @@ describe("a saved run", () => {
   it("opens on the first search, and hides a passage this person can't open", async () => {
     open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run });
     const detail = await screen.findByRole("region", { name: "The chosen step" });
-    expect(within(detail).getByRole("link", { name: "Tokens > Lifetime" })).toHaveAttribute("href", "/pages/tokens%402026-01-01");
+    expect(within(detail).getByRole("link", { name: "Tokens > Lifetime" })).toHaveAttribute(
+      "href",
+      "/pages/tokens%402026-01-01",
+    );
     expect(detail).toHaveTextContent("You can't open this passage.");
     expect(document.body).not.toHaveTextContent("hidden#1");
+  });
+
+  it("names the tab after the question, and gives the name back", async () => {
+    document.title = "Runs · Handbook";
+    open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run });
+    await screen.findByRole("heading", { name: run.question });
+    expect(document.title).toBe("How long can a token live? · Handbook");
+    cleanup();
+    expect(document.title).toBe("Runs · Handbook");
+  });
+
+  it("of someone else is read as them, says so, and links to no page", async () => {
+    const seo = { ...ADMIN, id: "seo", name: "Seo", is_admin: false };
+    route.search = "as=seo";
+    open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run }, { people: [ADMIN, seo] });
+    const seen: (string | null)[] = [];
+    const reply = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/runs")) seen.push(new Headers(init?.headers).get("X-Acting-As"));
+      return reply(url, init);
+    });
+    const detail = await screen.findByRole("region", { name: "The chosen step" });
+    expect(seen).toEqual(["seo"]);
+    expect(screen.getByText("This run is Seo's, and it is opened as Seo. You are still Ada.")).toBeInTheDocument();
+    expect(within(detail).getByText("Tokens > Lifetime")).toBeInTheDocument();
+    expect(within(detail).queryByRole("link")).not.toBeInTheDocument();
+    route.search = "";
   });
 
   it("shows the tokens and cost of a model call", async () => {
     open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run });
     fireEvent.click(within(await screen.findByRole("list", { name: "Steps" })).getAllByRole("button")[0]);
-    expect(screen.getByRole("region", { name: "The chosen step" })).toHaveTextContent("1,200 tokens in and 80 out, $0.0006");
+    expect(screen.getByRole("region", { name: "The chosen step" })).toHaveTextContent(
+      "1,200 tokens in and 80 out, $0.0006",
+    );
   });
 });
 
@@ -281,7 +352,12 @@ describe("the evaluation", () => {
     questions: { dev: 53, test: 81 },
     categories: { lookup: 20 },
     pages: { all: 94, current: 78 },
-    systems: [system("old", "First version", 0.4), system("old-new-model", "First version", 0.5), system("plain", "Plain", 0.8), system("agent", "Agent", 0.9)],
+    systems: [
+      system("old", "First version", 0.4),
+      system("old-new-model", "First version", 0.5),
+      system("plain", "Plain", 0.8),
+      system("agent", "Agent", 0.9),
+    ],
     comparisons: [
       { from: "old-new-model", to: "agent", difference: 0.4, low: 0.3, high: 0.5 },
       { from: "plain", to: "agent", difference: 0.1, low: -0.02, high: 0.2 },
@@ -290,7 +366,11 @@ describe("the evaluation", () => {
   };
 
   it("compares with the hardest system first, and says how often each one ran", async () => {
-    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    open(
+      <EvaluationPage />,
+      {},
+      { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] },
+    );
     const headline = await screen.findByRole("heading", { name: /^The agent gets 90% right/ });
     expect(headline).toHaveTextContent("One plain search gets 80%, and the first version of this project 50%.");
     const [first] = screen.getAllByText(/^Against/);
@@ -300,19 +380,28 @@ describe("the evaluation", () => {
   });
 
   it("says when a difference could be luck", async () => {
-    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    open(
+      <EvaluationPage />,
+      {},
+      { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] },
+    );
     expect(await screen.findByText(/\+40 points, \+30 to \+50\.$/)).toBeInTheDocument();
     expect(screen.getByText(/\+10 points, -2 to \+20, so it could be luck/)).toBeInTheDocument();
   });
 
   it("says what the numbers don't show", async () => {
-    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    open(
+      <EvaluationPage />,
+      {},
+      { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] },
+    );
     expect(await screen.findByRole("heading", { name: "What this does not show" })).toBeInTheDocument();
     expect(screen.getByText(/A model drafted the questions and their labels/)).toBeInTheDocument();
   });
 
   it("shows every number in the committed results", async () => {
-    const read = (name: string) => JSON.parse(readFileSync(`../evals/results/${name}.json`, "utf8")) as Record<string, unknown>;
+    const read = (name: string) =>
+      JSON.parse(readFileSync(`../evals/results/${name}.json`, "utf8")) as Record<string, unknown>;
     const results = { summary: read("summary"), redteam: read("redteam"), calibration: read("calibration") };
     open(<EvaluationPage />, {}, { "/api/results": results, "/api/results/questions": read("questions") });
     expect(await screen.findByRole("region", { name: "What each part of search adds" })).toBeInTheDocument();
@@ -336,7 +425,7 @@ describe("the evaluation", () => {
     });
     expect(await screen.findByText(/only the admin can see them/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Look at them as Ada" }));
-    await waitFor(() => expect(sent).toEqual(['{"user_id":"admin"}']));
+    await waitFor(() => expect(sent).toEqual(['{"user_id":"admin","beside":false}']));
   });
 
   it("asks for a run when there are no results", async () => {

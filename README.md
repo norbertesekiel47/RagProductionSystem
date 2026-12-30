@@ -4,7 +4,7 @@ Ask a question about a company handbook. An agent searches the pages you are all
 needs to, and answers with every sentence tied to the exact words it rests on. If it can't prove an answer, it says so.
 If you may not see the page, it says the same thing as when no page exists.
 
-![One question asked as two people. The security engineer gets a verified answer with four quotes. The new hire is told that nothing was found. Below both, the reason: one quoted page is for Security only.](.github/images/ask.png)
+![One question asked as two people. The security engineer gets a verified answer with two quotes. The new hire is told that nothing was found. Above both, the reason: one quoted page is for Security only.](.github/images/ask.png)
 
 It runs on 78 real pages from the public GitLab handbook, 16 of them with an older version too, and has seven demo people
 who can open different parts.

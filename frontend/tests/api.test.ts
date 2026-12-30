@@ -42,6 +42,12 @@ describe("api", () => {
     await expect(api("/runs")).rejects.toMatchObject({ status: 401, message: "Sign in first." });
   });
 
+  it("passes on how long to wait", async () => {
+    const reply = () => new Response('{"error":"No."}', { status: 429, headers: { "Retry-After": "40" } });
+    vi.stubGlobal("fetch", async () => reply());
+    await expect(api("/runs")).rejects.toMatchObject({ status: 429, wait: 40 });
+  });
+
   it("has words of its own when the reply isn't JSON", async () => {
     vi.stubGlobal("fetch", async () => new Response("<html>", { status: 502 }));
     await expect(api("/runs")).rejects.toBeInstanceOf(ApiError);
@@ -55,19 +61,21 @@ describe("api", () => {
 describe("two tabs that share one cookie", () => {
   /** A backend whose cookie can be changed from outside, as another tab does. */
   function shared(over: { stuck?: boolean } = {}) {
-    const cookie = { person: "seo" };
+    const cookie = { person: "seo", beside: "" };
     const calls: string[] = [];
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
       const acting = new Headers(init?.headers).get("X-Acting-As");
       calls.push(`${init?.method ?? "GET"} ${url} ${acting ?? ""}`.trim());
       if (url === "/api/session" && init?.method === "POST") {
-        if (!over.stuck) cookie.person = (JSON.parse(String(init.body)) as { user_id: string }).user_id;
+        const { user_id, beside } = JSON.parse(String(init.body)) as { user_id: string; beside: boolean };
+        if (!over.stuck) cookie[beside ? "beside" : "person"] = user_id;
         return Response.json({});
       }
-      if (acting && acting !== cookie.person)
+      const reader = acting ?? cookie.person;
+      if (reader !== cookie.person && reader !== cookie.beside)
         return Response.json({ error: "Someone else has signed in." }, { status: 409 });
-      if (url === "/api/ask") return new Response(`event: run\ndata: {"id":"${cookie.person}"}\n\n`);
-      return Response.json({ read_as: cookie.person });
+      if (url === "/api/ask") return new Response(`event: run\ndata: {"id":"${reader}"}\n\n`);
+      return Response.json({ read_as: reader });
     });
     return { cookie, calls };
   }
@@ -79,7 +87,7 @@ describe("two tabs that share one cookie", () => {
     expect(calls).toEqual(["GET /api/runs noor", "POST /api/session", "GET /api/runs noor"]);
     cookie.person = "seo";
     const events: AskEvent[] = [];
-    for await (const event of ask("How much leave?", "agent", new AbortController().signal)) events.push(event);
+    for await (const event of ask("How much leave?", "agent", new AbortController().signal, "noor")) events.push(event);
     expect(events).toEqual([{ type: "run", data: { id: "noor" } }]);
   });
 
@@ -88,6 +96,19 @@ describe("two tabs that share one cookie", () => {
     actAs("noor");
     await expect(api("/runs")).rejects.toMatchObject({ status: 409, message: "Someone else has signed in." });
     expect(calls.filter((call) => call.startsWith("GET"))).toHaveLength(3);
+  });
+
+  it("signs a second person in beside its own one, once, and reads as either", async () => {
+    const { cookie, calls } = shared();
+    actAs("seo");
+    expect(await api("/runs", { as: "noor" })).toEqual({ read_as: "noor" });
+    expect(await api("/runs", { as: "noor" })).toEqual({ read_as: "noor" });
+    expect(await api("/runs")).toEqual({ read_as: "seo" });
+    expect(cookie).toEqual({ person: "seo", beside: "noor" });
+    expect(calls).toEqual(["POST /api/session", "GET /api/runs noor", "GET /api/runs noor", "GET /api/runs seo"]);
+    cookie.beside = "paz"; // another tab compares with someone else
+    expect(await api("/runs", { as: "noor" })).toEqual({ read_as: "noor" });
+    expect(cookie.person).toBe("seo");
   });
 
   it("follows the cookie until somebody was picked", async () => {

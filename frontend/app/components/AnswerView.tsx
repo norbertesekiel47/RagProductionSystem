@@ -27,9 +27,15 @@ export function numberQuotes(answer: Answer): Map<string, { n: number; citation:
 
 export const quoteKey = (citation: Citation) => `${citation.chunk_id}:${citation.start}:${citation.end}`;
 
+/** A quote from a table has its cells between bars. They are signs of the source, not words. */
+const readable = (quote: string) => quote.replace(/^\s*\|\s*|\s*\|\s*$/g, "").replace(/\s*\|\s*/g, " · ");
+
 const FALLBACK: Partial<Record<Answer["status"], string>> = {
   not_found: "Either no page covers it, or one does that you can't open. The app doesn't say which.",
 };
+
+/** How many of a sentence's numbers stay on one line with its last word. More than this could be wider than a phone. */
+const TOGETHER = 5;
 
 interface Props {
   answer: Answer;
@@ -38,18 +44,22 @@ interface Props {
   recorded: boolean;
   open: string | null;
   onOpen: (citation: Citation) => void;
-  /** Set when the run belongs to someone who isn't signed in now. It has to be opened as them. */
-  onSteps?: () => void;
+  /** The id of whoever was asked, when that is not the person who is signed in. The run is then read as them. */
+  as?: string;
+  /** Something above this answer says why nothing was found. */
+  explained?: boolean;
 }
 
-export function AnswerView({ answer, totals, runId, recorded, open, onOpen, onSteps }: Props) {
+const EXPLAINED = "This answer never says that such a page exists. Only the note above does, because it has seen both.";
+
+export function AnswerView({ answer, totals, runId, recorded, open, onOpen, as, explained }: Props) {
   const quotes = numberQuotes(answer);
   return (
     <div className="answer">
       {answer.sentences.length === 0 ? (
         <>
           <p className="answer-text">{answer.text}</p>
-          {FALLBACK[answer.status] && <p className="note">{FALLBACK[answer.status]}</p>}
+          {FALLBACK[answer.status] && <p className="note">{explained ? EXPLAINED : FALLBACK[answer.status]}</p>}
           {answer.notes.map((note) => (
             <p key={note} className="note">
               {note}
@@ -77,7 +87,7 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen, onSt
                 </button>
               );
             });
-            // The last word keeps the first number with it, so a number never starts a line on its own.
+            // The last word keeps the numbers with it, so that none of them starts a line on its own.
             const lastWord = sentence.text.lastIndexOf(" ") + 1;
             return (
               <Fragment key={n}>
@@ -88,9 +98,9 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen, onSt
                   {sentence.text.slice(0, lastWord)}
                   <span className="nobr">
                     {sentence.text.slice(lastWord)}
-                    {marks[0]}
+                    {marks.slice(0, TOGETHER)}
                   </span>
-                  {marks.slice(1)}
+                  {marks.slice(TOGETHER)}
                 </span>{" "}
               </Fragment>
             );
@@ -130,7 +140,7 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen, onSt
               <button type="button" className="quote" aria-pressed={open === key} onClick={() => onOpen(citation)}>
                 <span className="quote-n">{n}</span>
                 <span className="quote-body">
-                  <span className="quote-text">{citation.quote}</span>
+                  <span className="quote-text">{readable(citation.quote)}</span>
                   <span className="quote-from">
                     {citation.title}, in force from {day(citation.effective_from)}
                     {!citation.current && <span className="tag">replaced since</span>}
@@ -147,18 +157,7 @@ export function AnswerView({ answer, totals, runId, recorded, open, onOpen, onSt
         <span>{seconds(totals.latency_ms)}</span>
         <span>{dollars(totals.cost_usd)}</span>
         {recorded && <span className="tag">Recorded earlier</span>}
-        <Link
-          href={`/runs/${runId}`}
-          onClick={
-            onSteps &&
-            ((event) => {
-              event.preventDefault();
-              onSteps();
-            })
-          }
-        >
-          See every step
-        </Link>
+        <Link href={`/runs/${runId}${as ? `?as=${as}` : ""}`}>See every step</Link>
       </p>
     </div>
   );

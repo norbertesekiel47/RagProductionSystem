@@ -32,7 +32,8 @@ async def record(database: Database, model: Model, embedder: Embedder, parallel:
                     answer = event
                 elif isinstance(event, Event):
                     events.append(event)
-        suggested = question in plan["everyone"] or question in plan.get(user.id, [])
-        return {**capture(user.id, question, "agent", events, answer), "suggested": suggested}
+        return {**capture(user.id, question, "agent", events, answer), "suggested": question in plan[user.id]}
 
-    return list(await asyncio.gather(*(one(user, question) for question in questions for user in DEMO_USERS)))
+    # Their own questions come first, in the order of the plan, because the app offers them in this order.
+    asked = [(user, question) for user in DEMO_USERS for question in dict.fromkeys([*plan[user.id], *questions])]
+    return list(await asyncio.gather(*(one(user, question) for user, question in asked)))

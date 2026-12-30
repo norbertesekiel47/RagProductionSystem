@@ -1,6 +1,6 @@
 import { reach } from "../lib/format";
 import type { Person, Session } from "../lib/types";
-import { Reach } from "./Reach";
+import { Reach, ReachKey } from "./Reach";
 
 interface Props {
   question: string;
@@ -29,9 +29,24 @@ export function Contrast({ question, people, library, onAsk }: Props) {
           </li>
         ))}
       </ul>
+      <ReachKey />
       <button type="button" className="primary" onClick={onAsk}>
         Ask as both
       </button>
     </section>
+  );
+}
+
+/** The shape of it, until it is known whom to ask what. */
+export function ContrastLoading() {
+  return (
+    <div className="contrast" role="status">
+      <span className="sr-only">Loading</span>
+      <div className="loading" aria-hidden="true">
+        {[34, 88, 52, 70, 26].map((width) => (
+          <span key={width} style={{ width: `${width}%` }} />
+        ))}
+      </div>
+    </div>
   );
 }

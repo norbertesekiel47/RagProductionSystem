@@ -12,6 +12,8 @@ from app.core.settings import settings
 from app.core.users import User
 
 COOKIE = "handbook_session"
+# A second person of the same browser, so that one question can be asked as two people at once.
+BESIDE = "handbook_beside"
 _ALGORITHM = "HS256"
 
 

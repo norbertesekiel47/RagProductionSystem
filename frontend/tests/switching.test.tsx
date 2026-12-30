@@ -1,15 +1,11 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useApi } from "@/app/lib/useApi";
 import AskPage from "@/app/page";
 import { claim } from "./claim";
 import { inApp } from "./handbook";
 
-const route = vi.hoisted(() => ({ path: "/" }));
-vi.mock("next/navigation", () => ({ usePathname: () => route.path, useRouter: () => ({ push: vi.fn() }) }));
-beforeEach(() => {
-  route.path = "/";
-});
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const PEOPLE = [
   {
@@ -178,7 +174,6 @@ describe("a reply for the last person that comes after the next one signed in", 
 
   it("does not finish an answer they left", async () => {
     const { asked, letGo } = backend("/api/documents/security/tls%402026-01-01");
-    route.path = "/runs"; // picking someone on the Ask screen asks as them instead
     await open(<AskPage />);
     fireEvent.change(screen.getByLabelText("Your question"), {
       target: { value: "Which TLS?" },
@@ -188,17 +183,9 @@ describe("a reply for the last person that comes after the next one signed in", 
     await switchToNoor();
     await letGo();
     expect(screen.queryByText(claim(/Only TLS 1.3/))).not.toBeInTheDocument();
-  });
-
-  it("does not finish an answer they left to ask the same as someone else", async () => {
-    const { asked, letGo } = backend("/api/documents/security/tls%402026-01-01");
-    await open(<AskPage />);
-    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "Which TLS?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-    await asked();
-    await switchToNoor();
-    await letGo();
-    expect(screen.getByRole("region", { name: "Asked as Seo" })).toHaveTextContent("You stopped this one.");
+    fireEvent.click(screen.getByRole("button", { name: /Seo\s*Security engineer/ }));
+    expect(await screen.findByText("You stopped this one.")).toBeInTheDocument();
+    expect(screen.queryByText(claim(/Only TLS 1.3/))).not.toBeInTheDocument();
   });
 
   it("does not finish an answer that was stopped", async () => {

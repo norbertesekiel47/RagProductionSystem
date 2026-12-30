@@ -16,16 +16,22 @@
   ],
   "security_engineer": [
     "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
-    "How often do we need an outside pen test, and how long do we keep the report?"
+    "How often do we need an outside pen test, and how long do we keep the report?",
+    "Who has to keep a team's error budget in check now, and who was it in May 2024?"
   ],
   "people_partner": [
     "Back in May 2024, how many days did everyone get to sign the annual code of conduct?",
-    "How big is the budget for pay rises this year?"
+    "How big is the budget for pay rises this year?",
+    "My teammate is covering for our manager during a 4 month parental leave. Can they get anything extra for it, and how is it worked out?"
   ],
   "finance_analyst": [
     "Who gives the final OK on a new Navan card these days, and who was it in March 2024?",
-    "Engineering wants to spend about $60k a year on a brand new tool. How many vendor quotes do we need?"
+    "Engineering wants to spend about $60k a year on a brand new tool. How many vendor quotes do we need?",
+    "How do I claim back a Grammarly subscription I bought on my own card?"
   ],
-  "admin": ["Who has to keep a team's error budget in check now, and who was it in May 2024?"],
-  "everyone": ["Is TLS 1.2 still OK for a new internal service?"]
+  "admin": [
+    "Who has to keep a team's error budget in check now, and who was it in May 2024?",
+    "How big is the budget for pay rises this year?",
+    "How do I get a customer's deleted user account back for them?"
+  ]
 }

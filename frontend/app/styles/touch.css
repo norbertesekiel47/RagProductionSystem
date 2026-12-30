@@ -13,6 +13,13 @@
   .icon-button {
     width: 2.75rem;
   }
+  /* A link inside a line of text: the line keeps its height, and the area around the words takes the tap. */
+  .reader > header a,
+  .screen-head p a {
+    display: inline-block;
+    margin-block: -0.8rem;
+    padding-block: 0.8rem;
+  }
   .hits a,
   .page-list td a,
   .run-list td a {

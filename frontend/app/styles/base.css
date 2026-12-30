@@ -191,6 +191,32 @@ th {
 .scroll-x {
   overflow-x: auto;
 }
+/* Where a table is wider than the screen, its row names stay, and the edge fades to say that there is more. The table
+   ends before the faded part, so the last column is clear once it is reached. */
+@media (max-width: 900px) {
+  .scroll-x {
+    display: flex;
+    mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  }
+  .scroll-x > table {
+    flex: 1 0 auto;
+    width: auto;
+  }
+  .scroll-x::after {
+    content: "";
+    flex: 0 0 2.5rem;
+  }
+  .scroll-x :is(thead td:first-child, tr > th:first-child) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 9rem;
+    min-width: 9rem;
+    background: var(--bg);
+    box-shadow: 1px 0 var(--line);
+    white-space: normal;
+  }
+}
 
 /* Notices */
 .notice {

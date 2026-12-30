@@ -1,32 +1,35 @@
 # made by 100x verify mutate
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_sessions.py tests/test_access.py tests/test_api.py
-# defect: backend/app/core/session.py:31 edit: a token signed by anyone is accepted
+# defect: backend/app/core/session.py:33 edit: a token signed by anyone is accepted
 # exit: 1
-# digest: 7b23ecf258bbcd62
-FAIL  signin. a planted defect made the check fail at backend/app/core/session.py:31: edit: a token signed by anyone is accepted (exit 1)
-FFFFF................................................................... [ 33%]
-........................................................................ [ 67%]
-.....................................................................x   [100%]
+# digest: bf271b6ae47e32bd
+FAIL  signin. a planted defect made the check fail at backend/app/core/session.py:33: edit: a token signed by anyone is accepted (exit 1)
+FFFFF.......FFFFF....................................................... [ 31%]
+........................................................................ [ 63%]
+........................................................................ [ 95%]
+.........x                                                               [100%]
 =================================== FAILURES ===================================
 ______________ test_a_token_that_is_not_ours_is_nobody[tampered] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiYWRtaW4iLCAiZXhwIjogOTk5OTk5OTk5OX0.aX0k5tcDRkS7ydeTT596Eqz43D3w6WYk1tfNP0gVLok'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiYWRtaW4iLCAiZXhwIjogOTk5OTk5OTk5OX0.jCO29EpluKuvxBQ2byRA2vWmhdZigThrV2dZAbcozkM'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
         async with small.client() as client:
             by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
             by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+            by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
             shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
->       assert by_cookie.status_code == by_header.status_code == 401
+>       assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
 E       assert 200 == 401
 E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   401 = <Response [401 Unauthorized]>.status_code
 
-tests/test_sessions.py:53: AssertionError
+tests/test_sessions.py:54: AssertionError
 ______________ test_a_token_that_is_not_ours_is_nobody[unsigned] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
 token = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6OTk5OTk5OTk5OX0.'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
@@ -34,64 +37,157 @@ token = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6OTk5OTk
         async with small.client() as client:
             by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
             by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+            by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
             shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
->       assert by_cookie.status_code == by_header.status_code == 401
+>       assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
 E       assert 200 == 401
 E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   401 = <Response [401 Unauthorized]>.status_code
 
-tests/test_sessions.py:53: AssertionError
+tests/test_sessions.py:54: AssertionError
 _____ test_a_token_that_is_not_ours_is_nobody[signed with another secret] ______
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYzNTk5NX0.HLA_cgeCPA0UKVTtoYbCvyT-6E3X3bNdSRADHckhiws'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODY1NzMzNn0.dVUDx7uuSfT1P6HtnDaqGX51Jck5juK_bu_gw5BYdi4'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
         async with small.client() as client:
             by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
             by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+            by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
             shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
->       assert by_cookie.status_code == by_header.status_code == 401
+>       assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
 E       assert 200 == 401
 E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   401 = <Response [401 Unauthorized]>.status_code
 
-tests/test_sessions.py:53: AssertionError
+tests/test_sessions.py:54: AssertionError
 ____ test_a_token_that_is_not_ours_is_nobody[signed with another algorithm] ____
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
-token = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYzNTk5NX0.7lxaNOoLxCbRU76aYkYXLR3SLIgYYxf7Elpewx3zJT9HRg286HNe_WNmyAhFOAVDYB53zsW70uPY9aOFKwzECw'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODY1NzMzNn0.SgYg2RmQyflrHaA-SURhCviXu1nfdzhf5oLnpvuyuByS-Xd-J8B6ytDV26ER0GX8H0onz3mIDVDubNnG-bbRvQ'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
         async with small.client() as client:
             by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
             by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+            by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
             shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
->       assert by_cookie.status_code == by_header.status_code == 401
+>       assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
 E       assert 200 == 401
 E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   401 = <Response [401 Unauthorized]>.status_code
 
-tests/test_sessions.py:53: AssertionError
+tests/test_sessions.py:54: AssertionError
 _______________ test_a_token_that_is_not_ours_is_nobody[expired] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5ODYwMzUzNSwiZXhwIjoxNzk4NjMyMzM1fQ.HWo5YzCRgZq8Sq1YVO0jlpzLnKwD95cwXgE_B155mSQ'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5ODYyNDg3NiwiZXhwIjoxNzk4NjUzNjc2fQ.0u-x2UT7Qi6BQnC5Rf0pKYsg-wygW6XEyi24rJ-kvCc'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
         async with small.client() as client:
             by_cookie = await client.get("/api/documents", headers={"Cookie": f"{session.COOKIE}={token}"})
             by_header = await client.get("/api/documents", headers={"Authorization": f"Bearer {token}"})
+            by_name = await client.get("/api/documents", headers={"X-Acting-As": "admin"})
             shown = await client.get("/api/session", headers={"Authorization": f"Bearer {token}"})
->       assert by_cookie.status_code == by_header.status_code == 401
+>       assert by_cookie.status_code == by_header.status_code == by_name.status_code == 401
 E       assert 200 == 401
 E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   401 = <Response [401 Unauthorized]>.status_code
 
-tests/test_sessions.py:53: AssertionError
+tests/test_sessions.py:54: AssertionError
+___________ test_a_second_token_that_is_not_ours_is_nobody[tampered] ___________
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiYWRtaW4iLCAiZXhwIjogOTk5OTk5OTk5OX0.jCO29EpluKuvxBQ2byRA2vWmhdZigThrV2dZAbcozkM'
+
+    @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+    async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+        async with small.client("new_hire") as client:
+            cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+            for name in ("admin", "root"):
+                refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+>               assert refused.status_code in (401, 409)
+E               assert 200 in (401, 409)
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_sessions.py:120: AssertionError
+___________ test_a_second_token_that_is_not_ours_is_nobody[unsigned] ___________
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6OTk5OTk5OTk5OX0.'
+
+    @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+    async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+        async with small.client("new_hire") as client:
+            cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+            for name in ("admin", "root"):
+                refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+>               assert refused.status_code in (401, 409)
+E               assert 200 in (401, 409)
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_sessions.py:120: AssertionError
+__ test_a_second_token_that_is_not_ours_is_nobody[signed with another secret] __
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODY1NzMzNn0.dVUDx7uuSfT1P6HtnDaqGX51Jck5juK_bu_gw5BYdi4'
+
+    @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+    async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+        async with small.client("new_hire") as client:
+            cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+            for name in ("admin", "root"):
+                refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+>               assert refused.status_code in (401, 409)
+E               assert 200 in (401, 409)
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_sessions.py:120: AssertionError
+_ test_a_second_token_that_is_not_ours_is_nobody[signed with another algorithm] _
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODY1NzMzNn0.SgYg2RmQyflrHaA-SURhCviXu1nfdzhf5oLnpvuyuByS-Xd-J8B6ytDV26ER0GX8H0onz3mIDVDubNnG-bbRvQ'
+
+    @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+    async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+        async with small.client("new_hire") as client:
+            cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+            for name in ("admin", "root"):
+                refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+>               assert refused.status_code in (401, 409)
+E               assert 200 in (401, 409)
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_sessions.py:120: AssertionError
+___________ test_a_second_token_that_is_not_ours_is_nobody[expired] ____________
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798653735_65589_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110427d70>, embedder=<tests.fakes.WordEmbedder object at 0x1103d03e0>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5ODYyNDg3NiwiZXhwIjoxNzk4NjUzNjc2fQ.0u-x2UT7Qi6BQnC5Rf0pKYsg-wygW6XEyi24rJ-kvCc'
+
+    @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
+    async def test_a_second_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
+        async with small.client("new_hire") as client:
+            cookies = {"Cookie": f"{session.COOKIE}={client.cookies[session.COOKIE]}; {session.BESIDE}={token}"}
+            for name in ("admin", "root"):
+                refused = await client.get("/api/documents", headers=cookies | {"X-Acting-As": name})
+>               assert refused.status_code in (401, 409)
+E               assert 200 in (401, 409)
+E                +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_sessions.py:120: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[tampered]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[unsigned]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[signed with another secret]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[signed with another algorithm]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[expired]
-5 failed, 208 passed, 1 xfailed in 158.40s (0:02:38)
+FAILED tests/test_sessions.py::test_a_second_token_that_is_not_ours_is_nobody[tampered]
+FAILED tests/test_sessions.py::test_a_second_token_that_is_not_ours_is_nobody[unsigned]
+FAILED tests/test_sessions.py::test_a_second_token_that_is_not_ours_is_nobody[signed with another secret]
+FAILED tests/test_sessions.py::test_a_second_token_that_is_not_ours_is_nobody[signed with another algorithm]
+FAILED tests/test_sessions.py::test_a_second_token_that_is_not_ours_is_nobody[expired]
+10 failed, 215 passed, 1 xfailed in 51.05s

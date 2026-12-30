@@ -10,20 +10,21 @@ export interface Turn {
   question: string;
   mode: Mode;
   person: Person;
-  /** Waiting: it is asked as soon as the first of two people has an answer. */
-  state: "waiting" | "running" | "done" | "failed";
+  state: "running" | "done" | "failed";
   steps: LiveStep[];
   recorded: boolean;
   runId: string;
   answer: FinalAnswer | null;
   error: string;
-  /** The cited pages, read while this person was signed in. */
+  /** Before this moment the server says no again. 0 when it did not name one. */
+  notBefore: number;
+  /** The cited pages, read as this person. */
   pages: Record<string, HandbookPage>;
 }
 
 type Library = { name: string; pages: number }[];
 
-export const unanswered = { steps: [], recorded: false, runId: "", answer: null, error: "", pages: {} };
+export const unanswered = { steps: [], recorded: false, runId: "", answer: null, error: "", notBefore: 0, pages: {} };
 
 const same = (a: Step, b: Step) => a.name === b.name && JSON.stringify(a.input) === JSON.stringify(b.input);
 
@@ -34,13 +35,17 @@ export function withStep(steps: LiveStep[], step: Step, running: boolean): LiveS
   return steps.map((other, n) => (n === at ? { ...step, running } : other));
 }
 
-/** Put a turn on top. The same question asked before in the same way by the same person makes room for it. */
-export const withTurn = (turns: Turn[], turn: Turn): Turn[] => [
-  turn,
-  ...turns.filter(
-    (old) => old.question !== turn.question || old.person.id !== turn.person.id || old.mode !== turn.mode,
-  ),
-];
+/** Bring the question to the top with this turn in it. The same person asked it in the same way before: then this one
+    takes that place, so that two answers side by side don't trade sides. */
+export function withTurn(turns: Turn[], turn: Turn): Turn[] {
+  const again = (old: Turn) =>
+    old.question === turn.question && old.person.id === turn.person.id && old.mode === turn.mode;
+  const same = turns.filter((old) => old.question === turn.question);
+  return [
+    ...(same.some(again) ? same.map((old) => (again(old) ? turn : old)) : [turn, ...same]),
+    ...turns.filter((old) => old.question !== turn.question),
+  ];
+}
 
 /** One question with everyone's answer to it, in the order they were asked. The newest question comes first. */
 export interface Exchange {
@@ -58,15 +63,20 @@ const opens = (person: Person, groups: string[]) => groups.some((group) => perso
 const pagesFor = (person: Person, library: Library) =>
   library.reduce((sum, shelf) => sum + (person.groups.includes(shelf.name) ? shelf.pages : 0), 0);
 
-/** Whom to ask next: someone who can't open a page this answer rests on, or if nothing was found, whoever can open most. */
+/** Whom to ask next, because their answer can differ: someone who can open other quoted pages than everyone who was
+    asked, or if nothing was found, whoever can open most of what is still closed. Nobody, when it would be a repeat. */
 export function partner(turns: Turn[], people: Person[], library: Library): Person | undefined {
-  const asked = new Set(turns.map((turn) => turn.person.id));
   const left = people
-    .filter((person) => !asked.has(person.id))
+    .filter((person) => !turns.some((turn) => turn.person.id === person.id))
     .sort((a, b) => pagesFor(a, library) - pagesFor(b, library));
   const cited = turns.flatMap((turn) => Object.values(turn.pages));
-  if (cited.length === 0) return left.at(-1);
-  return left.find((person) => cited.some((page) => !opens(person, page.groups))) ?? left[0];
+  if (cited.length === 0) {
+    const closed = library.filter((shelf) => !turns.some((turn) => turn.person.groups.includes(shelf.name)));
+    return left.findLast((person) => closed.some((shelf) => person.groups.includes(shelf.name)));
+  }
+  const view = (person: Person) => cited.map((page) => opens(person, page.groups)).join();
+  const seen = new Set(turns.map((turn) => view(turn.person)));
+  return left.find((person) => !seen.has(view(person)));
 }
 
 /** The quoted pages each person can't open. It is worked out here, from what the others were allowed to read. */
@@ -81,14 +91,16 @@ export function gaps(turns: Turn[]): { person: Person; toldNothing: boolean; pag
     }));
 }
 
-// Kept for this tab only, so that a reload or a look at another screen doesn't lose an answer. It says whose they
-// are, and nobody else gets them back.
-const KEPT = "turns";
+/** Everyone's questions and answers, by the id of the person who had them on the screen. */
+export type Desks = Record<string, Turn[]>;
+
+// Kept for this tab only, so that a reload or a look at another screen doesn't lose an answer.
+const KEPT = "desks";
 const LEFT = "This page was loaded again before the answer was finished.";
 
-export function keep(user: string, turns: Turn[]) {
+export function keep(desks: Desks) {
   try {
-    sessionStorage.setItem(KEPT, JSON.stringify({ user, turns }));
+    sessionStorage.setItem(KEPT, JSON.stringify(desks));
   } catch {
     try {
       sessionStorage.removeItem(KEPT); // full: better none than old ones
@@ -98,14 +110,12 @@ export function keep(user: string, turns: Turn[]) {
   }
 }
 
-export function kept(user: string): Turn[] {
+export function kept(): Desks {
   try {
-    const found = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { user: string; turns: Turn[] } | null;
-    if (found?.user !== user) return [];
-    return found.turns
-      .filter((turn) => turn.state !== "waiting")
-      .map((turn) => (turn.state === "running" ? { ...turn, state: "failed", error: LEFT } : turn));
+    const desks = JSON.parse(sessionStorage.getItem(KEPT) ?? "{}") as Desks;
+    const cut = (turn: Turn): Turn => (turn.state === "running" ? { ...turn, state: "failed", error: LEFT } : turn);
+    return Object.fromEntries(Object.entries(desks).map(([user, turns]) => [user, turns.map(cut)]));
   } catch {
-    return [];
+    return {};
   }
 }

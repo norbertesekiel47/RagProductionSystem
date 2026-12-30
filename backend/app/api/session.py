@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.api.deps import MaybeUserDep, ServicesDep
 from app.core.db import rows
-from app.core.session import COOKIE, issue, load_user
+from app.core.session import BESIDE, COOKIE, issue, load_user
 from app.core.settings import settings
 from app.core.users import GROUPS, User
 
@@ -19,6 +19,8 @@ router = APIRouter()
 
 class SignIn(BaseModel):
     user_id: str = Field(min_length=1, max_length=60)
+    # True signs this person in next to the one who is signed in, and changes nothing for that one.
+    beside: bool = False
 
 
 def shown(user: User) -> dict[str, Any]:
@@ -54,7 +56,7 @@ async def sign_in(body: SignIn, response: Response, services: ServicesDep) -> di
     if user is None:
         raise HTTPException(404, "There is no such person.")
     response.set_cookie(
-        COOKIE,
+        BESIDE if body.beside else COOKIE,
         issue(user.id),
         max_age=settings.session_hours * 3600,
         httponly=True,
@@ -67,3 +69,4 @@ async def sign_in(body: SignIn, response: Response, services: ServicesDep) -> di
 @router.delete("/session", status_code=204)
 async def sign_out(response: Response) -> None:
     response.delete_cookie(COOKIE)
+    response.delete_cookie(BESIDE)

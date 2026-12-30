@@ -226,6 +226,9 @@ button.sheet.cited:hover {
   white-space: nowrap;
   outline-offset: 0;
 }
+.desk-bar .tag {
+  margin-right: var(--s2);
+}
 .desk .reader > header h2 {
   display: none;
 }

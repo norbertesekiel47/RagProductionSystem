@@ -7,12 +7,12 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
-from app.core.session import COOKIE, load_user, user_id_from
+from app.core.session import BESIDE, COOKIE, load_user, user_id_from
 from app.core.settings import settings
 from app.core.users import User
 from app.services import Services
 
-# Tabs of one browser share the sign-in cookie. A tab says who it shows, so that it never gets another person's pages.
+# Tabs of one browser share its cookies. Each request says who it is for, so that it never gets another person's pages.
 ACTING_AS = "x-acting-as"
 
 
@@ -23,13 +23,18 @@ def services(request: Request) -> Services:
 
 async def maybe_user(request: Request) -> User | None:
     header = request.headers.get("authorization", "")
-    token = header.removeprefix("Bearer ") if header.startswith("Bearer ") else request.cookies.get(COOKIE, "")
-    user_id = user_id_from(token) if token else None
+    if header.startswith("Bearer "):
+        tokens = [header.removeprefix("Bearer ")]
+    else:
+        tokens = [request.cookies.get(COOKIE, ""), request.cookies.get(BESIDE, "")]
+    held = [user_id_from(token) for token in tokens]
+    acting_as = request.headers.get(ACTING_AS)
+    if acting_as is not None and any(held) and acting_as not in held:
+        raise HTTPException(409, "Someone else has signed in from another tab.")
+    # The header only picks among people this server signed in. Without it, the second one is never meant.
+    user_id = held[0] if acting_as is None else next((one for one in held if one == acting_as), None)
     if user_id is None:
         return None
-    acting_as = request.headers.get(ACTING_AS)
-    if acting_as is not None and acting_as != user_id:
-        raise HTTPException(409, "Someone else has signed in from another tab.")
     async with services(request).database.anonymous() as connection:
         return await load_user(connection, user_id)
 

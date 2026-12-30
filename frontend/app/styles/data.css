@@ -144,6 +144,12 @@ tbody tr:hover td a {
 
 /* One run */
 .run-head,
+.run-owner {
+  margin-bottom: var(--s5);
+}
+.run-list :is(.num, .when) {
+  white-space: nowrap;
+}
 .run-list td:first-child {
   overflow-wrap: anywhere;
 }

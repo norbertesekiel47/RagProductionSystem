@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ask, backend, openAsk, PAGE } from "./handbook";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 const pages = [
   { ...PAGE, id: "a@1", title: "Holidays", groups: ["everyone"], passages: 1 },
@@ -26,6 +26,17 @@ describe("the shelf", () => {
     expect(tls).toHaveFocus();
     fireEvent.keyDown(shelves(), { key: "Home" });
     expect(holidays).toHaveFocus();
+  });
+
+  it("gets the keyboard back on the same sheet when its page closes", async () => {
+    backend({ documents: pages });
+    await openAsk();
+    const sheet = await within(shelves()).findByRole("button", { name: "TLS rules" });
+    act(() => sheet.focus());
+    fireEvent.click(sheet);
+    await screen.findByRole("complementary", { name: "Source page" });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(within(shelves()).getByRole("button", { name: "TLS rules" })).toHaveFocus();
   });
 
   it("lists the groups for a small screen, with a way into each open one", async () => {

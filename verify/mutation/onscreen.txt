@@ -1,11 +1,11 @@
 $ cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/comparing.test.tsx tests/api.test.ts
 mutate onscreen
-files frontend/app/lib/useApi.ts, frontend/app/lib/api.ts, frontend/app/lib/session.tsx, frontend/app/page.tsx, frontend/app/lib/asking.tsx, frontend/app/lib/turns.ts
-planted 20 edits from the list you wrote.
-killed    20. The check failed on a planted defect.
+files frontend/app/lib/useApi.ts, frontend/app/lib/api.ts, frontend/app/lib/session.tsx, frontend/app/page.tsx, frontend/app/lib/turns.ts, frontend/app/components/Composer.tsx, frontend/app/lib/asking.tsx, frontend/app/components/Difference.tsx
+planted 27 edits from the list you wrote.
+killed    27. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     20 of 20 caught of the defects that ran, 100%.
+score     27 of 27 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,23 +13,30 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    frontend/app/lib/useApi.ts:27  edit: a late reply for the last person replaces the next one's. exit 1
-  killed    frontend/app/lib/useApi.ts:39  edit: what was read for someone else shows while the next copy loads. exit 1
-  killed    frontend/app/lib/api.ts:89  edit: an event that came with another is lost. exit 1
-  killed    frontend/app/lib/api.ts:63  edit: a refused read is used as if it were the page. exit 1
-  killed    frontend/app/lib/api.ts:25  edit: a tab does not say whom it shows, so it gets the other tab's person. exit 1
-  killed    frontend/app/lib/api.ts:29  edit: a tab does not sign its own person in again. exit 1
+  killed    frontend/app/lib/useApi.ts:28  edit: a late reply for the last person replaces the next one's. exit 1
+  killed    frontend/app/lib/useApi.ts:40  edit: what was read for someone else shows while the next copy loads. exit 1
+  killed    frontend/app/lib/api.ts:107  edit: an event that came with another is lost. exit 1
+  killed    frontend/app/lib/api.ts:81  edit: a refused read is used as if it were the page. exit 1
   killed    frontend/app/lib/session.tsx:37  edit: after a reload a tab shows the other tab's person. exit 1
-  killed    frontend/app/page.tsx:246  edit: the second click of a double click stops the question. exit 1
-  killed    frontend/app/page.tsx:169  edit: a page still loading for the last person closes the next one's. exit 1
-  killed    frontend/app/page.tsx:64  edit: an open page stays for the next person. exit 1
-  killed    frontend/app/page.tsx:140  edit: a late reply takes the next person's questions away. exit 1
-  killed    frontend/app/page.tsx:65  edit: the last person's questions show while the next ones load. exit 1
-  killed    frontend/app/page.tsx:66  edit: the title of a page that could not be opened stays for the next person. exit 1
-  killed    frontend/app/lib/asking.tsx:83  edit: the last person's answers stay on the screen. exit 1
-  killed    frontend/app/lib/asking.tsx:108  edit: an answer that was stopped finishes anyway. exit 1
-  killed    frontend/app/lib/asking.tsx:176  edit: the second person is asked although the first was stopped. exit 1
-  killed    frontend/app/lib/turns.ts:32  edit: the wrong one of two searches is shown as finished. exit 1
-  killed    frontend/app/lib/turns.ts:104  edit: after a reload the next person gets the last one's answers. exit 1
-  killed    frontend/app/lib/turns.ts:41  edit: asking as someone else removes the first answer. exit 1
-  killed    frontend/app/lib/turns.ts:80  edit: a page is called closed for someone who can open it. exit 1
+  killed    frontend/app/page.tsx:181  edit: a page still loading for the last person closes the next one's. exit 1
+  killed    frontend/app/page.tsx:61  edit: an open page stays for the next person. exit 1
+  killed    frontend/app/page.tsx:152  edit: a late reply takes the next person's questions away. exit 1
+  killed    frontend/app/page.tsx:62  edit: the last person's questions show while the next ones load. exit 1
+  killed    frontend/app/page.tsx:63  edit: the title of a page that could not be opened stays for the next person. exit 1
+  killed    frontend/app/lib/turns.ts:33  edit: the wrong one of two searches is shown as finished. exit 1
+  killed    frontend/app/lib/turns.ts:90  edit: a page is called closed for someone who can open it. exit 1
+  killed    frontend/app/lib/api.ts:33  edit: a request does not say whom it is for, so it gets the other tab's person. exit 1
+  killed    frontend/app/lib/api.ts:40  edit: a tab does not sign its own person in again. exit 1
+  killed    frontend/app/lib/api.ts:28  edit: asking as someone else changes who is signed in. exit 1
+  killed    frontend/app/components/Composer.tsx:78  edit: the second click of a double click stops the question. exit 1
+  killed    frontend/app/lib/asking.tsx:63  edit: the last person's answers stay on the screen. exit 1
+  killed    frontend/app/lib/asking.tsx:75  edit: an answer goes on for someone who has left. exit 1
+  killed    frontend/app/lib/asking.tsx:41  edit: an answer that was stopped finishes anyway. exit 1
+  killed    frontend/app/lib/asking.tsx:69  edit: Stop stops only one of two. exit 1
+  killed    frontend/app/lib/asking.tsx:68  edit: asking one of two again stops the other. exit 1
+  killed    frontend/app/lib/asking.tsx:84  edit: only the first of two people is asked. exit 1
+  killed    frontend/app/lib/asking.tsx:26  edit: the pages of the second person's answer are read as the first. exit 1
+  killed    frontend/app/page.tsx:290  edit: a page of someone else's answer does not say whose it is. exit 1
+  killed    frontend/app/lib/turns.ts:42  edit: asking as someone else removes the first answer. exit 1
+  killed    frontend/app/lib/turns.ts:116  edit: an answer that a reload cut off seems to be running for ever. exit 1
+  killed    frontend/app/components/Difference.tsx:17  edit: people are said to miss a page that only another one misses. exit 1
