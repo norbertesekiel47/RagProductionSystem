@@ -1,0 +1,38 @@
+.changes {
+  max-width: 76ch;
+}
+.changes > header {
+  margin-bottom: var(--s6);
+}
+.changes > header .note {
+  margin-top: var(--s2);
+}
+.changes section {
+  padding: var(--s4) 0 var(--s5);
+  border-top: 1px solid var(--line);
+}
+.changes h2 {
+  margin-bottom: var(--s3);
+  font-size: var(--t-body);
+}
+.changes section p {
+  color: var(--text-2);
+  font: 400 1.0625rem / 1.65 var(--serif);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.changes section p + p {
+  margin-top: var(--s3);
+}
+.changes ins {
+  padding: 0.08em 0.15em;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--text);
+  text-decoration: none;
+  box-decoration-break: clone;
+}
+.changes del {
+  color: var(--text-3);
+  text-decoration-thickness: 1px;
+}

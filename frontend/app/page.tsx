@@ -30,6 +30,7 @@ export default function AskPage() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const comparing = useRef(false);
   const shownFor = useRef(0);
+  const turnsList = useRef<HTMLDivElement>(null);
   const user = session?.user ?? null;
   const latest = turns[0];
   const busy = latest?.state === "running";
@@ -45,6 +46,12 @@ export default function AskPage() {
     }
     if (userId) api<{ questions: string[] }>("/suggested").then((r) => setSuggestions(r.questions), () => undefined);
   }, [userId, clear]);
+
+  // On a small screen the title and the question box fill the view, so bring the new question to the top.
+  const latestKey = latest?.key;
+  useEffect(() => {
+    if (latestKey && window.matchMedia?.("(max-width: 1100px)").matches) turnsList.current?.scrollIntoView({ block: "start" });
+  }, [latestKey]);
 
   // When an answer arrives on a wide screen, open its first quote.
   useEffect(() => {
@@ -71,7 +78,6 @@ export default function AskPage() {
     setDraft("");
     setOpened(null);
     void start(text, mode, user);
-    window.scrollTo?.({ top: 0 });
   }
 
   async function askAs(person: Person, turn: Turn) {
@@ -96,8 +102,10 @@ export default function AskPage() {
           <h1>Ask the handbook</h1>
           {turns.length === 0 && (
             <p>
-              Every answer points to the exact words it rests on. People get answers only from pages they can open, so the
-              same question can have two answers.
+              Every answer points to the exact words it rests on.{" "}
+              <span className="wide-only">
+                People get answers only from pages they can open, so the same question can have two answers.
+              </span>
             </p>
           )}
         </header>
@@ -178,7 +186,7 @@ export default function AskPage() {
           </section>
         )}
 
-        <div className="turns" aria-live="polite">
+        <div className="turns" aria-live="polite" ref={turnsList}>
           {turns.map((turn, n) => (
             <TurnView
               key={turn.key}

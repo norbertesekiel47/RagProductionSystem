@@ -22,8 +22,9 @@
   --on-accent: light-dark(oklch(0.99 0.005 205), oklch(0.16 0.02 233));
 
   /* Quoted words, in the answer and in the page. */
-  --ink: light-dark(oklch(0.9 0.13 92), oklch(0.46 0.095 82));
-  --ink-soft: light-dark(oklch(0.955 0.06 95), oklch(0.3 0.05 82));
+  --ink: light-dark(oklch(0.9 0.13 92), oklch(0.83 0.135 88));
+  --on-ink: oklch(0.225 0.03 75);
+  --ink-soft: light-dark(oklch(0.94 0.085 95), oklch(0.34 0.065 82));
   --ink-line: light-dark(oklch(0.68 0.14 80), oklch(0.82 0.13 85));
 
   --good: light-dark(oklch(0.46 0.12 152), oklch(0.82 0.14 152));

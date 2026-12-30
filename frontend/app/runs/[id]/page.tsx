@@ -10,6 +10,7 @@ import { pagePath } from "../../lib/api";
 import { day, dollars, opening, plural, seconds } from "../../lib/format";
 import type { Hit, Run, TraceStep } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
+import { useStartAtTop } from "../../lib/useStartAtTop";
 
 interface FoundHit {
   chunk_id: string;
@@ -31,6 +32,7 @@ function asLive(step: TraceStep, run: Run) {
 
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
+  useStartAtTop(id);
   const { data: run, problem } = useApi<Run>(`/runs/${id}`);
   const [picked, setPicked] = useState<number | null>(null);
 

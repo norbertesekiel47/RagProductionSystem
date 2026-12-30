@@ -9,6 +9,7 @@ import { useSession } from "../lib/session";
 import { useApi } from "../lib/useApi";
 
 const MAIN = "agent";
+const RIVALS = { "old-new-model": "the first version on the same model", plain: "one plain search" };
 
 function points(value: number): string {
   const rounded = Math.round(value * 100);
@@ -29,7 +30,7 @@ export default function EvaluationPage() {
   const summary = data?.summary;
   const calibration = data?.calibration;
   const agent = summary?.systems.find((system) => system.id === MAIN);
-  const old = summary?.systems.find((system) => system.id === "old");
+  const rival = ["old-new-model", "plain"].map((id) => summary?.systems.find((system) => system.id === id)).find(Boolean);
   const retrieval = summary?.retrieval.test ?? summary?.retrieval.dev;
 
   return (
@@ -39,8 +40,8 @@ export default function EvaluationPage() {
           <h1>Evaluation</h1>
           {summary && (
             <p>
-              {summary.questions.test} questions that nothing was tuned on, asked on {day(summary.made_at)}. Each one was
-              written with the sentence that answers it, or as a question that has no answer.
+              {summary.questions.test} questions that nothing was tuned on. Each one was written with the sentence that
+              answers it, or as a question that has no answer. Results from {day(summary.made_at)}.
             </p>
           )}
         </div>
@@ -52,26 +53,35 @@ export default function EvaluationPage() {
       )}
       {data && !summary && <p className="nothing">No results yet. Run `make eval` to make them.</p>}
 
-      {summary && agent && old && (
+      {summary && agent && rival && (
         <>
           <section>
             <h2>
-              The agent gets {percent(agent.right.value)} right. The first version of this project got{" "}
-              {percent(old.right.value)}.
+              The agent gets {percent(agent.right.value)} right.{" "}
+              {rival.id === "plain" ? "One plain search gets" : "On the same model, the first version of this project gets"}{" "}
+              {percent(rival.right.value)}.
             </h2>
             <RangePlot systems={summary.systems} highlight={MAIN} />
             <ul className="readings">
-              <li>
-                <b>Against the first version on the same model:</b> {verdict(summary, "old-new-model")}.
-              </li>
-              <li>
-                <b>Against one plain search:</b> {verdict(summary, "plain")}.
-              </li>
+              {Object.entries(RIVALS).map(([id, name]) => {
+                const found = verdict(summary, id);
+                return (
+                  found && (
+                    <li key={id}>
+                      <b>Against {name}:</b> {found}.
+                    </li>
+                  )
+                );
+              })}
             </ul>
           </section>
           <section>
             <h2>In numbers</h2>
             <SystemsTable systems={summary.systems} />
+            <p className="note">
+              The first version was timed on {summary.systems[0].timed} of the questions, one after another. On gpt-4o-mini
+              half of those were quick because it asked a question back or gave up. The ones it answered took much longer.
+            </p>
           </section>
           <section>
             <h2>By kind of question</h2>

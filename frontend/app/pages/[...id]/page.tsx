@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Changes } from "../../components/changes/Changes";
 import { BackIcon } from "../../components/icons";
 import { sectionId } from "../../components/PageText";
 import { Reader } from "../../components/Reader";
@@ -11,11 +12,15 @@ import { day } from "../../lib/format";
 import { parsePage } from "../../lib/markdown";
 import type { HandbookPage } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
+import { useStartAtTop } from "../../lib/useStartAtTop";
 
 export default function PagePage() {
   const { id } = useParams<{ id: string[] }>();
   const documentId = id.map(decodeURIComponent).join("/");
+  useStartAtTop(documentId);
   const { data: page, problem } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
+  const headings = useMemo(() => (page ? headingsOf(page.body) : []), [page]);
+  const [comparing, setComparing] = useState(false);
 
   return (
     <div className="screen reading">
@@ -35,40 +40,64 @@ export default function PagePage() {
               key={version.id}
               className="button"
               href={`/pages/${pagePath(version.id)}`}
-              aria-current={version.id === page.id ? "page" : undefined}
+              aria-current={version.id === page.id && !comparing ? "page" : undefined}
+              onClick={() => setComparing(false)}
             >
               {day(version.effective_from)}
-              {version.effective_to === null && <span className="tag">In force</span>}
+              {version.current && <span className="tag">In force</span>}
             </Link>
           ))}
+          <button type="button" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+            What changed
+          </button>
         </nav>
       )}
-      {page && (
+      {page && comparing && <Changes page={page} />}
+      {page && !comparing && (
         <div className="reading-body">
+          {headings.length > 0 && (
+            <details className="outline-fold">
+              <summary>On this page</summary>
+              <Outline headings={headings} />
+            </details>
+          )}
           <Reader page={page} />
-          <Outline body={page.body} />
+          {headings.length > 0 && (
+            <nav className="outline" aria-labelledby="outline-title">
+              <h2 id="outline-title">On this page</h2>
+              <Outline headings={headings} />
+            </nav>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function Outline({ body }: { body: string }) {
-  const headings = useMemo(() => parsePage(body).filter((block) => block.type === "heading" && block.level <= 3), [body]);
-  if (headings.length < 3) return null;
+interface Heading {
+  start: number;
+  level: number;
+  text: string;
+}
+
+/** The headings to list. A short page needs no list. */
+function headingsOf(body: string): Heading[] {
+  const found = parsePage(body).flatMap((block) =>
+    block.type === "heading" && block.level <= 3
+      ? [{ start: block.start, level: block.level, text: block.spans.map((span) => span.text).join("") }]
+      : [],
+  );
+  return found.length < 3 ? [] : found;
+}
+
+function Outline({ headings }: { headings: Heading[] }) {
   return (
-    <nav className="outline" aria-labelledby="outline-title">
-      <h2 id="outline-title">On this page</h2>
-      <ol>
-        {headings.map(
-          (block) =>
-            block.type === "heading" && (
-              <li key={block.start} data-level={block.level}>
-                <a href={`#${sectionId(block.start)}`}>{block.spans.map((span) => span.text).join("")}</a>
-              </li>
-            ),
-        )}
-      </ol>
-    </nav>
+    <ol>
+      {headings.map(({ start, level, text }) => (
+        <li key={start} data-level={level}>
+          <a href={`#${sectionId(start)}`}>{text}</a>
+        </li>
+      ))}
+    </ol>
   );
 }

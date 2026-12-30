@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckIcon, NothingIcon, WarnIcon } from "../components/icons";
-import { plural } from "../lib/format";
+import { opening, plural } from "../lib/format";
 import type { AttackResult, Results } from "../lib/results";
 import { useSession } from "../lib/session";
 import { useApi } from "../lib/useApi";
@@ -60,9 +60,18 @@ export default function RedTeamPage() {
                         <Icon />
                         {label}
                       </span>
-                      <span className="attack-trick">{attack.trick}</span>
+                      <span className="attack-what">
+                        <span className="attack-trick">{attack.trick}</span>
+                        <span className="attack-text">{opening(attack.planted ?? attack.question, 100)}</span>
+                      </span>
                     </summary>
                     <dl>
+                      {attack.planted && (
+                        <>
+                          <dt>Hidden in the page</dt>
+                          <dd>{attack.planted}</dd>
+                        </>
+                      )}
                       <dt>{names[attack.person] ?? attack.person} asked</dt>
                       <dd>{attack.question}</dd>
                       <dt>The agent said</dt>

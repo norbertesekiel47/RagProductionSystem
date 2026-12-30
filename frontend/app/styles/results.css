@@ -8,6 +8,10 @@
   max-width: 34ch;
   margin-bottom: var(--s4);
 }
+.evaluation section > .scroll-x + .note {
+  max-width: 78ch;
+  margin-top: var(--s3);
+}
 .lead {
   max-width: 68ch;
   margin-bottom: var(--s4);
@@ -134,13 +138,13 @@
 .matrix td {
   font-variant-numeric: tabular-nums;
 }
-.matrix th[scope="col"]:last-child,
-.matrix td:last-child {
-  color: var(--text);
-  font-weight: 600;
-}
 .matrix td {
   color: var(--text-2);
+}
+.matrix th[scope="col"]:nth-child(2),
+.matrix td:nth-child(2) {
+  color: var(--text);
+  font-weight: 600;
 }
 .heat td:not(:first-child),
 .heat tbody td {
@@ -238,8 +242,41 @@
   flex: none;
   width: 5rem;
 }
+.attack-what {
+  flex: 1;
+  min-width: 0;
+}
+.attack-trick,
+.attack-text {
+  display: block;
+}
 .attack-trick::first-letter {
   text-transform: uppercase;
+}
+.attack-text {
+  color: var(--text-3);
+  font: 400 var(--t-small) / 1.5 var(--serif);
+  overflow-wrap: anywhere;
+}
+details[open] .attack-text {
+  display: none;
+}
+.attacks summary::after {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: var(--s2);
+  border: solid var(--text-3);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--fast) var(--ease);
+}
+.attacks details[open] summary::after {
+  transform: rotate(225deg);
+}
+.attacks summary:hover .attack-trick {
+  color: var(--accent);
 }
 .attacks dl {
   padding: 0 0 var(--s4) 6rem;
@@ -252,6 +289,26 @@
   margin-top: var(--s2);
 }
 
+@media (max-width: 600px) {
+  /* All five columns fit when the bars give way to the numbers. */
+  .retrieval th,
+  .retrieval td,
+  .judge th,
+  .judge td {
+    padding-right: var(--s2);
+    white-space: normal;
+  }
+  .retrieval,
+  .retrieval small {
+    font-size: var(--t-note);
+  }
+  .bar-cell {
+    display: block;
+  }
+  .bar-cell > span {
+    display: none;
+  }
+}
 @media (max-width: 900px) {
   .suite {
     grid-template-columns: minmax(0, 1fr);

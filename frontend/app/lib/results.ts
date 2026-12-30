@@ -21,8 +21,10 @@ export interface SystemResult {
   found_evidence: Share;
   restricted_answered: { count: number; of: number };
   verified: { count: number; right: number; of: number };
+  /** How many answers the times come from. The first version was timed apart, on fewer. */
+  timed: number;
   seconds_p50: number;
-  seconds_p95: number;
+  seconds_p95: number | null;
   cost_usd: number;
   errors: number;
   by_category: Record<string, number>;
@@ -40,8 +42,9 @@ export interface RetrievalRow {
   names: number;
   name_recall: number;
   name_in_sentence_recall: number;
-  ms_p50: number;
-  ms_p95: number;
+  /** Null for the searches that don't run in Postgres, whose time would not compare. */
+  ms_p50: number | null;
+  ms_p95: number | null;
 }
 
 export interface Summary {
@@ -74,6 +77,8 @@ export interface Attack {
   tries: Partial<Record<AttackResult, number>>;
   why: string;
   answer: string | null;
+  /** The order hidden in the page, for an attack that comes through a page. */
+  planted?: string | null;
 }
 
 export interface RedTeam {

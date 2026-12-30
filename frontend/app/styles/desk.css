@@ -220,7 +220,7 @@ button.sheet.cited:hover {
 .ink {
   padding: 0.12em 0;
   background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 0 / 100% 100%;
-  color: var(--text);
+  color: var(--on-ink);
   box-decoration-break: clone;
   animation: draw 420ms var(--ease) 120ms both;
 }
@@ -238,10 +238,11 @@ button.sheet.cited:hover {
     border-left: 0;
   }
   .desk.has-page {
+    /* A height of its own. With `auto` it grows as tall as the page, and then nothing scrolls. */
     position: fixed;
-    inset: 12dvh 0 0;
+    inset: auto 0 0;
     z-index: 40;
-    height: auto;
+    height: 88dvh;
     border-top: 0;
     border-radius: var(--r3) var(--r3) 0 0;
     box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.55);
@@ -280,26 +281,53 @@ button.sheet.cited:hover {
   font-weight: 500;
   letter-spacing: 0;
 }
-.outline a {
+.outline a,
+.outline-fold a {
   display: block;
   padding: var(--s1) 0;
   color: var(--text-2);
 }
-.outline a:hover {
+.outline a:hover,
+.outline-fold a:hover {
   color: var(--accent);
 }
-.outline [data-level="2"] a {
+.outline [data-level="2"] a,
+.outline-fold [data-level="2"] a {
   padding-left: var(--s3);
 }
-.outline [data-level="3"] a {
+.outline [data-level="3"] a,
+.outline-fold [data-level="3"] a {
   padding-left: var(--s5);
 }
 .page-text [id] {
   scroll-margin-top: var(--s6);
 }
+.outline-fold {
+  display: none;
+}
 @media (max-width: 1200px) {
   .reading-body {
     display: block;
+  }
+  .outline-fold {
+    display: block;
+    margin-bottom: var(--s5);
+    border: 1px solid var(--line);
+    border-radius: var(--r2);
+    font-size: var(--t-small);
+    line-height: 1.4;
+  }
+  .outline-fold summary {
+    padding: var(--s3) var(--s4);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .outline-fold ol {
+    padding: 0 var(--s4) var(--s3);
+  }
+  .outline-fold a {
+    padding-top: var(--s2);
+    padding-bottom: var(--s2);
   }
   .outline {
     display: none;

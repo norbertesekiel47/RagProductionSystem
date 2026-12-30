@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import EvaluationPage from "@/app/evaluation/page";
@@ -29,12 +30,13 @@ describe("a handbook page", () => {
     url: null,
     groups: ["everyone"],
     effective_from: "2026-01-01",
-    effective_to: null,
+    effective_to: null as string | null,
+    current: true,
     body: "## Sick leave\n\nTell someone.\n\n## Holiday\n\nAsk first.\n\n### Carrying days over\n\nUp to five.\n\n#### Small print\n\nNone.",
     passages: [],
     versions: [
-      { id: "leave@2025-01-01", effective_from: "2025-01-01", effective_to: "2026-01-01" },
-      { id: "leave@2026-01-01", effective_from: "2026-01-01", effective_to: null },
+      { id: "leave@2025-01-01", current: false, effective_from: "2025-01-01", effective_to: "2026-01-01" },
+      { id: "leave@2026-01-01", current: true, effective_from: "2026-01-01", effective_to: null },
     ],
   };
 
@@ -54,6 +56,24 @@ describe("a handbook page", () => {
     const versions = within(await screen.findByRole("navigation", { name: "Versions of this page" })).getAllByRole("link");
     expect(versions[0]).toHaveTextContent("In force");
     expect(versions[1]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("doesn't call a page replaced, or in force, before it has started", async () => {
+    const later = { ...page, id: "leave@2099-01-01", effective_from: "2099-01-01", current: false };
+    open(<PagePage />, { id: ["leave@2099-01-01"] }, { "/api/documents/leave%402099-01-01": later });
+    expect(await screen.findByText("This version is not in force yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/replaced by a newer one/)).not.toBeInTheDocument();
+  });
+
+  it.each(["leave@2025-01-01", "leave@2026-01-01"])("compares old with new, whichever is open: %s", async (id) => {
+    const old = { ...page, id: "leave@2025-01-01", effective_from: "2025-01-01", body: page.body.replace("five", "three") };
+    const answers = { "/api/documents/leave%402025-01-01": old, "/api/documents/leave%402026-01-01": page };
+    open(<PagePage />, { id: [id] }, answers);
+    fireEvent.click(await screen.findByRole("button", { name: "What changed" }));
+    expect((await screen.findByText("three.")).tagName).toBe("DEL");
+    expect(screen.getByText("five.").tagName).toBe("INS");
+    expect(screen.getByText(/1 edited, 0 added, 0 removed/)).toBeInTheDocument();
+    expect(screen.queryByText("Ask first.")).not.toBeInTheDocument();
   });
 
   it("says so when the page can't be opened", async () => {
@@ -167,6 +187,15 @@ describe("the evaluation", () => {
     open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
     expect(await screen.findByRole("heading", { name: "What this does not show" })).toBeInTheDocument();
     expect(screen.getByText(/A model drafted the questions and their labels/)).toBeInTheDocument();
+  });
+
+  it("shows every number in the committed results", async () => {
+    const read = (name: string) => JSON.parse(readFileSync(`../evals/results/${name}.json`, "utf8")) as Record<string, unknown>;
+    const results = { summary: read("summary"), redteam: read("redteam"), calibration: read("calibration") };
+    open(<EvaluationPage />, {}, { "/api/results": results, "/api/results/questions": read("questions") });
+    expect(await screen.findByRole("region", { name: "What each part of search adds" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Every system in numbers" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/NaN|undefined|null|Infinity/);
   });
 
   it("asks for a run when there are no results", async () => {

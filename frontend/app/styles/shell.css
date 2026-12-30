@@ -139,7 +139,7 @@
   margin-left: var(--side);
 }
 .screen {
-  max-width: 1320px;
+  max-width: 1600px;
   padding: var(--s6) var(--gutter) var(--s7);
 }
 .screen-head {

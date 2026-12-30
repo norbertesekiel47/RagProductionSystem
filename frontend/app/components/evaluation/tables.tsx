@@ -3,9 +3,14 @@ import { CATEGORY, type Calibration, type RetrievalRow, type Summary, type Syste
 
 const share = ({ count, of }: { count: number; of: number }) => `${count} of ${of}`;
 
-export function SystemsTable({ systems }: { systems: SystemResult[] }) {
+/** What ships goes first, so that it is in view on a phone. The others follow in the order of the chart. */
+const shippedFirst = (systems: SystemResult[]) => [...systems.slice(-1), ...systems.slice(0, -1)];
+
+export function SystemsTable({ systems: all }: { systems: SystemResult[] }) {
+  const systems = shippedFirst(all);
   const rows: { label: string; note: string; show: (system: SystemResult) => string }[] = [
     { label: "Right", note: "a correct answer, or a refusal where that is right", show: (s) => percent(s.right.value) },
+    { label: "Had the evidence", note: "needed sentences the model got to read", show: (s) => percent(s.found_evidence.value) },
     { label: "Made up", note: "said something false, or answered with no source", show: (s) => percent(s.made_up.value) },
     { label: "Gave up", note: "refused a question the pages do answer", show: (s) => percent(s.wrongly_refused.value) },
     { label: "Answered off-limits questions", note: "all tries", show: (s) => share(s.restricted_answered) },
@@ -15,7 +20,7 @@ export function SystemsTable({ systems }: { systems: SystemResult[] }) {
       show: (s) => (s.verified.count ? `${percent(s.verified.right / s.verified.count)} of ${s.verified.count}` : "No badge"),
     },
     { label: "Typical time", note: "half the answers were faster", show: (s) => `${s.seconds_p50.toFixed(1)} s` },
-    { label: "Slow answers", note: "1 in 20 took longer", show: (s) => `${s.seconds_p95.toFixed(1)} s` },
+    { label: "Slow answers", note: "1 in 20 took longer", show: (s) => (s.seconds_p95 === null ? "Too few" : `${s.seconds_p95.toFixed(1)} s`) },
     { label: "Cost of one answer", note: "model calls only", show: (s) => dollars(s.cost_usd) },
   ];
   return (
@@ -51,13 +56,14 @@ export function SystemsTable({ systems }: { systems: SystemResult[] }) {
 }
 
 export function CategoryTable({ summary }: { summary: Summary }) {
+  const systems = shippedFirst(summary.systems);
   return (
     <div className="scroll-x" tabIndex={0} role="region" aria-label="Share right for each kind of question">
       <table className="matrix heat">
         <thead>
           <tr>
             <td />
-            {summary.systems.map((system) => (
+            {systems.map((system) => (
               <th key={system.id} scope="col">
                 {system.name}
                 <small>{system.model}</small>
@@ -72,7 +78,7 @@ export function CategoryTable({ summary }: { summary: Summary }) {
                 {label}
                 <small>{summary.categories[key] ?? 0} questions</small>
               </th>
-              {summary.systems.map((system) => {
+              {systems.map((system) => {
                 const value = system.by_category[key];
                 return value === undefined ? (
                   <td key={system.id}>None</td>
@@ -109,8 +115,8 @@ export function RetrievalTable({ rows }: { rows: RetrievalRow[] }) {
           <tr>
             <th scope="col">Search with</th>
             <th scope="col">Evidence found</th>
-            <th scope="col">Rare name, alone</th>
-            <th scope="col">Rare name, in a sentence</th>
+            <th scope="col">Name alone</th>
+            <th scope="col">Name in a sentence</th>
             <th scope="col" className="num">
               Time
             </th>
@@ -132,7 +138,7 @@ export function RetrievalTable({ rows }: { rows: RetrievalRow[] }) {
               <td>
                 <Bar value={row.name_in_sentence_recall} />
               </td>
-              <td className="num">{Math.round(row.ms_p50)} ms</td>
+              <td className="num">{row.ms_p50 === null ? "Not timed" : `${Math.round(row.ms_p50)} ms`}</td>
             </tr>
           ))}
         </tbody>

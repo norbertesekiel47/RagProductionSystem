@@ -19,20 +19,24 @@ const NO_QUOTES: Citation[] = [];
 
 export function Reader({ page, quotes = NO_QUOTES }: { page: HandbookPage; quotes?: Citation[] }) {
   const frame = useRef<HTMLDivElement>(null);
+  const shown = useRef("");
   const marks = useMemo(() => marksFor(page, quotes), [page, quotes]);
 
   useEffect(() => {
-    const first = frame.current?.querySelector("mark.ink");
+    // A page that has just opened starts at the quote. Smooth scrolling is for moving between two quotes of one page.
+    const behavior = shown.current === page.id ? "smooth" : "instant";
+    shown.current = page.id;
     // Some test environments have no scrollIntoView.
-    first?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-  }, [marks]);
+    frame.current?.querySelector("mark.ink")?.scrollIntoView?.({ block: "center", behavior });
+  }, [marks, page.id]);
 
   return (
     <article className="reader" ref={frame}>
       <header>
         <h2>{page.title}</h2>
         <p className="note">
-          In force {page.effective_to ? `${day(page.effective_from)} to ${day(page.effective_to)}` : `since ${day(page.effective_from)}`}
+          In force from {day(page.effective_from)}
+          {page.effective_to && ` to ${day(page.effective_to)}`}
           {" · "}
           {page.groups.map(groupName).join(", ")}
           {page.url && (
@@ -44,7 +48,11 @@ export function Reader({ page, quotes = NO_QUOTES }: { page: HandbookPage; quote
             </>
           )}
         </p>
-        {page.effective_to && <p className="notice warn">This version has been replaced by a newer one.</p>}
+        {!page.current && (
+          <p className="notice warn">
+            {page.effective_to ? "This version has been replaced by a newer one." : "This version is not in force yet."}
+          </p>
+        )}
       </header>
       <PageText body={page.body} marks={marks} />
     </article>

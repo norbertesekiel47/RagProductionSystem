@@ -18,9 +18,10 @@ const PAGE = {
   groups: ["security"],
   effective_from: "2026-01-01",
   effective_to: null,
+  current: true,
   body: "## Versions\n\nOld text. TLS 1.3 must be used for new work. More text.",
   passages: [{ id: "tls#1", heading: "TLS rules", kind: "text", start_char: 13, end_char: 70 }],
-  versions: [{ id: "security/tls@2026-01-01", effective_from: "2026-01-01", effective_to: null }],
+  versions: [{ id: "security/tls@2026-01-01", current: true, effective_from: "2026-01-01", effective_to: null }],
 };
 const QUOTE = {
   chunk_id: "tls#1",

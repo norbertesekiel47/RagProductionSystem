@@ -105,6 +105,7 @@ export interface PassageRange {
 
 export interface PageVersion {
   id: string;
+  current: boolean;
   effective_from: string;
   effective_to: string | null;
 }
@@ -117,6 +118,8 @@ export interface HandbookPage {
   groups: string[];
   effective_from: string;
   effective_to: string | null;
+  /** In force today. A page can be added before it starts, so an open end is not enough. */
+  current: boolean;
   body: string;
   passages: PassageRange[];
   versions: PageVersion[];
