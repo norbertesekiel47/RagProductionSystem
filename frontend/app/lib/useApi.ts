@@ -1,0 +1,38 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api, ApiError } from "./api";
+import { useSession } from "./session";
+
+interface Loaded<T> {
+  data: T | null;
+  problem: string;
+  reload: () => void;
+}
+
+/** Read something from the API as the person who is signed in, and read it again when that changes. */
+export function useApi<T>(path: string | null): Loaded<T> {
+  const { session } = useSession();
+  const userId = session?.user?.id;
+  const key = userId && path ? `${userId} ${path}` : null;
+  const [state, setState] = useState<{ key: string; data: T | null; problem: string } | null>(null);
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    if (!key || !path) return;
+    let left = false;
+    api<T>(path).then(
+      (data) => !left && setState({ key, data, problem: "" }),
+      (error: unknown) =>
+        !left && setState({ key, data: null, problem: error instanceof ApiError ? error.message : "Could not load this." }),
+    );
+    return () => {
+      left = true;
+    };
+  }, [key, path, round]);
+
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+  // What was read for someone else is never shown while the next person's copy loads.
+  const mine = state?.key === key ? state : null;
+  return { data: mine?.data ?? null, problem: mine?.problem ?? "", reload };
+}

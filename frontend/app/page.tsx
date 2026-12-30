@@ -1,407 +1,255 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  streamQuery,
-  getChunk,
-  type Citation,
-  type QueryResult,
-  type Validation,
-} from "./lib/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnswerView, quoteKey } from "./components/AnswerView";
+import { CloseIcon } from "./components/icons";
+import { Library } from "./components/Library";
+import { Reader } from "./components/Reader";
+import { Steps, stepSummary } from "./components/Steps";
+import { api, pagePath } from "./lib/api";
+import { useSession } from "./lib/session";
+import type { Citation, HandbookPage, Mode, PageSummary, Person } from "./lib/types";
+import { useAsk, type Turn } from "./lib/useAsk";
 
-interface Message {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  citations: Citation[];
-  status?: QueryResult["status"];
-  validation?: Validation;
-  latencyMs?: number;
-  queryLogId?: string;
-  streaming?: boolean;
-  stopped?: boolean;
+/** What the reading pane shows: a page, and which quote brought us there. */
+interface Opened {
+  page: HandbookPage;
+  quotes: Citation[];
+  key: string | null;
+  turn: number | null;
 }
 
-const EXAMPLES = [
-  { text: "What is the refund window?", tag: "lookup", refuse: false },
-  { text: "Compare parental leave between the US and UK policies", tag: "multi-step", refuse: false },
-  { text: "Who is the CEO?", tag: "expect refusal", refuse: true },
-];
+const NOBODY = new Set<string>();
 
-const VALIDATORS = [
-  { key: "gatekeeper", name: "Gatekeeper", note: "query ↔ response alignment" },
-  { key: "auditor", name: "Auditor", note: "faithfulness & traceability" },
-  { key: "strategist", name: "Strategist", note: "caveats & freshness" },
-] as const;
+export default function AskPage() {
+  const { session, problem, signIn, refresh } = useSession();
+  const { turns, start, stop, clear } = useAsk();
+  const [draft, setDraft] = useState("");
+  const [mode, setMode] = useState<Mode>("agent");
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const comparing = useRef(false);
+  const shownFor = useRef(0);
+  const user = session?.user ?? null;
+  const latest = turns[0];
+  const busy = latest?.state === "running";
 
-let counter = 0;
-const nextId = () => `m-${counter++}`;
-
-const isPass = (verdict: string) => verdict.toLowerCase() === "pass";
-
-function CitationChip({ citation }: { citation: Citation }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (next && text === null && error === null) {
-      try {
-        const chunk = await getChunk(citation.chunk_id);
-        setText(chunk.text);
-      } catch {
-        setError("Could not load the source chunk.");
-      }
-    }
-  }
-
-  return (
-    <span className="cite-wrap">
-      <button type="button" className="cite" onClick={toggle} aria-expanded={open}>
-        <span className="cite-doc">{citation.document_filename}</span>
-        <span className="cite-sec">§{citation.section_heading}</span>
-        <span className="cite-ver">v{citation.version}</span>
-      </button>
-      {open && (
-        <span className="cite-panel">
-          <span className="cite-panel-meta">
-            <span>§{citation.section_heading}</span>
-            <span>v{citation.version}</span>
-            {citation.page_number !== null && <span>p.{citation.page_number}</span>}
-            {citation.access_level && <span>{citation.access_level}</span>}
-          </span>
-          <span className="cite-panel-text">{error ?? text ?? "Loading source…"}</span>
-        </span>
-      )}
-    </span>
-  );
-}
-
-function VerificationTrail({ message }: { message: Message }) {
-  const v = message.validation;
-  if (!v) return null;
-
-  const allPass = VALIDATORS.every((row) => isPass(v[row.key].verdict));
-  const refused = message.status === "refused";
-  const clarify = message.status === "clarify";
-
-  let glyph = "✓";
-  let glyphClass = "glyph-pass";
-  let label = "Verified against sources";
-  if (refused) {
-    glyph = "✕";
-    glyphClass = "glyph-fail";
-    label = v.failed_node ? `Stopped at ${v.failed_node}` : "Stopped by validation";
-  } else if (clarify) {
-    glyph = "?";
-    glyphClass = "glyph-warn";
-    label = "Clarification requested";
-  } else if (!allPass) {
-    glyph = "!";
-    glyphClass = "glyph-warn";
-    label = "Verified with caveats";
-  }
-
-  return (
-    <details className="trail">
-      <summary>
-        <span className="trail-verdict">
-          <span className={`glyph ${glyphClass}`} aria-hidden="true">
-            {glyph}
-          </span>
-          {label}
-        </span>
-        <span className="trail-meta">
-          {v.regeneration_count > 0 && <span>regenerated {v.regeneration_count}×</span>}
-          {typeof message.latencyMs === "number" && <span>{message.latencyMs} ms</span>}
-          <svg
-            className="trail-chevron"
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m3 4.5 3 3 3-3" />
-          </svg>
-        </span>
-      </summary>
-      <div className="trail-body">
-        {VALIDATORS.map((row) => {
-          const sub = v[row.key];
-          const pass = isPass(sub.verdict);
-          return (
-            <div className="validator" key={row.key}>
-              <span className="validator-name">
-                <span className={`vdot ${pass ? "vdot-pass" : "vdot-fail"}`} aria-hidden="true" />
-                {row.name}
-              </span>
-              <span className="validator-score">
-                {sub.verdict} · {sub.score.toFixed(2)}
-              </span>
-              <span className="validator-rationale">{sub.rationale || row.note}</span>
-            </div>
-          );
-        })}
-        {message.queryLogId && (
-          <p className="trail-note mono">log {message.queryLogId}</p>
-        )}
-      </div>
-    </details>
-  );
-}
-
-function AssistantTurn({ message }: { message: Message }) {
-  const streaming = message.streaming;
-  const hasContent = message.content.length > 0;
-
-  if (message.status === "refused") {
-    return (
-      <article className="turn turn-assistant answer">
-        <div className="state-block state-refused">
-          <p className="state-head">
-            <span aria-hidden="true">⊘</span> Can&apos;t answer from the sources
-          </p>
-          <p className="state-text">{message.content}</p>
-        </div>
-        <VerificationTrail message={message} />
-      </article>
-    );
-  }
-
-  if (message.status === "clarify") {
-    return (
-      <article className="turn turn-assistant answer">
-        <div className="state-block state-clarify">
-          <p className="state-head">
-            <span aria-hidden="true">↗</span> One thing first
-          </p>
-          <p className="state-text">{message.content}</p>
-        </div>
-        <VerificationTrail message={message} />
-      </article>
-    );
-  }
-
-  return (
-    <article className="turn turn-assistant answer">
-      <p className="answer-label">
-        <span className="dot" aria-hidden="true" />
-        Answer
-      </p>
-      {streaming && !hasContent ? (
-        <span className="working">
-          <span className="pulse" aria-hidden="true" />
-          Retrieving, reasoning, and validating…
-        </span>
-      ) : (
-        <div className="answer-body">
-          {message.content}
-          {streaming && <span className="caret" aria-hidden="true" />}
-          {message.stopped && <span className="trail-note"> — stopped</span>}
-        </div>
-      )}
-      {message.citations.length > 0 && (
-        <div className="citations">
-          {message.citations.map((c) => (
-            <CitationChip key={c.chunk_id} citation={c} />
-          ))}
-        </div>
-      )}
-      {!streaming && <VerificationTrail message={message} />}
-    </article>
-  );
-}
-
-export default function Home() {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const loadingRef = useRef(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const activeIdRef = useRef<string | null>(null);
-  const listRef = useRef<HTMLDivElement | null>(null);
-
+  // Changing person is a new sign-in, so the last person's answers go. Asking the same question as someone
+  // else is the exception: seeing the two side by side is the point of it.
+  const userId = user?.id;
   useEffect(() => {
-    const list = listRef.current;
-    if (list && typeof list.scrollTo === "function") {
-      list.scrollTo({ top: list.scrollHeight });
+    if (comparing.current) comparing.current = false;
+    else {
+      clear();
+      setOpened(null);
     }
-  }, [messages]);
+    if (userId) api<{ questions: string[] }>("/suggested").then((r) => setSuggestions(r.questions), () => undefined);
+  }, [userId, clear]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // When an answer arrives on a wide screen, open its first quote.
+  useEffect(() => {
+    if (!latest || latest.state === "running" || shownFor.current === latest.key) return;
+    shownFor.current = latest.key;
+    void refresh();
+    const first = latest.answer?.sentences.flatMap((sentence) => sentence.citations)[0];
+    if (first && window.matchMedia?.("(min-width: 1101px)").matches) openQuote(latest, first);
+  }, [latest, refresh]);
 
-  function send(raw: string) {
-    const text = raw.trim();
-    if (!text || loadingRef.current) return;
-
-    loadingRef.current = true;
-    setLoading(true);
-    setError(null);
-    setInput("");
-
-    const assistantId = nextId();
-    activeIdRef.current = assistantId;
-    setMessages((prev) => [
-      ...prev,
-      { id: nextId(), role: "user", content: text, citations: [] },
-      { id: assistantId, role: "assistant", content: "", citations: [], streaming: true },
-    ]);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    function finish() {
-      loadingRef.current = false;
-      activeIdRef.current = null;
-      setLoading(false);
-    }
-
-    void streamQuery(text, {
-      signal: controller.signal,
-      onToken: (token) => {
-        setMessages((prev) =>
-          prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + token } : m)),
-        );
-      },
-      onDone: (result) => {
-        const visible =
-          result.answer ?? result.refusal_reason ?? result.clarification_question ?? "";
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === assistantId
-              ? {
-                  ...m,
-                  content: visible,
-                  citations: result.citations,
-                  status: result.status,
-                  validation: result.validation,
-                  latencyMs: result.latency_ms,
-                  queryLogId: result.query_log_id,
-                  streaming: false,
-                }
-              : m,
-          ),
-        );
-        finish();
-      },
-      onError: (err) => {
-        setError(err.message || "Something went wrong. Please try again.");
-        setMessages((prev) => prev.filter((m) => m.id !== assistantId));
-        finish();
-      },
-    });
+  function openQuote(turn: Turn, citation: Citation) {
+    const page = turn.pages[citation.document_id];
+    if (page) setOpened({ page, quotes: [citation], key: quoteKey(citation), turn: turn.key });
   }
 
-  function handleSubmit(event?: React.FormEvent) {
-    event?.preventDefault();
-    send(input);
+  async function openPage(summary: PageSummary) {
+    const page = await api<HandbookPage>(`/documents/${pagePath(summary.id)}`).catch(() => null);
+    if (page) setOpened({ page, quotes: [], key: null, turn: null });
   }
 
-  function handleStop() {
-    abortRef.current?.abort();
-    const assistantId = activeIdRef.current;
-    setMessages((prev) =>
-      prev.flatMap((m) => {
-        if (m.id !== assistantId) return [m];
-        if (m.content.length === 0) return [];
-        return [{ ...m, streaming: false, stopped: true }];
-      }),
-    );
-    loadingRef.current = false;
-    activeIdRef.current = null;
-    setLoading(false);
+  function submit(question: string) {
+    const text = question.trim();
+    if (!user || text.length < 3) return;
+    setDraft("");
+    setOpened(null);
+    void start(text, mode, user);
+    window.scrollTo?.({ top: 0 });
   }
 
-  const canSend = input.trim().length > 0 && !loading;
-  const empty = messages.length === 0;
+  async function askAs(person: Person, turn: Turn) {
+    comparing.current = person.id !== user?.id;
+    await signIn(person.id);
+    setOpened(null);
+    void start(turn.question, turn.mode, person);
+  }
+
+  const { read, cited } = useMemo(() => {
+    if (!latest || latest.person.id !== userId) return { read: NOBODY, cited: NOBODY };
+    return {
+      read: new Set(latest.steps.flatMap((step) => step.hits.map((hit) => hit.document_id))),
+      cited: new Set(latest.answer?.sentences.flatMap((s) => s.citations.map((c) => c.document_id)) ?? []),
+    };
+  }, [latest, userId]);
 
   return (
-    <main className="chat">
-      <div className="chat-col">
-        <header className="page-header">
-          <div className="page-header-titles">
-            <h1>Chat</h1>
-            <p className="page-sub">
-              Ask the knowledge base. Every answer is cited to its source and validated before it
-              reaches you — and the system says &ldquo;I can&apos;t answer that&rdquo; rather than
-              guess.
-            </p>
-          </div>
-        </header>
-
-        <div className="thread" ref={listRef} aria-live="polite">
-          {empty && (
-            <section className="empty">
-              <h2>What would you like to know?</h2>
-              <p>
-                Answers come only from documents you&apos;ve ingested. Try one to see a citation, a
-                multi-step answer, and a confident refusal.
-              </p>
-              <div className="examples">
-                <span className="examples-label">Try asking</span>
-                {EXAMPLES.map((ex) => (
-                  <button
-                    key={ex.text}
-                    type="button"
-                    className="example"
-                    onClick={() => send(ex.text)}
-                  >
-                    <span className="example-q">{ex.text}</span>
-                    <span className={`example-tag${ex.refuse ? " is-refuse" : ""}`}>{ex.tag}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {messages.map((m) =>
-            m.role === "user" ? (
-              <div className="turn turn-user" key={m.id}>
-                <div className="prompt">{m.content}</div>
-              </div>
-            ) : (
-              <AssistantTurn message={m} key={m.id} />
-            ),
-          )}
-        </div>
-
-        {error && (
-          <p className="banner banner-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <form className="composer" onSubmit={handleSubmit}>
-          <label htmlFor="chat-input" className="sr-only">
+    <div className="ask">
+      <div className="ask-main">
+        <h1>Ask the handbook</h1>
+        <form
+          className="composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(draft);
+          }}
+        >
+          <label className="sr-only" htmlFor="question">
             Your question
           </label>
-          <input
-            id="chat-input"
-            className="composer-input"
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a question about your documents…"
-            autoComplete="off"
+          <textarea
+            id="question"
+            rows={2}
+            maxLength={500}
+            value={draft}
+            placeholder={user ? `What does ${user.name} want to know?` : "Your question"}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit(draft);
+              }
+            }}
           />
-          {loading ? (
-            <button type="button" className="btn-stop" onClick={handleStop}>
-              <span className="stop-sq" aria-hidden="true" />
-              Stop
-            </button>
-          ) : (
-            <button type="submit" className="btn-primary" disabled={!canSend}>
-              Send
-            </button>
-          )}
+          <div className="composer-foot">
+            <label className="mode">
+              <span className="sr-only">How to answer</span>
+              <select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+                <option value="agent">Agent</option>
+                <option value="plain">Plain</option>
+              </select>
+            </label>
+            {busy ? (
+              <button type="button" onClick={stop}>
+                Stop
+              </button>
+            ) : (
+              <button type="submit" className="primary" disabled={!user || draft.trim().length < 3}>
+                Ask
+              </button>
+            )}
+          </div>
         </form>
+
+        {problem && (
+          <p className="notice bad" role="alert">
+            {problem}
+          </p>
+        )}
+        {session && !session.live && (
+          <p className="notice">
+            No API key is set. The questions below replay answers recorded earlier, and anything else runs a keyword
+            search.
+          </p>
+        )}
+
+        {session?.public && (
+          <p className="note">
+            This is a shared demo. Other visitors can see what you ask, so don&apos;t type anything private.
+          </p>
+        )}
+
+        {turns.length === 0 && suggestions.length > 0 && (
+          <section className="suggestions" aria-label="Questions to try">
+            <h2>Try one of these</h2>
+            <ul>
+              {suggestions.map((question) => (
+                <li key={question}>
+                  <button type="button" onClick={() => submit(question)}>
+                    {question}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="turns" aria-live="polite">
+          {turns.map((turn, n) => (
+            <TurnView
+              key={turn.key}
+              turn={turn}
+              repeated={turns[n - 1]?.question === turn.question}
+              others={n === 0 ? (session?.people ?? []).filter((person) => person.id !== turn.person.id) : []}
+              open={opened?.turn === turn.key ? opened.key : null}
+              onOpen={(citation) => openQuote(turn, citation)}
+              onAskAs={(person) => void askAs(person, turn)}
+            />
+          ))}
+        </div>
       </div>
-    </main>
+
+      <aside className={`desk${opened ? " has-page" : ""}`} aria-label={opened ? "Source page" : "Library"}>
+        {opened ? (
+          <>
+            <button type="button" className="desk-close" onClick={() => setOpened(null)}>
+              <CloseIcon />
+              Close the page
+            </button>
+            <Reader page={opened.page} quotes={opened.quotes} />
+          </>
+        ) : (
+          <Library read={read} cited={cited} onOpen={(page) => void openPage(page)} />
+        )}
+      </aside>
+    </div>
+  );
+}
+
+interface TurnProps {
+  turn: Turn;
+  /** The turn above asked the same thing as someone else, so the question is not repeated. */
+  repeated: boolean;
+  others: Person[];
+  open: string | null;
+  onOpen: (citation: Citation) => void;
+  onAskAs: (person: Person) => void;
+}
+
+function TurnView({ turn, repeated, others, open, onOpen, onAskAs }: TurnProps) {
+  return (
+    <article className={`turn${repeated ? " repeated" : ""}`}>
+      {!repeated && <h2>{turn.question}</h2>}
+      <p className="asker">
+        <span className="badge on" aria-hidden="true">
+          {turn.person.name[0]}
+        </span>
+        {turn.person.name}, {turn.person.title.toLowerCase()}
+      </p>
+      {turn.state === "running" && <Steps steps={turn.steps} />}
+      {turn.state === "failed" && <p className="notice warn">{turn.error}</p>}
+      {turn.answer && (
+        <>
+          <AnswerView
+            answer={turn.answer}
+            totals={turn.answer.totals}
+            runId={turn.runId}
+            recorded={turn.recorded}
+            open={open}
+            onOpen={onOpen}
+          />
+          <details className="trail" open={turn.answer.status === "search_only"}>
+            <summary>How it got there: {stepSummary(turn.steps)}</summary>
+            <Steps steps={turn.steps} />
+          </details>
+          {others.length > 0 && (
+            <div className="ask-as">
+              <span>Ask the same as</span>
+              {others.map((person) => (
+                <button key={person.id} type="button" title={person.title} onClick={() => onAskAs(person)}>
+                  {person.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </article>
   );
 }

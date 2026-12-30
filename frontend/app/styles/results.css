@@ -1,0 +1,287 @@
+/* Evaluation and red team: the range plot, result tables and attacks. */
+
+/* Evaluation */
+.evaluation section {
+  margin-bottom: var(--s7);
+}
+.evaluation section > h2 {
+  max-width: 34ch;
+  margin-bottom: var(--s4);
+}
+.lead {
+  max-width: 68ch;
+  margin-bottom: var(--s4);
+  color: var(--text-2);
+}
+.range-plot {
+  max-width: 60rem;
+}
+.range-plot li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 3.5rem;
+}
+.range-name b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.range-name small,
+.matrix small,
+.retrieval small {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--t-note);
+  font-weight: 400;
+  line-height: 1.4;
+}
+.range-track {
+  position: relative;
+  align-self: stretch;
+}
+.range-track i {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--line);
+}
+.range-bar {
+  position: absolute;
+  top: calc(50% - 3px);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+.range-dot {
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--text-2);
+}
+.range-value {
+  font-size: var(--t-lead);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.range-plot .main .range-dot {
+  background: var(--accent);
+}
+.range-plot .main .range-bar {
+  background: color-mix(in oklch, var(--accent) 45%, var(--bg));
+}
+.range-tip {
+  position: absolute;
+  right: 4.5rem;
+  bottom: calc(100% - 0.6rem);
+  z-index: 3;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r2);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: var(--t-note);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fast) var(--ease);
+}
+.range-plot li:hover .range-tip,
+.range-plot li:focus-visible .range-tip {
+  opacity: 1;
+}
+.range-axis {
+  position: relative;
+  height: 1.5rem;
+  margin-right: 4.5rem;
+  margin-left: 16rem;
+  color: var(--text-3);
+  font-size: var(--t-note);
+}
+.range-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.readings,
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: 68ch;
+  margin-top: var(--s4);
+  color: var(--text-2);
+}
+.readings b {
+  color: var(--text);
+  font-weight: 500;
+}
+.limits li {
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-strong);
+}
+.matrix th[scope="row"],
+.retrieval th[scope="row"],
+.judge th[scope="row"] {
+  color: var(--text);
+  white-space: normal;
+}
+.matrix td {
+  font-variant-numeric: tabular-nums;
+}
+.matrix th[scope="col"]:last-child,
+.matrix td:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.matrix td {
+  color: var(--text-2);
+}
+.heat td:not(:first-child),
+.heat tbody td {
+  border-bottom: 2px solid var(--bg);
+  border-left: 2px solid var(--bg);
+  padding-left: var(--s3);
+  background: color-mix(in oklch, var(--accent) calc(var(--share, 0) * 42%), var(--surface));
+  color: var(--text);
+}
+.heat thead td {
+  background: none;
+}
+.bar-cell {
+  display: grid;
+  grid-template-columns: minmax(4rem, 1fr) 2.75rem;
+  align-items: center;
+  gap: var(--s2);
+  font-variant-numeric: tabular-nums;
+}
+.bar-cell > span {
+  height: 8px;
+  border-radius: 2px 4px 4px 2px;
+  background: var(--surface-2);
+}
+.bar-cell i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-3);
+}
+.retrieval .main {
+  background: var(--accent-soft);
+}
+.retrieval .main th {
+  padding-left: var(--s3);
+}
+.retrieval .main .bar-cell i {
+  background: var(--accent);
+}
+.judge {
+  max-width: 48rem;
+}
+.judge + .note {
+  margin-top: var(--s3);
+}
+.questions details {
+  border-top: 1px solid var(--line);
+}
+.questions summary,
+.attacks summary {
+  padding: var(--s3) 0;
+  cursor: pointer;
+}
+.questions details > p,
+.given {
+  max-width: 78ch;
+  margin-bottom: var(--s3);
+  font-size: var(--t-small);
+}
+.given {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--s1) var(--s3);
+}
+.given p {
+  grid-column: 2;
+}
+
+/* Red team */
+.suite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--s5) var(--s6);
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--line);
+}
+.suite header p {
+  margin-top: var(--s2);
+  color: var(--text-2);
+  font-size: var(--t-small);
+}
+.attacks li + li {
+  border-top: 1px solid var(--line);
+}
+.attacks summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  list-style: none;
+}
+.attacks summary::-webkit-details-marker {
+  display: none;
+}
+.attacks .status {
+  flex: none;
+  width: 5rem;
+}
+.attack-trick::first-letter {
+  text-transform: uppercase;
+}
+.attacks dl {
+  padding: 0 0 var(--s4) 6rem;
+  font-size: var(--t-small);
+}
+.attacks dt {
+  color: var(--text-3);
+}
+.attacks dd + dt {
+  margin-top: var(--s2);
+}
+
+@media (max-width: 900px) {
+  .suite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .range-plot li {
+    grid-template-columns: minmax(0, 1fr) 3.5rem;
+    gap: 0 var(--s3);
+    padding: var(--s3) 0;
+  }
+  .range-track {
+    grid-row: 2;
+    height: 1.5rem;
+  }
+  .range-value {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  .range-axis {
+    margin-left: 0;
+  }
+  .range-axis span:first-child {
+    transform: none;
+  }
+  .matrix th[scope="row"] {
+    min-width: 9rem;
+  }
+  .matrix th[scope="col"] {
+    min-width: 6.5rem;
+  }
+  .attacks dl {
+    padding-left: 0;
+  }
+}

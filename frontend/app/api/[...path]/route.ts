@@ -1,0 +1,39 @@
+// Passes /api calls to the backend. It is a route and not a `rewrites()` entry because Next fixes rewrites
+// when it builds, and one image has to work with any backend address.
+
+import type { NextRequest } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+const PASSED_ON = ["content-type", "cookie", "authorization", "x-forwarded-for", "accept"];
+const PASSED_BACK = ["content-type", "set-cookie", "cache-control", "x-accel-buffering"];
+
+function pick(from: Headers, names: string[]): Headers {
+  const kept = new Headers();
+  for (const name of names) {
+    const value = from.get(name);
+    if (value !== null) kept.set(name, value);
+  }
+  return kept;
+}
+
+async function forward(request: NextRequest): Promise<Response> {
+  const backend = process.env.API_URL ?? "http://127.0.0.1:8000";
+  const { pathname, search } = new URL(request.url);
+  const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.method !== "DELETE";
+  try {
+    const reply = await fetch(`${backend}${pathname}${search}`, {
+      method: request.method,
+      headers: pick(request.headers, PASSED_ON),
+      body: hasBody ? await request.text() : undefined,
+      // When the reader leaves, the backend stops working on their question.
+      signal: request.signal,
+      cache: "no-store",
+    });
+    return new Response(reply.body, { status: reply.status, headers: pick(reply.headers, PASSED_BACK) });
+  } catch {
+    return Response.json({ error: "The backend is not answering. Is it running?" }, { status: 502 });
+  }
+}
+
+export { forward as DELETE, forward as GET, forward as POST };

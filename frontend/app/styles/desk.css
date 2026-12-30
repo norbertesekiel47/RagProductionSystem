@@ -1,0 +1,259 @@
+/* The reading desk: the library map, or a page with its quoted words marked. */
+
+.desk {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--line);
+  background: var(--bg-side);
+}
+.desk.has-page {
+  background: var(--sheet);
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  padding: var(--s6) var(--gutter);
+}
+.library header p {
+  min-height: 1.4rem;
+  margin-top: var(--s1);
+}
+.shelf h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.shelf h3 svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.shelf.locked h3 {
+  color: var(--text-3);
+}
+.shelf ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 1.9rem);
+  gap: var(--s2);
+}
+.sheet {
+  display: block;
+  width: 1.9rem;
+  height: 2.5rem;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px 8px 3px 3px;
+  /* Lines of text, so it reads as a page at a glance. */
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) 6px 11px / 13px 1.5px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 6px 17px / 17px 1.5px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 6px 23px / 10px 1.5px no-repeat,
+    var(--surface);
+  transition:
+    background-color var(--slow) var(--ease),
+    border-color var(--slow) var(--ease),
+    transform var(--slow) var(--ease);
+}
+button.sheet:hover:not(:disabled) {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+  transform: translateY(-3px);
+}
+.shelf.locked .sheet {
+  border-style: dashed;
+  background: none;
+  opacity: 0.55;
+}
+.sheet.read,
+button.sheet.read:hover {
+  --line-strong: var(--on-accent);
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+.sheet.cited,
+button.sheet.cited:hover {
+  --line-strong: light-dark(white, black);
+  border-color: var(--ink-line);
+  background-color: var(--ink-line);
+  transform: translateY(-3px);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.legend .sheet {
+  width: 0.8rem;
+  height: 1rem;
+  border-radius: 2px 4px 2px 2px;
+  background-image: none;
+  transform: none;
+}
+.legend .sheet + .sheet,
+.legend .cited {
+  margin-left: var(--s3);
+}
+
+.desk-close {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 var(--gutter);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--sheet);
+  color: var(--text-2);
+}
+
+/* A handbook page */
+.reader {
+  padding: var(--s5) var(--gutter) var(--s7);
+}
+.reader > header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-bottom: var(--s5);
+}
+.page-text {
+  max-width: 68ch;
+  color: var(--text-2);
+  font: 400 1.0625rem / 1.65 var(--serif);
+  overflow-wrap: anywhere;
+}
+.page-text > * + * {
+  margin-top: var(--s4);
+}
+.page-text h2,
+.page-text h3,
+.page-text h4,
+.page-text h5,
+.page-text h6 {
+  margin-top: var(--s6);
+  color: var(--text);
+  font: 600 var(--t-body) / 1.3 var(--sans);
+}
+.page-text h3 {
+  font-size: var(--t-lead);
+}
+.page-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.page-text p,
+.page-text .page-item > div {
+  white-space: pre-line;
+}
+.page-item {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+}
+.page-item + .page-item {
+  margin-top: var(--s2);
+}
+.page-item[data-depth="1"] {
+  margin-left: 1.4rem;
+}
+.page-item[data-depth="2"],
+.page-item[data-depth="3"] {
+  margin-left: 2.8rem;
+}
+.page-marker {
+  color: var(--text-3);
+}
+.page-table {
+  overflow-x: auto;
+}
+.page-table table {
+  font: 400 var(--t-small) / 1.5 var(--sans);
+}
+.page-table th,
+.page-table td {
+  min-width: 7rem;
+  max-width: 24rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.page-text code,
+.page-text pre {
+  border-radius: var(--r1);
+  background: var(--surface-2);
+  font: 400 0.85em / 1.5 var(--mono);
+}
+.page-text code {
+  padding: 0.1em 0.3em;
+}
+.page-text pre {
+  overflow-x: auto;
+  padding: var(--s3) var(--s4);
+}
+.page-text pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+.page-text blockquote {
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-strong);
+}
+.page-text hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The highlighter. It is drawn from left to right when a quote opens. */
+.ink {
+  padding: 0.12em 0;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 0 / 100% 100%;
+  color: var(--text);
+  box-decoration-break: clone;
+  animation: draw 420ms var(--ease) 120ms both;
+}
+@keyframes draw {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@media (max-width: 1100px) {
+  .desk {
+    position: static;
+    height: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+  .desk.has-page {
+    position: fixed;
+    inset: 12dvh 0 0;
+    z-index: 40;
+    height: auto;
+    border-top: 0;
+    border-radius: var(--r3) var(--r3) 0 0;
+    box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.55);
+    animation: sheet-up var(--slow) var(--ease) both;
+  }
+  .library {
+    padding-top: var(--s5);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}

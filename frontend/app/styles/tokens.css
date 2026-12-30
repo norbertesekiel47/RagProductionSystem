@@ -1,0 +1,74 @@
+/* Colour, type, spacing and motion. Everything else refers to these. The palette is the June redesign's:
+   cool neutrals and one cyan-teal accent. Amber is new and means one thing only: quoted words. */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(oklch(0.985 0.004 233), oklch(0.165 0.008 233));
+  --bg-side: light-dark(oklch(0.955 0.006 233), oklch(0.135 0.009 233));
+  --surface: light-dark(oklch(1 0 0), oklch(0.2 0.01 233));
+  --surface-2: light-dark(oklch(0.95 0.007 233), oklch(0.245 0.012 233));
+  --sheet: light-dark(oklch(1 0 0), oklch(0.215 0.008 233));
+
+  --line: light-dark(oklch(0.905 0.006 233), oklch(0.27 0.011 233));
+  --line-strong: light-dark(oklch(0.79 0.01 233), oklch(0.42 0.014 233));
+
+  --text: light-dark(oklch(0.225 0.013 240), oklch(0.96 0.004 233));
+  --text-2: light-dark(oklch(0.42 0.013 240), oklch(0.81 0.012 233));
+  --text-3: light-dark(oklch(0.505 0.013 240), oklch(0.68 0.012 233));
+
+  --accent: light-dark(oklch(0.5 0.12 207), oklch(0.82 0.115 200));
+  --accent-soft: light-dark(oklch(0.94 0.035 205), oklch(0.27 0.045 200));
+  --on-accent: light-dark(oklch(0.99 0.005 205), oklch(0.16 0.02 233));
+
+  /* Quoted words, in the answer and in the page. */
+  --ink: light-dark(oklch(0.9 0.13 92), oklch(0.46 0.095 82));
+  --ink-soft: light-dark(oklch(0.955 0.06 95), oklch(0.3 0.05 82));
+  --ink-line: light-dark(oklch(0.68 0.14 80), oklch(0.82 0.13 85));
+
+  --good: light-dark(oklch(0.46 0.12 152), oklch(0.82 0.14 152));
+  --good-soft: light-dark(oklch(0.95 0.04 152), oklch(0.26 0.045 152));
+  --warn: light-dark(oklch(0.5 0.12 62), oklch(0.84 0.13 75));
+  --warn-soft: light-dark(oklch(0.955 0.045 80), oklch(0.275 0.05 70));
+  --bad: light-dark(oklch(0.5 0.18 25), oklch(0.76 0.15 25));
+  --bad-soft: light-dark(oklch(0.955 0.03 25), oklch(0.265 0.06 25));
+
+  /* Five sizes: notes, controls and tables, body, answers and section heads, page titles. */
+  --t-note: 0.75rem;
+  --t-small: 0.875rem;
+  --t-body: 1rem;
+  --t-lead: 1.25rem;
+  --t-title: 1.75rem;
+
+  --sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --serif: var(--font-serif), Georgia, serif;
+
+  /* One spacing scale. */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+
+  --r1: 5px;
+  --r2: 9px;
+  --r3: 14px;
+
+  --shadow: 0 12px 32px -20px light-dark(oklch(0.3 0.02 240 / 0.3), oklch(0 0 0 / 0.8));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 150ms;
+  --slow: 280ms;
+
+  --side: 248px;
+  --gutter: clamp(1rem, 2.4vw, 2rem);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

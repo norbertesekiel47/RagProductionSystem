@@ -2,138 +2,87 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { groupName } from "../lib/format";
+import { useSession } from "../lib/session";
+import { AskIcon, CloseIcon, EvaluationIcon, MenuIcon, PagesIcon, RedTeamIcon, RunsIcon } from "./icons";
+import { ThemeToggle } from "./ThemeToggle";
 
-type IconProps = { className?: string };
-
-function ChatIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H9l-4 3.5V7A1.5 1.5 0 0 1 6.5 5.5Z" />
-      <path strokeLinecap="round" d="M8.5 10.5h7M8.5 13.5h4" />
-    </svg>
-  );
-}
-
-function IngestIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5v9m0 0 3.25-3.25M12 12.5 8.75 9.25" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 14.5v3A2 2 0 0 0 6.5 19.5h11a2 2 0 0 0 2-2v-3" />
-    </svg>
-  );
-}
-
-function MetricsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3.5 12.5h3l2.5-6 3.5 12 2.5-7.5 1.5 3h4" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.25 5.5 5.75v5.1c0 3.9 2.7 6.65 6.5 7.9 3.8-1.25 6.5-4 6.5-7.9v-5.1L12 3.25Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m9.25 11.75 1.9 1.9 3.6-3.8" />
-    </svg>
-  );
-}
-
-const LINKS: { href: string; label: string; Icon: (p: IconProps) => React.JSX.Element }[] = [
-  { href: "/", label: "Chat", Icon: ChatIcon },
-  { href: "/ingest", label: "Ingest", Icon: IngestIcon },
-  { href: "/metrics", label: "Metrics", Icon: MetricsIcon },
-  { href: "/redteam", label: "Red Team", Icon: ShieldIcon },
+const LINKS = [
+  { href: "/", label: "Ask", Icon: AskIcon },
+  { href: "/pages", label: "Pages", Icon: PagesIcon },
+  { href: "/runs", label: "Runs", Icon: RunsIcon },
+  { href: "/evaluation", label: "Evaluation", Icon: EvaluationIcon },
+  { href: "/red-team", label: "Red team", Icon: RedTeamIcon },
 ];
 
-type Theme = "light" | "dark";
-
-function subscribe(callback: () => void) {
-  window.addEventListener("themechange", callback);
-  return () => window.removeEventListener("themechange", callback);
-}
-
-function readTheme(): Theme {
-  const attr = document.documentElement.dataset.theme;
-  if (attr === "light" || attr === "dark") return attr;
-  try {
-    const stored = localStorage.getItem("theme");
-    if (stored === "light" || stored === "dark") return stored;
-  } catch {
-    /* storage unavailable */
-  }
-  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: light)").matches) {
-    return "light";
-  }
-  return "dark";
-}
-
-// The DOM (set by the no-FOUC script in layout) is the source of truth; reading
-// it through an external store keeps the toggle out of an effect.
-function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
-
-  function toggle() {
-    const next: Theme = theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("theme", next);
-    } catch {
-      /* storage unavailable — the DOM attribute still applies */
-    }
-    window.dispatchEvent(new Event("themechange"));
-  }
-
-  const isLight = theme === "light";
+function Brand({ onClick }: { onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      className="theme-toggle"
-      onClick={toggle}
-      aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-      title="Toggle theme"
-    >
-      {isLight ? (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.2" />
-          <path
-            strokeLinecap="round"
-            d="M12 2.5v2.4M12 19.1v2.4M21.5 12h-2.4M4.9 12H2.5M18.7 5.3l-1.7 1.7M7 17l-1.7 1.7M18.7 18.7L17 17M7 7 5.3 5.3"
-          />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path strokeLinejoin="round" d="M20.5 13.4A8.3 8.3 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9Z" />
-        </svg>
-      )}
-    </button>
-  );
-}
-
-function Brand({ onNavigate }: { onNavigate?: () => void }) {
-  return (
-    <Link href="/" className="brand" onClick={onNavigate}>
-      <span className="brand-mark" aria-hidden="true" />
-      <span className="brand-text">RAG System</span>
+    <Link href="/" className="brand" onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="2" width="18" height="20" rx="3.5" fill="var(--accent)" />
+        <path d="M7 7.5h10M7 16.5h7" stroke="var(--on-accent)" strokeWidth="1.8" strokeLinecap="round" />
+        <rect x="6" y="10" width="12" height="4" rx="1" fill="var(--ink-line)" />
+      </svg>
+      Handbook
     </Link>
   );
 }
 
-export default function Nav() {
-  const pathname = usePathname() ?? "";
-  const [open, setOpen] = useState(false);
+function People({ onPick }: { onPick: () => void }) {
+  const { session, signIn } = useSession();
+  const [problem, setProblem] = useState("");
+  if (!session) return null;
 
+  async function pick(id: string) {
+    try {
+      setProblem("");
+      await signIn(id);
+      onPick();
+    } catch {
+      setProblem("Could not switch. Please try again.");
+    }
+  }
+
+  return (
+    <section className="people" aria-label="Who is asking">
+      <h2>Ask as</h2>
+      {session.people.map((person) => (
+        <button
+          key={person.id}
+          type="button"
+          className="person"
+          aria-pressed={session.user?.id === person.id}
+          title={`Opens: ${person.groups.map(groupName).join(", ")}`}
+          onClick={() => pick(person.id)}
+        >
+          <span className="badge" aria-hidden="true">
+            {person.name[0]}
+          </span>
+          <span>
+            <b>{person.name}</b>
+            <small>{person.title}</small>
+          </span>
+        </button>
+      ))}
+      {problem && (
+        <p className="notice bad" role="alert">
+          {problem}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function Nav() {
+  const path = usePathname() ?? "/";
+  const { session } = useSession();
+  const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
-  // Esc closes the mobile drawer and we lock body scroll while it's open. The
-  // listener calls setState — it never runs synchronously inside the effect.
   useEffect(() => {
     if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
@@ -147,54 +96,52 @@ export default function Nav() {
       <header className="topbar">
         <button
           type="button"
-          className="topbar-toggle"
-          aria-label="Open navigation"
+          className="icon-button"
+          aria-label={open ? "Close the menu" : "Open the menu"}
           aria-expanded={open}
-          aria-controls="app-sidebar"
-          onClick={() => setOpen(true)}
+          aria-controls="side"
+          onClick={() => setOpen(!open)}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
+          {open ? <CloseIcon /> : <MenuIcon />}
         </button>
-        <Brand onNavigate={close} />
-        <ThemeToggle />
+        <Brand onClick={close} />
+        {session?.user && (
+          <button type="button" className="plain" onClick={() => setOpen(true)}>
+            <span className="badge on" aria-hidden="true">
+              {session.user.name[0]}
+            </span>
+            {session.user.name}
+            <span className="sr-only">is asking. Change person.</span>
+          </button>
+        )}
       </header>
-
-      <button
-        type="button"
-        className={`scrim${open ? " is-open" : ""}`}
-        aria-label="Close navigation"
-        tabIndex={open ? 0 : -1}
-        onClick={close}
-      />
-
-      <nav id="app-sidebar" aria-label="Primary" className={`sidebar${open ? " is-open" : ""}`}>
-        <div className="sidebar-head">
-          <Brand onNavigate={close} />
-        </div>
-
-        <ul className="nav-links">
-          {LINKS.map(({ href, label, Icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-            return (
+      <button type="button" className={`scrim${open ? " open" : ""}`} tabIndex={-1} aria-hidden="true" onClick={close} />
+      <div id="side" className={`side${open ? " open" : ""}`}>
+        <Brand onClick={close} />
+        <nav className="nav" aria-label="Main">
+          <ul>
+            {LINKS.map(({ href, label, Icon }) => (
               <li key={href}>
-                <Link href={href} aria-current={active ? "page" : undefined} onClick={close}>
-                  <span className="nav-ico" aria-hidden="true">
-                    <Icon />
-                  </span>
-                  <span className="nav-label">{label}</span>
+                <Link
+                  href={href}
+                  onClick={close}
+                  aria-current={(href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined}
+                >
+                  <Icon />
+                  {label}
                 </Link>
               </li>
-            );
-          })}
-        </ul>
-
-        <div className="sidebar-foot">
+            ))}
+          </ul>
+        </nav>
+        <People onPick={close} />
+        <div className="side-foot">
+          <p>
+            Page text from the GitLab handbook, CC BY-SA 4.0. The people and who may open what are made up for this demo.
+          </p>
           <ThemeToggle />
-          <span className="sidebar-tag mono">grounded · cited · validated</span>
         </div>
-      </nav>
+      </div>
     </>
   );
 }
