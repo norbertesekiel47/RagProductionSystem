@@ -15,8 +15,8 @@
     "Can I roll out a C3 infra change on 29 December?"
   ],
   "security_engineer": [
-    "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
     "How often do we need an outside pen test, and how long do we keep the report?",
+    "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
     "Who has to keep a team's error budget in check now, and who was it in May 2024?"
   ],
   "people_partner": [

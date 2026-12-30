@@ -13,8 +13,8 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    frontend/app/lib/useApi.ts:28  edit: a late reply for the last person replaces the next one's. exit 1
-  killed    frontend/app/lib/useApi.ts:40  edit: what was read for someone else shows while the next copy loads. exit 1
+  killed    frontend/app/lib/useApi.ts:30  edit: a late reply for the last person replaces the next one's. exit 1
+  killed    frontend/app/lib/useApi.ts:47  edit: what was read for someone else shows while the next copy loads. exit 1
   killed    frontend/app/lib/api.ts:107  edit: an event that came with another is lost. exit 1
   killed    frontend/app/lib/api.ts:81  edit: a refused read is used as if it were the page. exit 1
   killed    frontend/app/lib/session.tsx:37  edit: after a reload a tab shows the other tab's person. exit 1
@@ -29,12 +29,12 @@ every defect
   killed    frontend/app/lib/api.ts:40  edit: a tab does not sign its own person in again. exit 1
   killed    frontend/app/lib/api.ts:28  edit: asking as someone else changes who is signed in. exit 1
   killed    frontend/app/components/Composer.tsx:78  edit: the second click of a double click stops the question. exit 1
-  killed    frontend/app/lib/asking.tsx:63  edit: the last person's answers stay on the screen. exit 1
-  killed    frontend/app/lib/asking.tsx:75  edit: an answer goes on for someone who has left. exit 1
-  killed    frontend/app/lib/asking.tsx:41  edit: an answer that was stopped finishes anyway. exit 1
-  killed    frontend/app/lib/asking.tsx:69  edit: Stop stops only one of two. exit 1
-  killed    frontend/app/lib/asking.tsx:68  edit: asking one of two again stops the other. exit 1
-  killed    frontend/app/lib/asking.tsx:84  edit: only the first of two people is asked. exit 1
+  killed    frontend/app/lib/asking.tsx:66  edit: the last person's answers stay on the screen. exit 1
+  killed    frontend/app/lib/asking.tsx:78  edit: an answer goes on for someone who has left. exit 1
+  killed    frontend/app/lib/asking.tsx:44  edit: an answer that was stopped finishes anyway. exit 1
+  killed    frontend/app/lib/asking.tsx:72  edit: Stop stops only one of two. exit 1
+  killed    frontend/app/lib/asking.tsx:71  edit: asking one of two again stops the other. exit 1
+  killed    frontend/app/lib/asking.tsx:87  edit: only the first of two people is asked. exit 1
   killed    frontend/app/lib/asking.tsx:26  edit: the pages of the second person's answer are read as the first. exit 1
   killed    frontend/app/page.tsx:290  edit: a page of someone else's answer does not say whose it is. exit 1
   killed    frontend/app/lib/turns.ts:42  edit: asking as someone else removes the first answer. exit 1

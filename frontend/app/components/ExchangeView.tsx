@@ -77,6 +77,7 @@ export function ExchangeView({ exchange, session, offers, open, onOpen, onAskAs 
                   onOpen={(citation) => onOpen(turn, citation)}
                   as={turn.person.id === session.user?.id ? undefined : turn.person.id}
                   explained={kept.has(turn.person.id)}
+                  opensAll={session.library.every((shelf) => turn.person.groups.includes(shelf.name))}
                 />
                 <details className="trail" open={turn.answer.status === "search_only"}>
                   <summary>How it got there: {stepSummary(turn.steps)}</summary>

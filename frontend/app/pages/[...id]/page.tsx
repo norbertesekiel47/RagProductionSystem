@@ -23,8 +23,8 @@ export default function PagePage() {
   const { session } = useSession();
   const documentId = id.map(decodeURIComponent).join("/");
   useStartAtTop(documentId);
-  const { data: page, problem, loading, reload } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
-  useTitle(page?.title);
+  const { data: page, problem, missing, loading, reload } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
+  useTitle(missing ? "Not found" : page?.title);
   const headings = useMemo(() => (page ? headingsOf(page.body) : []), [page]);
   const [comparing, setComparing] = useState(false);
 
@@ -35,7 +35,7 @@ export default function PagePage() {
         All pages
       </Link>
       {loading && <Loading />}
-      {problem && <Problem text={problem} onRetry={reload} />}
+      {problem && <Problem text={problem} onRetry={missing ? undefined : reload} />}
       {page && page.versions.length > 1 && (
         <nav className="choices" aria-label="Versions of this page">
           {[...page.versions].reverse().map((version) => (

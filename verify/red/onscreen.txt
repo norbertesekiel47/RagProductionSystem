@@ -1,9 +1,9 @@
 # made by 100x verify mutate
 # command: cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/comparing.test.tsx tests/api.test.ts
-# defect: frontend/app/lib/useApi.ts:28 edit: a late reply for the last person replaces the next one's
+# defect: frontend/app/lib/useApi.ts:30 edit: a late reply for the last person replaces the next one's
 # exit: 1
-# digest: 0cc9ef3a515ed943
-FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.ts:28: edit: a late reply for the last person replaces the next one's (exit 1)
+# digest: c96a63493bebe057
+FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.ts:30: edit: a late reply for the last person replaces the next one's (exit 1)
             [36m</a>[39m
           [36m</li>[39m
           [36m<li>[39m
@@ -201,6 +201,6 @@ FAIL  onscreen. a planted defect made the check fail at frontend/app/lib/useApi.
 
 
  Test Files  1 failed | 3 passed (4)
-      Tests  1 failed | 62 passed (63)
-   Start at  10:05:56
-   Duration  6.65s (transform 1.17s, setup 2.75s, import 1.38s, tests 7.48s, environment 5.68s)
+      Tests  1 failed | 64 passed (65)
+   Start at  10:51:11
+   Duration  5.17s (transform 476ms, setup 1.26s, import 614ms, tests 6.37s, environment 3.72s)

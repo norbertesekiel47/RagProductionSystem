@@ -1,0 +1,177 @@
+/* A question and its answer */
+.turns {
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: 3.5rem;
+}
+.exchange {
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--line);
+  animation: appear var(--slow) var(--ease) both;
+  container-type: inline-size;
+}
+.exchange > h2 {
+  max-width: 47rem;
+  margin-bottom: var(--s3);
+  overflow-wrap: anywhere;
+}
+.turn {
+  min-width: 0;
+  scroll-margin-top: 4.5rem;
+  outline: none;
+}
+.turn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.answers.several {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: var(--s5);
+}
+.answers.several .turn {
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surface);
+  animation: appear var(--slow) var(--ease) both;
+}
+.answers.several .asker {
+  padding-bottom: var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+.asker .reach {
+  grid-column: 1 / -1;
+  margin-top: var(--s2);
+}
+/* Why two answers differ. It stands above them, and where they are not side by side, so does how each one ended. */
+.difference {
+  max-width: 62rem;
+  margin-bottom: var(--s5);
+  padding-left: var(--s4);
+  border-left: 3px solid var(--ink-line);
+}
+.difference > .reach-key {
+  margin-top: var(--s3);
+}
+.outcomes {
+  display: none;
+}
+@container (max-width: 49rem) {
+  .outcomes {
+    display: grid;
+    margin-bottom: var(--s4);
+  }
+  .outcomes li + li {
+    border-top: 1px solid var(--line);
+  }
+}
+.outcomes button {
+  justify-content: flex-start;
+  gap: var(--s2) var(--s3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--s2) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+}
+.outcomes .badge {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r1);
+  font-size: var(--t-note);
+}
+.outcomes .status {
+  margin-left: auto;
+}
+.outcomes small {
+  color: var(--text-3);
+  font-size: inherit;
+}
+.difference h3 {
+  margin-bottom: var(--s1);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.difference p {
+  color: var(--text-2);
+}
+.difference b {
+  color: var(--text);
+  font-weight: 550;
+}
+.clear {
+  align-self: flex-start;
+  min-height: 2.75rem;
+  color: var(--text-3);
+}
+.asker {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+  color: var(--text-2);
+  font-size: var(--t-small);
+}
+.asker .badge {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r1);
+  font-size: var(--t-note);
+}
+
+/* Steps, as they happen */
+.steps {
+  position: relative;
+  padding-left: var(--s5);
+}
+.steps::before {
+  content: "";
+  position: absolute;
+  inset: 0.7rem auto 0.7rem 5px;
+  width: 1px;
+  background: var(--line-strong);
+}
+.step {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s3);
+  padding: var(--s1) 0;
+  font-size: var(--t-small);
+  animation: appear var(--slow) var(--ease) both;
+}
+.step::before {
+  content: "";
+  position: absolute;
+  top: 0.62rem;
+  left: calc(-1 * var(--s5));
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.step.model {
+  color: var(--text-3);
+}
+.step.model::before {
+  background: var(--line-strong);
+}
+.step.running::before {
+  animation: breathe 1.1s var(--ease) infinite;
+}
+.step-result {
+  color: var(--text-2);
+}
+.step-time {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--t-note);
+  font-variant-numeric: tabular-nums;
+}

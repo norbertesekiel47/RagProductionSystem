@@ -145,8 +145,13 @@ describe("a handbook page", () => {
   });
 
   it("says so when the page can't be opened", async () => {
+    document.title = "Pages · Handbook";
     open(<PagePage />, { id: ["secret@2026-01-01"] }, {});
     expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+    // Trying again can't help here. The way back can.
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All pages" })).toBeInTheDocument();
+    expect(document.title).toBe("Not found · Handbook");
   });
 });
 
@@ -294,6 +299,21 @@ describe("a saved run", () => {
     expect(document.title).toBe("How long can a token live? · Handbook");
     cleanup();
     expect(document.title).toBe("Runs · Handbook");
+  });
+
+  it("can be tried again when the server failed, and not when there is no such run", async () => {
+    open(<RunPage />, { id: "r1" }, {});
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+    cleanup();
+    open(<RunPage />, { id: "r1" }, {});
+    const reply = globalThis.fetch;
+    const busy = () => new Response('{"error":"The server is busy."}', { status: 503 });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url.startsWith("/api/runs") ? busy() : reply(url, init),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server is busy.");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("of someone else is read as them, says so, and links to no page", async () => {

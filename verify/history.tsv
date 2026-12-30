@@ -264,3 +264,6 @@ ts	id	event	commit	hash	note	result
 2026-12-30T18:05:49Z	signin	mutate	80c817b	f944dc83bc87211d	killed 10, survived 0, invalid 0. 10 planted. Report in verify/mutation/signin.txt	killed 10 of 10
 2026-12-30T18:06:56Z	onscreen	mutate	80c817b	c531a12a527c48dc	killed 27, survived 0, invalid 0. 27 planted. Report in verify/mutation/onscreen.txt	killed 27 of 27
 2026-12-30T18:07:08Z	limits	mutate	80c817b	e7f2eeb4be73d089	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/limits.txt	killed 4 of 4
+2026-12-30T18:51:01Z	onscreen	run	539be8d	d4dad4e65ef85df4	exit 0, 4.9 s	holds
+2026-12-30T18:52:10Z	onscreen	mutate	539be8d	d4dad4e65ef85df4	killed 27, survived 0, invalid 0. 27 planted. Report in verify/mutation/onscreen.txt	killed 27 of 27
+2026-12-30T18:52:18Z	onscreen	sync	539be8d	d4dad4e65ef85df4	the promise is unchanged: a stopped turn now says who stopped it, and useApi says when a page doesn't exist. 27 of 27 planted faults caught again	holds

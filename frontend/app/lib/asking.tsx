@@ -28,6 +28,9 @@ async function citedPages(answer: FinalAnswer, as: string): Promise<Record<strin
   return Object.fromEntries(pages.filter((page) => page !== null).map((page) => [page.id, page]));
 }
 
+const STOPPED = "You stopped this one.";
+const REPLACED = "This one was stopped when you asked the next question.";
+
 /** Runs one turn to its end, and tells `change` about everything that happens to it. */
 async function run(turn: Turn, signal: AbortSignal, change: (update: (turn: Turn) => Partial<Turn>) => void) {
   const fail = (error: string, notBefore = 0) => change(() => ({ error, notBefore, state: "failed" }));
@@ -46,7 +49,7 @@ async function run(turn: Turn, signal: AbortSignal, change: (update: (turn: Turn
       state === "running" ? { error: "The connection closed early. Please try again.", state: "failed" } : {},
     );
   } catch (error) {
-    if (signal.aborted) fail("You stopped this one.");
+    if (signal.aborted) fail(String(signal.reason));
     else if (error instanceof ApiError) fail(error.message, error.wait && Date.now() + error.wait * 1000);
     else fail("The connection dropped. Please try again.");
   }
@@ -62,15 +65,15 @@ export function AskingProvider({ children }: { children: React.ReactNode }) {
   const next = useRef(0);
   const turns = useMemo(() => (user && desks[user]) || [], [user, desks]);
 
-  /** Stops what is running, except the turns that `goesOn` names. */
-  const halt = useCallback((goesOn?: (turn: Turn) => boolean) => {
+  /** Stops what is running, except the turns that `goesOn` names, and says why on each. */
+  const halt = useCallback((why: string, goesOn?: (turn: Turn) => boolean) => {
     for (const [control, turn] of running.current) {
       if (goesOn?.(turn)) continue;
-      control.abort();
+      control.abort(why);
       running.current.delete(control);
     }
   }, []);
-  const stop = useCallback(() => halt(), [halt]);
+  const stop = useCallback(() => halt(STOPPED), [halt]);
   // A new person starts afresh, so nothing goes on for the last one.
   useEffect(() => stop, [user, stop]);
   useEffect(() => keep(desks), [desks]);
@@ -79,7 +82,7 @@ export function AskingProvider({ children }: { children: React.ReactNode }) {
     (question: string, mode: Mode, people: Person[]) => {
       if (!user) return;
       // One question at a time. When one of two people is asked again, the other may finish.
-      halt((turn) => turn.question === question && !people.some((person) => person.id === turn.person.id));
+      halt(REPLACED, (turn) => turn.question === question && !people.some((person) => person.id === turn.person.id));
       next.current ||= Date.now(); // so that no key repeats one that was kept over a reload
       const asked = people.map((person): Turn => ({
         key: next.current++,

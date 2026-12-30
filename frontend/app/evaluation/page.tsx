@@ -59,8 +59,8 @@ export default function EvaluationPage() {
           <h1>Evaluation</h1>
           {summary && (
             <p>
-              {summary.questions.test} questions that nothing was tuned on. Each one was written with the sentence that
-              answers it, or as a question that has no answer. Results from {day(summary.made_at)}.
+              {summary.questions.test} questions that were kept back while building. Each one was written with the
+              sentence that answers it, or as a question that has no answer. Results from {day(summary.made_at)}.
             </p>
           )}
         </div>

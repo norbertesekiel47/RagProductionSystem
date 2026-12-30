@@ -30,9 +30,8 @@ export const quoteKey = (citation: Citation) => `${citation.chunk_id}:${citation
 /** A quote from a table has its cells between bars. They are signs of the source, not words. */
 const readable = (quote: string) => quote.replace(/^\s*\|\s*|\s*\|\s*$/g, "").replace(/\s*\|\s*/g, " · ");
 
-const FALLBACK: Partial<Record<Answer["status"], string>> = {
-  not_found: "Either no page covers it, or one does that you can't open. The app doesn't say which.",
-};
+const CLOSED_OR_NONE = "Either no page covers it, or one does that you can't open. The app doesn't say which.";
+const NONE = "You can open every page, and none seems to cover it.";
 
 /** How many of a sentence's numbers stay on one line with its last word. More than this could be wider than a phone. */
 const TOGETHER = 5;
@@ -48,18 +47,22 @@ interface Props {
   as?: string;
   /** Something above this answer says why nothing was found. */
   explained?: boolean;
+  /** Whoever was asked can open every page, so none can be hidden from them. */
+  opensAll?: boolean;
 }
 
 const EXPLAINED = "This answer never says that such a page exists. Only the note above does, because it has seen both.";
 
-export function AnswerView({ answer, totals, runId, recorded, open, onOpen, as, explained }: Props) {
+export function AnswerView({ answer, totals, runId, recorded, open, onOpen, as, explained, opensAll }: Props) {
   const quotes = numberQuotes(answer);
   return (
     <div className="answer">
       {answer.sentences.length === 0 ? (
         <>
           <p className="answer-text">{answer.text}</p>
-          {FALLBACK[answer.status] && <p className="note">{explained ? EXPLAINED : FALLBACK[answer.status]}</p>}
+          {answer.status === "not_found" && (
+            <p className="note">{explained ? EXPLAINED : opensAll ? NONE : CLOSED_OR_NONE}</p>
+          )}
           {answer.notes.map((note) => (
             <p key={note} className="note">
               {note}

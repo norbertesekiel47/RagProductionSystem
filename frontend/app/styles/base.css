@@ -224,6 +224,7 @@ th {
   border-radius: var(--r2);
   background: var(--surface-2);
   font-size: var(--t-small);
+  overflow-wrap: anywhere;
 }
 .notice.bad {
   background: var(--bad-soft);

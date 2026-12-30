@@ -6,6 +6,11 @@ loads the handbook pages. It is safe to run again.
 
 Only the web app needs a public address. It passes `/api` on to the API, so the session cookie belongs to one site.
 
+## Before the first time
+
+The server gets the code from GitHub, so what you want to run has to be there. CI has to be green for it too: open the
+Actions tab after the push and wait for the five jobs.
+
 ## One server
 
 This is the simplest way, and the one to start with. You need a server with Docker, ports 80 and 443 open, and a

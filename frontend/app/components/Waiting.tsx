@@ -15,13 +15,16 @@ export function Loading() {
   );
 }
 
-export function Problem({ text, onRetry }: { text: string; onRetry: () => void }) {
+/** What went wrong. It has a button only when trying again can help. */
+export function Problem({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
     <div className="notice bad problem" role="alert">
       <p>{text}</p>
-      <button type="button" onClick={onRetry}>
-        Try again
-      </button>
+      {onRetry && (
+        <button type="button" onClick={onRetry}>
+          Try again
+        </button>
+      )}
     </div>
   );
 }

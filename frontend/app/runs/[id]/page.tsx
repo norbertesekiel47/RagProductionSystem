@@ -49,8 +49,8 @@ function OneRun() {
   const as = useSearchParams().get("as") ?? undefined;
   // Someone else's half of a comparison. It is read as them, and the person who is signed in stays the same.
   const owner = as === session?.user?.id ? undefined : session?.people.find((person) => person.id === as);
-  const { data: run, problem, loading, reload } = useApi<Run>(`/runs/${id}`, owner?.id);
-  useTitle(run?.question);
+  const { data: run, problem, missing, loading, reload } = useApi<Run>(`/runs/${id}`, owner?.id);
+  useTitle(missing ? "Not found" : run?.question);
   const [picked, setPicked] = useState<number | null>(null);
 
   if (!run)
@@ -61,7 +61,7 @@ function OneRun() {
           All runs
         </Link>
         {loading && <Loading />}
-        {problem && <Problem text={problem} onRetry={reload} />}
+        {problem && <Problem text={problem} onRetry={missing ? undefined : reload} />}
       </div>
     );
 

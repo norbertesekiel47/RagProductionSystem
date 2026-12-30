@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { describe, expect, it, vi } from "vitest";
 import AskPage from "@/app/page";
 import { claim } from "./claim";
-import { ask, backend, inApp, NOOR, openAsk as open, pick, QUOTE } from "./handbook";
+import { ask, backend, inApp, NOOR, openAsk as open, pick, QUOTE, REFUSAL } from "./handbook";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -169,6 +169,34 @@ describe("a question that failed", () => {
     state.hold = false;
     fireEvent.click(screen.getByRole("button", { name: "Ask again" }));
     expect(await screen.findByText(claim(/Use TLS 1.3/))).toBeInTheDocument();
+  });
+
+  it("says that the next question stopped it, when nobody pressed Stop", async () => {
+    const { state, letGo } = backend();
+    await open();
+    state.hold = true;
+    await ask("Is TLS 1.2 fine?");
+    const box = screen.getByLabelText("Your question");
+    fireEvent.change(box, { target: { value: "Is TLS 1.1 fine?" } });
+    await act(async () => void fireEvent.keyDown(box, { key: "Enter" })); // the button says Stop now
+    await letGo();
+    expect(await screen.findByText("This one was stopped when you asked the next question.")).toBeInTheDocument();
+    expect(await screen.findByText(claim(/Use TLS 1.3/))).toBeInTheDocument();
+    expect(screen.queryByText("You stopped this one.")).not.toBeInTheDocument();
+  });
+});
+
+describe("an answer that was not found", () => {
+  it("may be on a closed page, except for someone who can open every page", async () => {
+    backend({ answer: { status: "not_found", sentences: [], text: REFUSAL } });
+    await open();
+    await ask("Who won the cup?");
+    expect(await screen.findByText("You can open every page, and none seems to cover it.")).toBeInTheDocument();
+    pick(NOOR);
+    await screen.findByPlaceholderText("What does Noor want to know?");
+    await ask("Who won the cup?");
+    expect(await screen.findByText(/or one does that you can't open/)).toBeInTheDocument();
+    expect(screen.queryByText(/You can open every page/)).not.toBeInTheDocument();
   });
 });
 

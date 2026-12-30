@@ -4,7 +4,7 @@ Ask a question about a company handbook. An agent searches the pages you are all
 needs to, and answers with every sentence tied to the exact words it rests on. If it can't prove an answer, it says so.
 If you may not see the page, it says the same thing as when no page exists.
 
-![One question asked as two people. The security engineer gets a verified answer with two quotes. The new hire is told that nothing was found. Above both, the reason: one quoted page is for Security only.](.github/images/ask.png)
+![One question asked as two people. The security engineer gets a verified answer with two quotes. The new hire is told that nothing was found. Above both, the reason: the two quoted pages are for Security only.](.github/images/ask.png)
 
 It runs on 78 real pages from the public GitLab handbook, 16 of them with an older version too, and has seven demo people
 who can open different parts.
@@ -16,8 +16,9 @@ sentence that answers it, or as a question that has no answer.
 
 They have been asked three times. The agent had 91% right the first time. Two faults in its checks were fixed after that, on
 [dates](evals/FAILURES.md#4-the-checker-didnt-know-what-day-it-was) and on
-[sums](evals/FAILURES.md#5-every-right-sum-was-called-not-verified). Neither was found with these questions. It had 92% both
-times since, and one plain search had 81%, 82% and 82%. The table shows the last time.
+[sums](evals/FAILURES.md#5-every-right-sum-was-called-not-verified). Neither was found with these questions. A third fault,
+[a crash on the older model](evals/FAILURES.md#6-answering-twice-in-one-turn-ended-the-run), was found with them and fixed.
+The agent had 92% both times since, and one plain search had 81%, 82% and 82%. The table shows the last time.
 
 <!-- results: systems -->
 
@@ -166,7 +167,8 @@ docker compose up
 
 Open http://localhost:3000. With no API key it plays back recorded answers and still searches live. For live answers, put
 `OPENAI_API_KEY=...` in a file called `.env` and start it again. A question costs $0.0006 on average, and the app
-stops spending at $2 a day unless you change `DAILY_BUDGET_USD`.
+stops spending at $2 a day unless you change `DAILY_BUDGET_USD`. If another program already uses one of the ports, pick others:
+`WEB_PORT=3111 API_PORT=8010 POSTGRES_PORT=5440 docker compose up`.
 
 Things to try:
 

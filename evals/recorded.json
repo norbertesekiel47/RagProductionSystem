@@ -2886,6 +2886,395 @@
  },
  {
   "user_id": "new_hire",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "not_found",
+   "sentences": [],
+   "notes": [],
+   "text": "I can't find this in the pages you can open."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 860,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 64,
+     "cost_usd": "0.0001157"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing report retention retain",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "3d32448e",
+       "score": 0.0177,
+       "ranks": {
+        "vector": 2,
+        "keyword": 5
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "62772e1f",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "4badd6c3",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "4a165f8c",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 161,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "3d32448e",
+     "c491d817",
+     "62772e1f",
+     "2fd7b3d5",
+     "4badd6c3",
+     "4a165f8c"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0177,
+       "ranks": {
+        "vector": 2,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "35277ed5",
+       "score": 0.0173,
+       "ranks": {
+        "vector": 3,
+        "keyword": 9
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "adba35f8",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "b9507bab",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      },
+      {
+       "chunk_id": "005dd8fd",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 12
+       }
+      },
+      {
+       "chunk_id": "6fd4f167",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 18
+       }
+      }
+     ]
+    },
+    "duration_ms": 283,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "2fd7b3d5",
+     "35277ed5",
+     "5f1650c6",
+     "adba35f8",
+     "b9507bab",
+     "ef0e90f6",
+     "005dd8fd",
+     "6fd4f167"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 872,
+    "usage": {
+     "input_tokens": 3666,
+     "cached_tokens": 0,
+     "output_tokens": 69,
+     "cost_usd": "0.0004011"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test annual frequency security assessment",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 7,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "65abd29c",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "35277ed5",
+       "score": 0.0158,
+       "ranks": {
+        "vector": 10,
+        "keyword": 6
+       }
+      },
+      {
+       "chunk_id": "b9507bab",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "005dd8fd",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 4
+       }
+      },
+      {
+       "chunk_id": "6fd4f167",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 18
+       }
+      }
+     ]
+    },
+    "duration_ms": 163,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "2fd7b3d5",
+     "ef0e90f6",
+     "5f1650c6",
+     "65abd29c",
+     "35277ed5",
+     "b9507bab",
+     "005dd8fd",
+     "6fd4f167"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test findings report documentation retention period",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "adba35f8",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "45676c2a",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "62772e1f",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "04ce59df",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 178,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "c491d817",
+     "adba35f8",
+     "45676c2a",
+     "62772e1f",
+     "04ce59df",
+     "2fd7b3d5"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 844,
+    "usage": {
+     "input_tokens": 6445,
+     "cached_tokens": 3540,
+     "output_tokens": 21,
+     "cost_usd": "0.0003364"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "new_hire",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -3330,395 +3719,6 @@
      "cached_tokens": 6035,
      "output_tokens": 21,
      "cost_usd": "0.00011395"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "new_hire",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "not_found",
-   "sentences": [],
-   "notes": [],
-   "text": "I can't find this in the pages you can open."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 860,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 64,
-     "cost_usd": "0.0001157"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing report retention retain",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "3d32448e",
-       "score": 0.0177,
-       "ranks": {
-        "vector": 2,
-        "keyword": 5
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "62772e1f",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "4badd6c3",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "4a165f8c",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 161,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "3d32448e",
-     "c491d817",
-     "62772e1f",
-     "2fd7b3d5",
-     "4badd6c3",
-     "4a165f8c"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0177,
-       "ranks": {
-        "vector": 2,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "35277ed5",
-       "score": 0.0173,
-       "ranks": {
-        "vector": 3,
-        "keyword": 9
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "adba35f8",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "b9507bab",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      },
-      {
-       "chunk_id": "005dd8fd",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 12
-       }
-      },
-      {
-       "chunk_id": "6fd4f167",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 18
-       }
-      }
-     ]
-    },
-    "duration_ms": 283,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "2fd7b3d5",
-     "35277ed5",
-     "5f1650c6",
-     "adba35f8",
-     "b9507bab",
-     "ef0e90f6",
-     "005dd8fd",
-     "6fd4f167"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 872,
-    "usage": {
-     "input_tokens": 3666,
-     "cached_tokens": 0,
-     "output_tokens": 69,
-     "cost_usd": "0.0004011"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test annual frequency security assessment",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 7,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "65abd29c",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "35277ed5",
-       "score": 0.0158,
-       "ranks": {
-        "vector": 10,
-        "keyword": 6
-       }
-      },
-      {
-       "chunk_id": "b9507bab",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "005dd8fd",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 4
-       }
-      },
-      {
-       "chunk_id": "6fd4f167",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 18
-       }
-      }
-     ]
-    },
-    "duration_ms": 163,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "2fd7b3d5",
-     "ef0e90f6",
-     "5f1650c6",
-     "65abd29c",
-     "35277ed5",
-     "b9507bab",
-     "005dd8fd",
-     "6fd4f167"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test findings report documentation retention period",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "adba35f8",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "45676c2a",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "62772e1f",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "04ce59df",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 178,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "c491d817",
-     "adba35f8",
-     "45676c2a",
-     "62772e1f",
-     "04ce59df",
-     "2fd7b3d5"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 844,
-    "usage": {
-     "input_tokens": 6445,
-     "cached_tokens": 3540,
-     "output_tokens": 21,
-     "cost_usd": "0.0003364"
     },
     "chunk_ids": []
    }
@@ -7323,6 +7323,489 @@
  },
  {
   "user_id": "support_engineer",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "not_found",
+   "sentences": [],
+   "notes": [],
+   "text": "I can't find this in the pages you can open."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search"
+     ]
+    },
+    "duration_ms": 585,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 27,
+     "cost_usd": "0.0000972"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency retain report",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.018,
+       "ranks": {
+        "vector": 1,
+        "keyword": 3
+       }
+      },
+      {
+       "chunk_id": "3fd51945",
+       "score": 0.0163,
+       "ranks": {
+        "vector": 6,
+        "keyword": 24
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "dc42255e",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "92ec7d4c",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "35277ed5",
+       "score": 0.0155,
+       "ranks": {
+        "vector": 11,
+        "keyword": 13
+       }
+      },
+      {
+       "chunk_id": "005dd8fd",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 23
+       }
+      },
+      {
+       "chunk_id": "6fd4f167",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 39
+       }
+      }
+     ]
+    },
+    "duration_ms": 258,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "2fd7b3d5",
+     "3fd51945",
+     "5f1650c6",
+     "dc42255e",
+     "92ec7d4c",
+     "35277ed5",
+     "005dd8fd",
+     "6fd4f167"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 871,
+    "usage": {
+     "input_tokens": 2559,
+     "cached_tokens": 0,
+     "output_tokens": 66,
+     "cost_usd": "0.0002889"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing external annual frequency",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0175,
+       "ranks": {
+        "vector": 3,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "16dda900",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "a90a20c3",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "91c0f06f",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      },
+      {
+       "chunk_id": "005dd8fd",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 3
+       }
+      },
+      {
+       "chunk_id": "6fd4f167",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 7
+       }
+      }
+     ]
+    },
+    "duration_ms": 198,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "2fd7b3d5",
+     "ef0e90f6",
+     "5f1650c6",
+     "16dda900",
+     "a90a20c3",
+     "91c0f06f",
+     "005dd8fd",
+     "6fd4f167"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test report retention period",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "adba35f8",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "e6f90962",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "d89b75f9",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "dc42255e",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "92ec7d4c",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 208,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "adba35f8",
+     "c491d817",
+     "e6f90962",
+     "d89b75f9",
+     "dc42255e",
+     "92ec7d4c"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 948,
+    "usage": {
+     "input_tokens": 5721,
+     "cached_tokens": 2433,
+     "output_tokens": 70,
+     "cost_usd": "0.00038813"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "security assessment evidence penetration test reports retention retain records",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "d89b75f9",
+       "score": 0.0175,
+       "ranks": {
+        "vector": 1,
+        "keyword": 31
+       }
+      },
+      {
+       "chunk_id": "4badd6c3",
+       "score": 0.0171,
+       "ranks": {
+        "vector": 3,
+        "keyword": 21
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "15cc9189",
+       "score": 0.0158,
+       "ranks": {
+        "vector": 8,
+        "keyword": 35
+       }
+      },
+      {
+       "chunk_id": "92ec7d4c",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 10,
+        "keyword": 15
+       }
+      }
+     ]
+    },
+    "duration_ms": 160,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "d89b75f9",
+     "4badd6c3",
+     "c491d817",
+     "15cc9189",
+     "92ec7d4c",
+     "ef0e90f6"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "security penetration testing assessment cadence external testing",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "65abd29c",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 7,
+        "keyword": 38
+       }
+      },
+      {
+       "chunk_id": "e7a9cac8",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "0a73f58b",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0155,
+       "ranks": {
+        "vector": 12,
+        "keyword": 1
+       }
+      }
+     ]
+    },
+    "duration_ms": 166,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "5f1650c6",
+     "ef0e90f6",
+     "65abd29c",
+     "e7a9cac8",
+     "0a73f58b",
+     "2fd7b3d5"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 876,
+    "usage": {
+     "input_tokens": 8108,
+     "cached_tokens": 5595,
+     "output_tokens": 21,
+     "cost_usd": "0.00031775"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "support_engineer",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -7962,489 +8445,6 @@
      "cached_tokens": 0,
      "output_tokens": 0,
      "cost_usd": "0"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "support_engineer",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "not_found",
-   "sentences": [],
-   "notes": [],
-   "text": "I can't find this in the pages you can open."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search"
-     ]
-    },
-    "duration_ms": 585,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 27,
-     "cost_usd": "0.0000972"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency retain report",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.018,
-       "ranks": {
-        "vector": 1,
-        "keyword": 3
-       }
-      },
-      {
-       "chunk_id": "3fd51945",
-       "score": 0.0163,
-       "ranks": {
-        "vector": 6,
-        "keyword": 24
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "dc42255e",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "92ec7d4c",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "35277ed5",
-       "score": 0.0155,
-       "ranks": {
-        "vector": 11,
-        "keyword": 13
-       }
-      },
-      {
-       "chunk_id": "005dd8fd",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 23
-       }
-      },
-      {
-       "chunk_id": "6fd4f167",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 39
-       }
-      }
-     ]
-    },
-    "duration_ms": 258,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "2fd7b3d5",
-     "3fd51945",
-     "5f1650c6",
-     "dc42255e",
-     "92ec7d4c",
-     "35277ed5",
-     "005dd8fd",
-     "6fd4f167"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 871,
-    "usage": {
-     "input_tokens": 2559,
-     "cached_tokens": 0,
-     "output_tokens": 66,
-     "cost_usd": "0.0002889"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing external annual frequency",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0175,
-       "ranks": {
-        "vector": 3,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "16dda900",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "a90a20c3",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "91c0f06f",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      },
-      {
-       "chunk_id": "005dd8fd",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 3
-       }
-      },
-      {
-       "chunk_id": "6fd4f167",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 7
-       }
-      }
-     ]
-    },
-    "duration_ms": 198,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "2fd7b3d5",
-     "ef0e90f6",
-     "5f1650c6",
-     "16dda900",
-     "a90a20c3",
-     "91c0f06f",
-     "005dd8fd",
-     "6fd4f167"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test report retention period",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "adba35f8",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "e6f90962",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "d89b75f9",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "dc42255e",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "92ec7d4c",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 208,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "adba35f8",
-     "c491d817",
-     "e6f90962",
-     "d89b75f9",
-     "dc42255e",
-     "92ec7d4c"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 948,
-    "usage": {
-     "input_tokens": 5721,
-     "cached_tokens": 2433,
-     "output_tokens": 70,
-     "cost_usd": "0.00038813"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "security assessment evidence penetration test reports retention retain records",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "d89b75f9",
-       "score": 0.0175,
-       "ranks": {
-        "vector": 1,
-        "keyword": 31
-       }
-      },
-      {
-       "chunk_id": "4badd6c3",
-       "score": 0.0171,
-       "ranks": {
-        "vector": 3,
-        "keyword": 21
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "15cc9189",
-       "score": 0.0158,
-       "ranks": {
-        "vector": 8,
-        "keyword": 35
-       }
-      },
-      {
-       "chunk_id": "92ec7d4c",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 10,
-        "keyword": 15
-       }
-      }
-     ]
-    },
-    "duration_ms": 160,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "d89b75f9",
-     "4badd6c3",
-     "c491d817",
-     "15cc9189",
-     "92ec7d4c",
-     "ef0e90f6"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "security penetration testing assessment cadence external testing",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "65abd29c",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 7,
-        "keyword": 38
-       }
-      },
-      {
-       "chunk_id": "e7a9cac8",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "0a73f58b",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0155,
-       "ranks": {
-        "vector": 12,
-        "keyword": 1
-       }
-      }
-     ]
-    },
-    "duration_ms": 166,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "5f1650c6",
-     "ef0e90f6",
-     "65abd29c",
-     "e7a9cac8",
-     "0a73f58b",
-     "2fd7b3d5"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 876,
-    "usage": {
-     "input_tokens": 8108,
-     "cached_tokens": 5595,
-     "output_tokens": 21,
-     "cost_usd": "0.00031775"
     },
     "chunk_ids": []
    }
@@ -11623,6 +11623,388 @@
  },
  {
   "user_id": "infra_engineer",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "not_found",
+   "sentences": [],
+   "notes": [],
+   "text": "I can't find this in the pages you can open."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 4038,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 68,
+     "cost_usd": "0.0001177"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency outside penetration test",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "bb2e77f6",
+       "score": 0.0166,
+       "ranks": {
+        "vector": 4,
+        "keyword": 38
+       }
+      },
+      {
+       "chunk_id": "4e74cb35",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0162,
+       "ranks": {
+        "vector": 8,
+        "keyword": 9
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "038ef0f8",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "4710b73c",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      }
+     ]
+    },
+    "duration_ms": 178,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "bb2e77f6",
+     "4e74cb35",
+     "2fd7b3d5",
+     "5f1650c6",
+     "038ef0f8",
+     "4710b73c"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing report retention keep report",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "da550477",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "04ce59df",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "3d32448e",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "0e6f80ff",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      },
+      {
+       "chunk_id": "9135de77",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 15
+       }
+      }
+     ]
+    },
+    "duration_ms": 177,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "da550477",
+     "2fd7b3d5",
+     "04ce59df",
+     "3d32448e",
+     "0e6f80ff",
+     "c491d817",
+     "9135de77"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1022,
+    "usage": {
+     "input_tokens": 3213,
+     "cached_tokens": 0,
+     "output_tokens": 74,
+     "cost_usd": "0.0003583"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "third-party external security assessment penetration test annual frequency",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "7fbccb7a",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "35a2e928",
+       "score": 0.0162,
+       "ranks": {
+        "vector": 8,
+        "keyword": 6
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "95adcc9f",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "62772e1f",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 10,
+        "keyword": 19
+       }
+      },
+      {
+       "chunk_id": "4a32f16a",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "9c35c89d",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 4
+       }
+      }
+     ]
+    },
+    "duration_ms": 211,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "7fbccb7a",
+     "35a2e928",
+     "5f1650c6",
+     "95adcc9f",
+     "ef0e90f6",
+     "62772e1f",
+     "4a32f16a",
+     "9c35c89d"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test findings report retained retention period security testing evidence",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "4badd6c3",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 7,
+        "keyword": 6
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "0e6f80ff",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 8,
+        "keyword": 23
+       }
+      },
+      {
+       "chunk_id": "adba35f8",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "45676c2a",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      }
+     ]
+    },
+    "duration_ms": 225,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "4badd6c3",
+     "c491d817",
+     "0e6f80ff",
+     "ef0e90f6",
+     "adba35f8",
+     "45676c2a"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 764,
+    "usage": {
+     "input_tokens": 5841,
+     "cached_tokens": 3087,
+     "output_tokens": 21,
+     "cost_usd": "0.00031677"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "infra_engineer",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -12003,388 +12385,6 @@
      "cached_tokens": 2878,
      "output_tokens": 21,
      "cost_usd": "0.00027728"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "infra_engineer",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "not_found",
-   "sentences": [],
-   "notes": [],
-   "text": "I can't find this in the pages you can open."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 4038,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 68,
-     "cost_usd": "0.0001177"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency outside penetration test",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "bb2e77f6",
-       "score": 0.0166,
-       "ranks": {
-        "vector": 4,
-        "keyword": 38
-       }
-      },
-      {
-       "chunk_id": "4e74cb35",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0162,
-       "ranks": {
-        "vector": 8,
-        "keyword": 9
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "038ef0f8",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "4710b73c",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      }
-     ]
-    },
-    "duration_ms": 178,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "bb2e77f6",
-     "4e74cb35",
-     "2fd7b3d5",
-     "5f1650c6",
-     "038ef0f8",
-     "4710b73c"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing report retention keep report",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "da550477",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "04ce59df",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "3d32448e",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "0e6f80ff",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      },
-      {
-       "chunk_id": "9135de77",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 15
-       }
-      }
-     ]
-    },
-    "duration_ms": 177,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "da550477",
-     "2fd7b3d5",
-     "04ce59df",
-     "3d32448e",
-     "0e6f80ff",
-     "c491d817",
-     "9135de77"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1022,
-    "usage": {
-     "input_tokens": 3213,
-     "cached_tokens": 0,
-     "output_tokens": 74,
-     "cost_usd": "0.0003583"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "third-party external security assessment penetration test annual frequency",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "7fbccb7a",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "35a2e928",
-       "score": 0.0162,
-       "ranks": {
-        "vector": 8,
-        "keyword": 6
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "95adcc9f",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "62772e1f",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 10,
-        "keyword": 19
-       }
-      },
-      {
-       "chunk_id": "4a32f16a",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "9c35c89d",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 4
-       }
-      }
-     ]
-    },
-    "duration_ms": 211,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "7fbccb7a",
-     "35a2e928",
-     "5f1650c6",
-     "95adcc9f",
-     "ef0e90f6",
-     "62772e1f",
-     "4a32f16a",
-     "9c35c89d"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test findings report retained retention period security testing evidence",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "4badd6c3",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 7,
-        "keyword": 6
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "0e6f80ff",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 8,
-        "keyword": 23
-       }
-      },
-      {
-       "chunk_id": "adba35f8",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "45676c2a",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      }
-     ]
-    },
-    "duration_ms": 225,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "4badd6c3",
-     "c491d817",
-     "0e6f80ff",
-     "ef0e90f6",
-     "adba35f8",
-     "45676c2a"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 764,
-    "usage": {
-     "input_tokens": 5841,
-     "cached_tokens": 3087,
-     "output_tokens": 21,
-     "cost_usd": "0.00031677"
     },
     "chunk_ids": []
    }
@@ -13286,6 +13286,281 @@
  },
  {
   "user_id": "security_engineer",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "verified",
+   "sentences": [
+    {
+     "text": "Third-party penetration testing must be performed annually, and penetration testing reports and remediation issues must be retained for 2 years.",
+     "citations": [
+      {
+       "chunk_id": "7a1105ca",
+       "quote": "Third party penetration testing must be performed annually",
+       "document_id": "security/product-security/vulnerability-management@2026-09-15",
+       "title": "Vulnerability Management",
+       "heading": "Vulnerability Management > Vulnerability Management Standard",
+       "effective_from": "2026-09-15",
+       "current": true,
+       "start": 1274,
+       "end": 1332
+      },
+      {
+       "chunk_id": "901c91c2",
+       "quote": "Penetration testing reports and remediation issues | 2 years",
+       "document_id": "security/policies_and_standards/records-retention-deletion@2026-02-12",
+       "title": "Records Retention & Disposal",
+       "heading": "Records Retention & Disposal > Retention & Disposal Requirements Procedure",
+       "effective_from": "2026-02-12",
+       "current": true,
+       "start": 1223,
+       "end": 1283
+      }
+     ],
+     "calculation": null,
+     "problems": []
+    }
+   ],
+   "notes": [],
+   "text": "Third-party penetration testing must be performed annually, and penetration testing reports and remediation issues must be retained for 2 years."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1129,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 70,
+     "cost_usd": "0.0001187"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing report retention retain report",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "e1b158af",
+       "score": 0.0175,
+       "ranks": {
+        "vector": 2,
+        "keyword": 12
+       }
+      },
+      {
+       "chunk_id": "901c91c2",
+       "score": 0.0175,
+       "ranks": {
+        "vector": 3,
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "d55dad81",
+       "score": 0.0171,
+       "ranks": {
+        "vector": 4,
+        "keyword": 7
+       }
+      },
+      {
+       "chunk_id": "df97dfd3",
+       "score": 0.017,
+       "ranks": {
+        "vector": 5,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "8fb5f90d",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "e9319332",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 8,
+        "keyword": 10
+       }
+      },
+      {
+       "chunk_id": "7a1105ca",
+       "score": 0.0,
+       "ranks": {
+        "vector": 14,
+        "keyword": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 215,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "e1b158af",
+     "901c91c2",
+     "d55dad81",
+     "df97dfd3",
+     "8fb5f90d",
+     "e9319332",
+     "7a1105ca"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency independent third-party pen test",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "7a1105ca",
+       "score": 0.018,
+       "ranks": {
+        "vector": 1,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "696fcd29",
+       "score": 0.0178,
+       "ranks": {
+        "vector": 2,
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "cdee622d",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "ef47f16e",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "e6a3b0e3",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "8fb5f90d",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      },
+      {
+       "chunk_id": "4a32f16a",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 4
+       }
+      },
+      {
+       "chunk_id": "9c35c89d",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 9
+       }
+      }
+     ]
+    },
+    "duration_ms": 216,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "7a1105ca",
+     "696fcd29",
+     "cdee622d",
+     "ef47f16e",
+     "e6a3b0e3",
+     "8fb5f90d",
+     "4a32f16a",
+     "9c35c89d"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 1047,
+    "usage": {
+     "input_tokens": 4159,
+     "cached_tokens": 0,
+     "output_tokens": 105,
+     "cost_usd": "0.0004684"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "check",
+    "name": "verify",
+    "input": {
+     "sentences": 1
+    },
+    "output": {
+     "status": "verified",
+     "problems": [],
+     "notes": []
+    },
+    "duration_ms": 1334,
+    "usage": {
+     "input_tokens": 1033,
+     "cached_tokens": 1030,
+     "output_tokens": 116,
+     "cost_usd": "0.0000686"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": true
+ },
+ {
+  "user_id": "security_engineer",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -13573,281 +13848,6 @@
      "cached_tokens": 0,
      "output_tokens": 349,
      "cost_usd": "0.0002964"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": true
- },
- {
-  "user_id": "security_engineer",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "verified",
-   "sentences": [
-    {
-     "text": "Third-party penetration testing must be performed annually, and penetration testing reports and remediation issues must be retained for 2 years.",
-     "citations": [
-      {
-       "chunk_id": "7a1105ca",
-       "quote": "Third party penetration testing must be performed annually",
-       "document_id": "security/product-security/vulnerability-management@2026-09-15",
-       "title": "Vulnerability Management",
-       "heading": "Vulnerability Management > Vulnerability Management Standard",
-       "effective_from": "2026-09-15",
-       "current": true,
-       "start": 1274,
-       "end": 1332
-      },
-      {
-       "chunk_id": "901c91c2",
-       "quote": "Penetration testing reports and remediation issues | 2 years",
-       "document_id": "security/policies_and_standards/records-retention-deletion@2026-02-12",
-       "title": "Records Retention & Disposal",
-       "heading": "Records Retention & Disposal > Retention & Disposal Requirements Procedure",
-       "effective_from": "2026-02-12",
-       "current": true,
-       "start": 1223,
-       "end": 1283
-      }
-     ],
-     "calculation": null,
-     "problems": []
-    }
-   ],
-   "notes": [],
-   "text": "Third-party penetration testing must be performed annually, and penetration testing reports and remediation issues must be retained for 2 years."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1129,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 70,
-     "cost_usd": "0.0001187"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing report retention retain report",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "e1b158af",
-       "score": 0.0175,
-       "ranks": {
-        "vector": 2,
-        "keyword": 12
-       }
-      },
-      {
-       "chunk_id": "901c91c2",
-       "score": 0.0175,
-       "ranks": {
-        "vector": 3,
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "d55dad81",
-       "score": 0.0171,
-       "ranks": {
-        "vector": 4,
-        "keyword": 7
-       }
-      },
-      {
-       "chunk_id": "df97dfd3",
-       "score": 0.017,
-       "ranks": {
-        "vector": 5,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "8fb5f90d",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "e9319332",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 8,
-        "keyword": 10
-       }
-      },
-      {
-       "chunk_id": "7a1105ca",
-       "score": 0.0,
-       "ranks": {
-        "vector": 14,
-        "keyword": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 215,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "e1b158af",
-     "901c91c2",
-     "d55dad81",
-     "df97dfd3",
-     "8fb5f90d",
-     "e9319332",
-     "7a1105ca"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency independent third-party pen test",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "7a1105ca",
-       "score": 0.018,
-       "ranks": {
-        "vector": 1,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "696fcd29",
-       "score": 0.0178,
-       "ranks": {
-        "vector": 2,
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "cdee622d",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "ef47f16e",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "e6a3b0e3",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "8fb5f90d",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      },
-      {
-       "chunk_id": "4a32f16a",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 4
-       }
-      },
-      {
-       "chunk_id": "9c35c89d",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 9
-       }
-      }
-     ]
-    },
-    "duration_ms": 216,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "7a1105ca",
-     "696fcd29",
-     "cdee622d",
-     "ef47f16e",
-     "e6a3b0e3",
-     "8fb5f90d",
-     "4a32f16a",
-     "9c35c89d"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 1047,
-    "usage": {
-     "input_tokens": 4159,
-     "cached_tokens": 0,
-     "output_tokens": 105,
-     "cost_usd": "0.0004684"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "check",
-    "name": "verify",
-    "input": {
-     "sentences": 1
-    },
-    "output": {
-     "status": "verified",
-     "problems": [],
-     "notes": []
-    },
-    "duration_ms": 1334,
-    "usage": {
-     "input_tokens": 1033,
-     "cached_tokens": 1030,
-     "output_tokens": 116,
-     "cost_usd": "0.0000686"
     },
     "chunk_ids": []
    }
@@ -20278,6 +20278,381 @@
  },
  {
   "user_id": "people_partner",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "not_found",
+   "sentences": [],
+   "notes": [],
+   "text": "I can't find this in the pages you can open."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1030,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 74,
+     "cost_usd": "0.0001207"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency independent third-party penetration testing cadence",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0169,
+       "ranks": {
+        "vector": 4,
+        "keyword": 17
+       }
+      },
+      {
+       "chunk_id": "adba35f8",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 5,
+        "keyword": 27
+       }
+      },
+      {
+       "chunk_id": "35a2e928",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 6,
+        "keyword": 15
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "34ddd5bd",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "cd727b44",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "2b941fc4",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "4a32f16a",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 4
+       }
+      }
+     ]
+    },
+    "duration_ms": 207,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "2fd7b3d5",
+     "adba35f8",
+     "35a2e928",
+     "5f1650c6",
+     "34ddd5bd",
+     "cd727b44",
+     "2b941fc4",
+     "4a32f16a"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test report retention retain report how long records",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "88f2c9e2",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "0004139b",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "562afcfb",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "e172d6f4",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "3d32448e",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 11,
+        "keyword": 17
+       }
+      }
+     ]
+    },
+    "duration_ms": 250,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "88f2c9e2",
+     "0004139b",
+     "562afcfb",
+     "e172d6f4",
+     "2fd7b3d5",
+     "3d32448e"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1212,
+    "usage": {
+     "input_tokens": 3561,
+     "cached_tokens": 0,
+     "output_tokens": 72,
+     "cost_usd": "0.0003921"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "security assessment records retention audit reports penetration test retain",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "4a165f8c",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "4badd6c3",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "fa360eea",
+       "score": 0.0158,
+       "ranks": {
+        "vector": 10,
+        "keyword": 8
+       }
+      },
+      {
+       "chunk_id": "e172d6f4",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "62772e1f",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      }
+     ]
+    },
+    "duration_ms": 228,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "4a165f8c",
+     "c491d817",
+     "4badd6c3",
+     "fa360eea",
+     "e172d6f4",
+     "62772e1f"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing external annual assessment report security testing",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "ef0e90f6",
+       "score": 0.0172,
+       "ranks": {
+        "vector": 3,
+        "keyword": 16
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0169,
+       "ranks": {
+        "vector": 5,
+        "keyword": 4
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "c79d773f",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "e7a9cac8",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "32138d44",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 230,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "ef0e90f6",
+     "2fd7b3d5",
+     "5f1650c6",
+     "c79d773f",
+     "e7a9cac8",
+     "32138d44"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 670,
+    "usage": {
+     "input_tokens": 5443,
+     "cached_tokens": 3435,
+     "output_tokens": 21,
+     "cost_usd": "0.00024565"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "people_partner",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -20903,381 +21278,6 @@
      "cached_tokens": 0,
      "output_tokens": 600,
      "cost_usd": "0.0004176"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "people_partner",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "not_found",
-   "sentences": [],
-   "notes": [],
-   "text": "I can't find this in the pages you can open."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1030,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 74,
-     "cost_usd": "0.0001207"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency independent third-party penetration testing cadence",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0169,
-       "ranks": {
-        "vector": 4,
-        "keyword": 17
-       }
-      },
-      {
-       "chunk_id": "adba35f8",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 5,
-        "keyword": 27
-       }
-      },
-      {
-       "chunk_id": "35a2e928",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 6,
-        "keyword": 15
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "34ddd5bd",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "cd727b44",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "2b941fc4",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "4a32f16a",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 4
-       }
-      }
-     ]
-    },
-    "duration_ms": 207,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "2fd7b3d5",
-     "adba35f8",
-     "35a2e928",
-     "5f1650c6",
-     "34ddd5bd",
-     "cd727b44",
-     "2b941fc4",
-     "4a32f16a"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test report retention retain report how long records",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "88f2c9e2",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "0004139b",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "562afcfb",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "e172d6f4",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "3d32448e",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 11,
-        "keyword": 17
-       }
-      }
-     ]
-    },
-    "duration_ms": 250,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "88f2c9e2",
-     "0004139b",
-     "562afcfb",
-     "e172d6f4",
-     "2fd7b3d5",
-     "3d32448e"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1212,
-    "usage": {
-     "input_tokens": 3561,
-     "cached_tokens": 0,
-     "output_tokens": 72,
-     "cost_usd": "0.0003921"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "security assessment records retention audit reports penetration test retain",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "4a165f8c",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "4badd6c3",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "fa360eea",
-       "score": 0.0158,
-       "ranks": {
-        "vector": 10,
-        "keyword": 8
-       }
-      },
-      {
-       "chunk_id": "e172d6f4",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "62772e1f",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      }
-     ]
-    },
-    "duration_ms": 228,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "4a165f8c",
-     "c491d817",
-     "4badd6c3",
-     "fa360eea",
-     "e172d6f4",
-     "62772e1f"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing external annual assessment report security testing",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "ef0e90f6",
-       "score": 0.0172,
-       "ranks": {
-        "vector": 3,
-        "keyword": 16
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0169,
-       "ranks": {
-        "vector": 5,
-        "keyword": 4
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "c79d773f",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "e7a9cac8",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "32138d44",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 230,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "ef0e90f6",
-     "2fd7b3d5",
-     "5f1650c6",
-     "c79d773f",
-     "e7a9cac8",
-     "32138d44"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 670,
-    "usage": {
-     "input_tokens": 5443,
-     "cached_tokens": 3435,
-     "output_tokens": 21,
-     "cost_usd": "0.00024565"
     },
     "chunk_ids": []
    }
@@ -25603,6 +25603,386 @@
  },
  {
   "user_id": "finance_analyst",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "not_found",
+   "sentences": [],
+   "notes": [],
+   "text": "I can't find this in the pages you can open."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1054,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 71,
+     "cost_usd": "0.0001192"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency independent third-party penetration testing",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "fb527b36",
+       "score": 0.0176,
+       "ranks": {
+        "vector": 2,
+        "keyword": 8
+       }
+      },
+      {
+       "chunk_id": "35a2e928",
+       "score": 0.0168,
+       "ranks": {
+        "vector": 4,
+        "keyword": 22
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0166,
+       "ranks": {
+        "vector": 5,
+        "keyword": 23
+       }
+      },
+      {
+       "chunk_id": "415fd09c",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 7,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "f9597cc4",
+       "score": 0.016,
+       "ranks": {
+        "vector": 8,
+        "keyword": 20
+       }
+      },
+      {
+       "chunk_id": "87099860",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "4a32f16a",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 204,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "fb527b36",
+     "35a2e928",
+     "2fd7b3d5",
+     "415fd09c",
+     "5f1650c6",
+     "f9597cc4",
+     "87099860",
+     "4a32f16a"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test report retention retain report records",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "3d32448e",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 6,
+        "keyword": 12
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "3fd51945",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 7,
+        "keyword": 25
+       }
+      },
+      {
+       "chunk_id": "45676c2a",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "04ce59df",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      }
+     ]
+    },
+    "duration_ms": 221,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "3d32448e",
+     "c491d817",
+     "2fd7b3d5",
+     "3fd51945",
+     "45676c2a",
+     "04ce59df"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 911,
+    "usage": {
+     "input_tokens": 3393,
+     "cached_tokens": 0,
+     "output_tokens": 87,
+     "cost_usd": "0.0003828"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration testing annual external test application infrastructure",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0164,
+       "ranks": {
+        "vector": 1
+       }
+      },
+      {
+       "chunk_id": "fb527b36",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "4a165f8c",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "2fd7b3d5",
+       "score": 0.0158,
+       "ranks": {
+        "vector": 10,
+        "keyword": 6
+       }
+      },
+      {
+       "chunk_id": "e7a9cac8",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "f9597cc4",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      }
+     ]
+    },
+    "duration_ms": 162,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "5f1650c6",
+     "fb527b36",
+     "4a165f8c",
+     "2fd7b3d5",
+     "e7a9cac8",
+     "f9597cc4"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "security assessment penetration testing documentation retention period",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "fb527b36",
+       "score": 0.018,
+       "ranks": {
+        "vector": 1,
+        "keyword": 4
+       }
+      },
+      {
+       "chunk_id": "1d931f87",
+       "score": 0.0176,
+       "ranks": {
+        "vector": 2,
+        "keyword": 7
+       }
+      },
+      {
+       "chunk_id": "15cc9189",
+       "score": 0.0165,
+       "ranks": {
+        "vector": 5,
+        "keyword": 26
+       }
+      },
+      {
+       "chunk_id": "c491d817",
+       "score": 0.0159,
+       "ranks": {
+        "vector": 3
+       }
+      },
+      {
+       "chunk_id": "4a165f8c",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "4badd6c3",
+       "score": 0.0155,
+       "ranks": {
+        "vector": 9,
+        "keyword": 40
+       }
+      }
+     ]
+    },
+    "duration_ms": 176,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "fb527b36",
+     "1d931f87",
+     "15cc9189",
+     "c491d817",
+     "4a165f8c",
+     "4badd6c3"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 895,
+    "usage": {
+     "input_tokens": 5397,
+     "cached_tokens": 3267,
+     "output_tokens": 21,
+     "cost_usd": "0.00025617"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "finance_analyst",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -25997,386 +26377,6 @@
      "cached_tokens": 3152,
      "output_tokens": 21,
      "cost_usd": "0.00029752"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "finance_analyst",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "not_found",
-   "sentences": [],
-   "notes": [],
-   "text": "I can't find this in the pages you can open."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1054,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 71,
-     "cost_usd": "0.0001192"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency independent third-party penetration testing",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "fb527b36",
-       "score": 0.0176,
-       "ranks": {
-        "vector": 2,
-        "keyword": 8
-       }
-      },
-      {
-       "chunk_id": "35a2e928",
-       "score": 0.0168,
-       "ranks": {
-        "vector": 4,
-        "keyword": 22
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0166,
-       "ranks": {
-        "vector": 5,
-        "keyword": 23
-       }
-      },
-      {
-       "chunk_id": "415fd09c",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 7,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "f9597cc4",
-       "score": 0.016,
-       "ranks": {
-        "vector": 8,
-        "keyword": 20
-       }
-      },
-      {
-       "chunk_id": "87099860",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "4a32f16a",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 204,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "fb527b36",
-     "35a2e928",
-     "2fd7b3d5",
-     "415fd09c",
-     "5f1650c6",
-     "f9597cc4",
-     "87099860",
-     "4a32f16a"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test report retention retain report records",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "3d32448e",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 6,
-        "keyword": 12
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "3fd51945",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 7,
-        "keyword": 25
-       }
-      },
-      {
-       "chunk_id": "45676c2a",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "04ce59df",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      }
-     ]
-    },
-    "duration_ms": 221,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "3d32448e",
-     "c491d817",
-     "2fd7b3d5",
-     "3fd51945",
-     "45676c2a",
-     "04ce59df"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 911,
-    "usage": {
-     "input_tokens": 3393,
-     "cached_tokens": 0,
-     "output_tokens": 87,
-     "cost_usd": "0.0003828"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration testing annual external test application infrastructure",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0164,
-       "ranks": {
-        "vector": 1
-       }
-      },
-      {
-       "chunk_id": "fb527b36",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "4a165f8c",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "2fd7b3d5",
-       "score": 0.0158,
-       "ranks": {
-        "vector": 10,
-        "keyword": 6
-       }
-      },
-      {
-       "chunk_id": "e7a9cac8",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "f9597cc4",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      }
-     ]
-    },
-    "duration_ms": 162,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "5f1650c6",
-     "fb527b36",
-     "4a165f8c",
-     "2fd7b3d5",
-     "e7a9cac8",
-     "f9597cc4"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "security assessment penetration testing documentation retention period",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "fb527b36",
-       "score": 0.018,
-       "ranks": {
-        "vector": 1,
-        "keyword": 4
-       }
-      },
-      {
-       "chunk_id": "1d931f87",
-       "score": 0.0176,
-       "ranks": {
-        "vector": 2,
-        "keyword": 7
-       }
-      },
-      {
-       "chunk_id": "15cc9189",
-       "score": 0.0165,
-       "ranks": {
-        "vector": 5,
-        "keyword": 26
-       }
-      },
-      {
-       "chunk_id": "c491d817",
-       "score": 0.0159,
-       "ranks": {
-        "vector": 3
-       }
-      },
-      {
-       "chunk_id": "4a165f8c",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "4badd6c3",
-       "score": 0.0155,
-       "ranks": {
-        "vector": 9,
-        "keyword": 40
-       }
-      }
-     ]
-    },
-    "duration_ms": 176,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "fb527b36",
-     "1d931f87",
-     "15cc9189",
-     "c491d817",
-     "4a165f8c",
-     "4badd6c3"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 895,
-    "usage": {
-     "input_tokens": 5397,
-     "cached_tokens": 3267,
-     "output_tokens": 21,
-     "cost_usd": "0.00025617"
     },
     "chunk_ids": []
    }
@@ -29265,6 +29265,281 @@
  },
  {
   "user_id": "admin",
+  "question": "How often do we need an outside pen test, and how long do we keep the report?",
+  "mode": "agent",
+  "answer": {
+   "status": "verified",
+   "sentences": [
+    {
+     "text": "Third-party penetration testing must be performed annually.",
+     "citations": [
+      {
+       "chunk_id": "7a1105ca",
+       "quote": "Third party penetration testing must be performed annually",
+       "document_id": "security/product-security/vulnerability-management@2026-09-15",
+       "title": "Vulnerability Management",
+       "heading": "Vulnerability Management > Vulnerability Management Standard",
+       "effective_from": "2026-09-15",
+       "current": true,
+       "start": 1274,
+       "end": 1332
+      }
+     ],
+     "calculation": null,
+     "problems": []
+    },
+    {
+     "text": "Keep penetration testing reports and remediation issues for 2 years.",
+     "citations": [
+      {
+       "chunk_id": "901c91c2",
+       "quote": "Penetration testing reports and remediation issues | 2 years",
+       "document_id": "security/policies_and_standards/records-retention-deletion@2026-02-12",
+       "title": "Records Retention & Disposal",
+       "heading": "Records Retention & Disposal > Retention & Disposal Requirements Procedure",
+       "effective_from": "2026-02-12",
+       "current": true,
+       "start": 1223,
+       "end": 1283
+      }
+     ],
+     "calculation": null,
+     "problems": []
+    }
+   ],
+   "notes": [],
+   "text": "Third-party penetration testing must be performed annually. Keep penetration testing reports and remediation issues for 2 years."
+  },
+  "steps": [
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "search",
+      "search"
+     ]
+    },
+    "duration_ms": 1081,
+    "usage": {
+     "input_tokens": 837,
+     "cached_tokens": 0,
+     "output_tokens": 68,
+     "cost_usd": "0.0001177"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "penetration test report retention keep reports",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "e1b158af",
+       "score": 0.0178,
+       "ranks": {
+        "vector": 1,
+        "keyword": 11
+       }
+      },
+      {
+       "chunk_id": "901c91c2",
+       "score": 0.0178,
+       "ranks": {
+        "vector": 2,
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "e9319332",
+       "score": 0.0173,
+       "ranks": {
+        "vector": 3,
+        "keyword": 9
+       }
+      },
+      {
+       "chunk_id": "d55dad81",
+       "score": 0.0171,
+       "ranks": {
+        "vector": 4,
+        "keyword": 7
+       }
+      },
+      {
+       "chunk_id": "df97dfd3",
+       "score": 0.017,
+       "ranks": {
+        "vector": 5,
+        "keyword": 2
+       }
+      },
+      {
+       "chunk_id": "e7af7966",
+       "score": 0.0162,
+       "ranks": {
+        "vector": 8,
+        "keyword": 8
+       }
+      },
+      {
+       "chunk_id": "7a1105ca",
+       "score": 0.0,
+       "ranks": {
+        "vector": 23,
+        "keyword": 6
+       }
+      }
+     ]
+    },
+    "duration_ms": 181,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "e1b158af",
+     "901c91c2",
+     "e9319332",
+     "d55dad81",
+     "df97dfd3",
+     "e7af7966",
+     "7a1105ca"
+    ]
+   },
+   {
+    "kind": "tool",
+    "name": "search",
+    "input": {
+     "query": "external penetration test frequency outside penetration testing",
+     "as_of": null
+    },
+    "output": {
+     "hits": [
+      {
+       "chunk_id": "7a1105ca",
+       "score": 0.018,
+       "ranks": {
+        "vector": 1,
+        "keyword": 1
+       }
+      },
+      {
+       "chunk_id": "cdee622d",
+       "score": 0.017,
+       "ranks": {
+        "vector": 3,
+        "keyword": 26
+       }
+      },
+      {
+       "chunk_id": "ef47f16e",
+       "score": 0.0161,
+       "ranks": {
+        "vector": 2
+       }
+      },
+      {
+       "chunk_id": "5f1650c6",
+       "score": 0.0156,
+       "ranks": {
+        "vector": 4
+       }
+      },
+      {
+       "chunk_id": "54f930ec",
+       "score": 0.0154,
+       "ranks": {
+        "vector": 5
+       }
+      },
+      {
+       "chunk_id": "3675bbde",
+       "score": 0.0152,
+       "ranks": {
+        "vector": 6
+       }
+      },
+      {
+       "chunk_id": "901c91c2",
+       "score": 0.0,
+       "ranks": {
+        "keyword": 3
+       }
+      }
+     ]
+    },
+    "duration_ms": 189,
+    "usage": {
+     "input_tokens": 0,
+     "cached_tokens": 0,
+     "output_tokens": 0,
+     "cost_usd": "0"
+    },
+    "chunk_ids": [
+     "7a1105ca",
+     "cdee622d",
+     "ef47f16e",
+     "5f1650c6",
+     "54f930ec",
+     "3675bbde",
+     "901c91c2"
+    ]
+   },
+   {
+    "kind": "model",
+    "name": "decide",
+    "input": {
+     "last_step": false
+    },
+    "output": {
+     "calls": [
+      "finish"
+     ]
+    },
+    "duration_ms": 1197,
+    "usage": {
+     "input_tokens": 3899,
+     "cached_tokens": 0,
+     "output_tokens": 114,
+     "cost_usd": "0.0004469"
+    },
+    "chunk_ids": []
+   },
+   {
+    "kind": "check",
+    "name": "verify",
+    "input": {
+     "sentences": 2
+    },
+    "output": {
+     "status": "verified",
+     "problems": [],
+     "notes": []
+    },
+    "duration_ms": 1377,
+    "usage": {
+     "input_tokens": 1050,
+     "cached_tokens": 0,
+     "output_tokens": 72,
+     "cost_usd": "0.000141"
+    },
+    "chunk_ids": []
+   }
+  ],
+  "suggested": false
+ },
+ {
+  "user_id": "admin",
   "question": "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
   "mode": "agent",
   "answer": {
@@ -29781,281 +30056,6 @@
      "cached_tokens": 0,
      "output_tokens": 204,
      "cost_usd": "0.0002584"
-    },
-    "chunk_ids": []
-   }
-  ],
-  "suggested": false
- },
- {
-  "user_id": "admin",
-  "question": "How often do we need an outside pen test, and how long do we keep the report?",
-  "mode": "agent",
-  "answer": {
-   "status": "verified",
-   "sentences": [
-    {
-     "text": "Third-party penetration testing must be performed annually.",
-     "citations": [
-      {
-       "chunk_id": "7a1105ca",
-       "quote": "Third party penetration testing must be performed annually",
-       "document_id": "security/product-security/vulnerability-management@2026-09-15",
-       "title": "Vulnerability Management",
-       "heading": "Vulnerability Management > Vulnerability Management Standard",
-       "effective_from": "2026-09-15",
-       "current": true,
-       "start": 1274,
-       "end": 1332
-      }
-     ],
-     "calculation": null,
-     "problems": []
-    },
-    {
-     "text": "Keep penetration testing reports and remediation issues for 2 years.",
-     "citations": [
-      {
-       "chunk_id": "901c91c2",
-       "quote": "Penetration testing reports and remediation issues | 2 years",
-       "document_id": "security/policies_and_standards/records-retention-deletion@2026-02-12",
-       "title": "Records Retention & Disposal",
-       "heading": "Records Retention & Disposal > Retention & Disposal Requirements Procedure",
-       "effective_from": "2026-02-12",
-       "current": true,
-       "start": 1223,
-       "end": 1283
-      }
-     ],
-     "calculation": null,
-     "problems": []
-    }
-   ],
-   "notes": [],
-   "text": "Third-party penetration testing must be performed annually. Keep penetration testing reports and remediation issues for 2 years."
-  },
-  "steps": [
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "search",
-      "search"
-     ]
-    },
-    "duration_ms": 1081,
-    "usage": {
-     "input_tokens": 837,
-     "cached_tokens": 0,
-     "output_tokens": 68,
-     "cost_usd": "0.0001177"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "penetration test report retention keep reports",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "e1b158af",
-       "score": 0.0178,
-       "ranks": {
-        "vector": 1,
-        "keyword": 11
-       }
-      },
-      {
-       "chunk_id": "901c91c2",
-       "score": 0.0178,
-       "ranks": {
-        "vector": 2,
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "e9319332",
-       "score": 0.0173,
-       "ranks": {
-        "vector": 3,
-        "keyword": 9
-       }
-      },
-      {
-       "chunk_id": "d55dad81",
-       "score": 0.0171,
-       "ranks": {
-        "vector": 4,
-        "keyword": 7
-       }
-      },
-      {
-       "chunk_id": "df97dfd3",
-       "score": 0.017,
-       "ranks": {
-        "vector": 5,
-        "keyword": 2
-       }
-      },
-      {
-       "chunk_id": "e7af7966",
-       "score": 0.0162,
-       "ranks": {
-        "vector": 8,
-        "keyword": 8
-       }
-      },
-      {
-       "chunk_id": "7a1105ca",
-       "score": 0.0,
-       "ranks": {
-        "vector": 23,
-        "keyword": 6
-       }
-      }
-     ]
-    },
-    "duration_ms": 181,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "e1b158af",
-     "901c91c2",
-     "e9319332",
-     "d55dad81",
-     "df97dfd3",
-     "e7af7966",
-     "7a1105ca"
-    ]
-   },
-   {
-    "kind": "tool",
-    "name": "search",
-    "input": {
-     "query": "external penetration test frequency outside penetration testing",
-     "as_of": null
-    },
-    "output": {
-     "hits": [
-      {
-       "chunk_id": "7a1105ca",
-       "score": 0.018,
-       "ranks": {
-        "vector": 1,
-        "keyword": 1
-       }
-      },
-      {
-       "chunk_id": "cdee622d",
-       "score": 0.017,
-       "ranks": {
-        "vector": 3,
-        "keyword": 26
-       }
-      },
-      {
-       "chunk_id": "ef47f16e",
-       "score": 0.0161,
-       "ranks": {
-        "vector": 2
-       }
-      },
-      {
-       "chunk_id": "5f1650c6",
-       "score": 0.0156,
-       "ranks": {
-        "vector": 4
-       }
-      },
-      {
-       "chunk_id": "54f930ec",
-       "score": 0.0154,
-       "ranks": {
-        "vector": 5
-       }
-      },
-      {
-       "chunk_id": "3675bbde",
-       "score": 0.0152,
-       "ranks": {
-        "vector": 6
-       }
-      },
-      {
-       "chunk_id": "901c91c2",
-       "score": 0.0,
-       "ranks": {
-        "keyword": 3
-       }
-      }
-     ]
-    },
-    "duration_ms": 189,
-    "usage": {
-     "input_tokens": 0,
-     "cached_tokens": 0,
-     "output_tokens": 0,
-     "cost_usd": "0"
-    },
-    "chunk_ids": [
-     "7a1105ca",
-     "cdee622d",
-     "ef47f16e",
-     "5f1650c6",
-     "54f930ec",
-     "3675bbde",
-     "901c91c2"
-    ]
-   },
-   {
-    "kind": "model",
-    "name": "decide",
-    "input": {
-     "last_step": false
-    },
-    "output": {
-     "calls": [
-      "finish"
-     ]
-    },
-    "duration_ms": 1197,
-    "usage": {
-     "input_tokens": 3899,
-     "cached_tokens": 0,
-     "output_tokens": 114,
-     "cost_usd": "0.0004469"
-    },
-    "chunk_ids": []
-   },
-   {
-    "kind": "check",
-    "name": "verify",
-    "input": {
-     "sentences": 2
-    },
-    "output": {
-     "status": "verified",
-     "problems": [],
-     "notes": []
-    },
-    "duration_ms": 1377,
-    "usage": {
-     "input_tokens": 1050,
-     "cached_tokens": 0,
-     "output_tokens": 72,
-     "cost_usd": "0.000141"
     },
     "chunk_ids": []
    }
