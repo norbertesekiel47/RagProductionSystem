@@ -2,7 +2,7 @@
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_agent_loop.py
 # defect: backend/app/agent/graph.py:68 edit: there is no limit on steps
 # exit: 1
-# digest: 0048ae2074997e35
+# digest: f124b949a0d81a4e
 FAIL  ends. a planted defect made the check fail at backend/app/agent/graph.py:68: edit: there is no limit on steps (exit 1)
                 execution_info=None,
                 server_info=server_info,
@@ -188,7 +188,7 @@ E               For troubleshooting, visit: https://docs.langchain.com/oss/pytho
 <project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/main.py:3649: GraphRecursionError
 ______________ test_no_repair_is_started_once_the_budget_is_gone _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622680_70860_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10d37fc20>, embedder=<tests.fakes.WordEmbedder object at 0x10d1c8da0>)
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639402_46658_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f4b1d90>, embedder=<tests.fakes.WordEmbedder object at 0x10f47fd70>)
 
     async def test_no_repair_is_started_once_the_budget_is_gone(small: World) -> None:
         model = ScriptedModel(searches("annual leave"), BAD)
@@ -197,10 +197,10 @@ small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622680_
 >       assert len(model.decisions) == 2
 E       assert 3 == 2
 E        +  where 3 = len([Request(instructions='You answer employees\' questions from their company\'s documents by calling tools.\n\nHow to wo...ing again if you need to.'}"}], tools=['search', 'read_more', 'compare_versions', 'calculate', 'finish'], schema=None)])
-E        +    where [Request(instructions='You answer employees\' questions from their company\'s documents by calling tools.\n\nHow to wo...ing again if you need to.'}"}], tools=['search', 'read_more', 'compare_versions', 'calculate', 'finish'], schema=None)] = <tests.fakes.ScriptedModel object at 0x10d48d7c0>.decisions
+E        +    where [Request(instructions='You answer employees\' questions from their company\'s documents by calling tools.\n\nHow to wo...ing again if you need to.'}"}], tools=['search', 'read_more', 'compare_versions', 'calculate', 'finish'], schema=None)] = <tests.fakes.ScriptedModel object at 0x10f55dcd0>.decisions
 
-tests/test_agent_loop.py:177: AssertionError
+tests/test_agent_loop.py:188: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_agent_loop.py::test_a_model_that_never_finishes_is_stopped_at_the_step_limit
 FAILED tests/test_agent_loop.py::test_no_repair_is_started_once_the_budget_is_gone
-2 failed, 33 passed in 4.98s
+2 failed, 34 passed in 20.99s

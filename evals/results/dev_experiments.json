@@ -12,7 +12,9 @@
  "dev-large-kw0.25": "Large embeddings, keyword weight 0.25",
  "dev-large-kw1": "Large embeddings, keyword weight 1",
  "dev-final-check": "Rare names get a vote",
- "dev-names2-1": "Rare names get two extra places. This is what ships",
+ "dev-names2-1": "Rare names get two extra places",
  "dev-names2-2": "The same again, with three answers lost to a stuck connection",
- "dev-date-1": "The checker is told today's date"
+ "dev-date-1": "The checker is told today's date",
+ "dev-sums-1": "Sums are worked out again by the code. This is what ships",
+ "dev-sums-2": "The same again"
 }

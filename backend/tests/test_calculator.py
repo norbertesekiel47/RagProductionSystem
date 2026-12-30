@@ -21,6 +21,12 @@ from app.agent.calculator import ExpressionError, calculate, shown
         ("10 / 4", "2.5"),
         ("100 / 3", "33.33"),
         ("90 * 100", "9000"),
+        ("1 - 99.97%", "0.0003"),
+        ("1 / 700", "0.00143"),
+        ("30 days * 24 hours/day * 60 minutes/hour", "43200"),
+        ("43,200 minutes / 30 days", "1440"),
+        ("(2 + 3) people × 20 per cent", "1"),
+        ("12 x 80", "960"),
     ],
 )
 def test_works_out(expression: str, result: str) -> None:
@@ -55,6 +61,13 @@ def test_a_number_too_big_to_show_is_an_error_too(expression: str) -> None:
         "   ",
         "1 +",
         "(" * 150 + "1" + ")" * 150,
+        "12 80",
+        "1,5 + 2",
+        "20% of 500",
+        "5 million * 2",
+        "3 squared * 2",
+        "3 times 4",
+        "12 * 80 = 960",
     ],
 )
 def test_refuses_what_is_not_arithmetic(expression: str) -> None:

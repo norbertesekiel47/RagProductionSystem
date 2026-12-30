@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 EVERYONE = "everyone"
 GROUPS = (EVERYONE, "people", "finance", "engineering", "security", "support")
-ADMIN_ONLY = "admin"  # held by the admin alone, and not one a page can be added to
 
 
 @dataclass(frozen=True)

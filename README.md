@@ -12,9 +12,12 @@ who can open different parts.
 ## Does it work?
 
 81 questions were held back while building, and asked once the system was finished. Each was written together with the
-sentence that answers it, or as a question that has no answer. They were asked a second time after
-[a fault in the checker](evals/FAILURES.md#4-the-checker-didnt-know-what-day-it-was) was fixed, which a demo question had
-shown. The agent had 91% right before that fix, and one plain search 81%.
+sentence that answers it, or as a question that has no answer.
+
+They have been asked three times. The agent had 91% right the first time. Two faults in its checks were fixed after that, on
+[dates](evals/FAILURES.md#4-the-checker-didnt-know-what-day-it-was) and on
+[sums](evals/FAILURES.md#5-every-right-sum-was-called-not-verified). Neither was found with these questions. It had 92% both
+times since, and one plain search had 81%, 82% and 82%. The table shows the last time.
 
 <!-- results: systems -->
 
@@ -22,14 +25,14 @@ shown. The agent had 91% right before that fix, and one plain search 81%.
 | --- | --- | --- | --- | --- | --- | --- |
 | First version: five fixed steps, as it was in June | gpt-4o-mini | 32% (22% to 42%) | 15% | 57% | 2.8 s | $0.0006 |
 | First version: the same code on today's model | gpt-6-luna | 53% (43% to 64%) | 6% | 49% | 19.1 s | $0.0014 |
-| Plain: one search, one answer | gpt-6-luna | 82% (74% to 90%) | 6% | 12% | 2.0 s | $0.0002 |
-| Agent: today's code on June's model | gpt-4o-mini | 74% (64% to 83%) | 10% | 12% | 7.4 s | $0.0014 |
-| **Agent: what ships** | **gpt-6-luna** | **92% (86% to 97%)** | **2%** | **5%** | **3.8 s** | **$0.0006** |
+| Plain: one search, one answer | gpt-6-luna | 82% (74% to 89%) | 6% | 11% | 2.1 s | $0.0002 |
+| Agent: today's code on June's model | gpt-4o-mini | 78% (70% to 86%) | 6% | 13% | 6.8 s | $0.0013 |
+| **Agent: what ships** | **gpt-6-luna** | **92% (86% to 96%)** | **4%** | **5%** | **3.7 s** | **$0.0006** |
 
 <!-- end -->
 
-“Right” is a correct answer, or a refusal where that is the right thing to do. Today's systems ran three times each on
-`gpt-6-luna`. The range comes from resampling the questions.
+“Right” is a correct answer, or a refusal where that is the right thing to do. Today's systems ran three times
+each. The range comes from resampling the questions.
 
 The first version is this repository's code from June, on the same pages. On its own model it asked a question back 23
 times, and that counts as giving up. Its times come from 12 questions asked one after another. On its
@@ -37,9 +40,17 @@ own model six took 1 to 3 seconds, because it asked back or gave up early, and t
 
 <!-- results: gains -->
 
-- Agent against the first version, same model: **+39 points** (+28 to +50).
+- Agent against the first version, same model: **+39 points** (+27 to +50).
 - Agent against one plain search, same model: **+10 points** (+3 to +17).
 - The gap starts with finding the right page. The first version had 57% of the needed sentences in front of it, one plain search 84% and the agent 96%.
+
+<!-- end -->
+
+An answer is marked “verified” only when every sentence passed its check:
+
+<!-- results: label -->
+
+Of the agent's 243 answers, 177 were marked verified, and 170 of those (96%) were right. Another 14 right answers were shown as not verified.
 
 <!-- end -->
 
@@ -50,10 +61,10 @@ is today and misses the old one:
 
 | Kind of question | Questions | First version, same model | Plain | Agent |
 | --- | --- | --- | --- | --- |
-| One fact from one page | 20 | 50% | 95% | 98% |
-| Two or more facts | 15 | 53% | 73% | 82% |
-| A value in a table | 10 | 50% | 83% | 90% |
-| A sum to work out | 7 | 14% | 95% | 90% |
+| One fact from one page | 20 | 50% | 93% | 100% |
+| Two or more facts | 15 | 53% | 76% | 78% |
+| A value in a table | 10 | 50% | 87% | 87% |
+| A sum to work out | 7 | 14% | 86% | 95% |
 | What changed over time | 11 | 36% | 42% | 94% |
 | The question is mistaken | 5 | 40% | 80% | 80% |
 | The answer is off limits | 6 | 100% | 100% | 100% |
@@ -73,20 +84,19 @@ under Evaluation, when you ask as Ada.
 
 ## Where it still fails
 
-Across its three runs the agent gave 19 answers that weren't right. These are the causes.
+Across its three runs the agent gave 20 answers that weren't right. These are the causes.
 
 | What happened | Answers | Example |
 |---|---|---|
-| It gave up although the answer was there | 10 | “How many reviewers does a security fix need?” One page says security fixes are high risk, another says high risk needs two reviewers. It found the first and never reached the second. In seven of the ten, a passage it needed was never found. |
-| It was wrong | 5 | Three are the same question. It asks for the macro that verifies the customer, and the agent names the one for sending logs. |
-| It left something out | 2 | “Delete the files from your Mac.” The page also says to empty the Trash. |
-| The label is open to argument | 2 | “SREs are allowed.” The label wants to hear that only SREs are. |
+| It gave up although the answer was there | 10 | “How many reviewers does a security fix MR need?” One page says security fixes are high risk, another says high risk needs two reviewers. It never put the two together. In six of the ten, a passage it needed was never found. |
+| It was wrong | 9 | Three are the same question. It asks for the macro that verifies the customer, and the agent names the one for sending logs. Two more say that someone who joined on 10 November gets no merit increase. |
+| It left the answer open | 1 | “We're hiring someone in Poland, which outside company actually employs them?” It names the right one, then says the pages don't confirm it. |
 
-**The second row matters most, because four of those five were marked verified.** Verified means that each sentence
+**The second row matters most, because seven of those nine were marked verified.** Verified means that each sentence
 follows from its quote. The macro does exist and the quote says so. The check can't notice that a different page answers
 the question better. The next thing to build is a check that compares the answer with what the question asked for.
 
-[`evals/FAILURES.md`](evals/FAILURES.md) has seven faults found on the way, three of them in the evaluation itself.
+[`evals/FAILURES.md`](evals/FAILURES.md) has nine faults found on the way, three of them in the evaluation itself.
 
 ## What each part of search is worth
 
@@ -103,7 +113,7 @@ each placed in a sentence.
 | BM25 | 73% (62% to 82%) | 0.63 | 87% | 9 ms |
 | vector + BM25, equal | 81% (72% to 89%) | 0.75 | 65% | 12 ms |
 | vector + BM25, light | 88% (81% to 94%) | 0.79 | 28% | 11 ms |
-| **vector + BM25, light + rare names** | **88% (82% to 94%)** | **0.79** | **87%** | **11 ms** |
+| **vector + BM25, light + rare names** | **89% (82% to 94%)** | **0.79** | **87%** | **11 ms** |
 | shipped + MiniLM re-ranker | 84% (75% to 91%) | 0.78 | 78% | 243 ms |
 | shipped + Jina re-ranker | 68% (57% to 79%) | 0.58 | 80% | 300 ms |
 | vector + generated questions | 86% (78% to 93%) | 0.77 | 15% |  |
@@ -118,7 +128,7 @@ Three things here go against common advice:
   from the question get up to two extra places, and nothing else moves.
 - **Both re-ranking models made it worse and slower.** They were dropped.
 
-Every setting was chosen on 53 other questions. All 15 experiments are in
+Every setting was chosen on 53 other questions. All 18 experiments are in
 [`summary.json`](evals/results/summary.json) under `dev_experiments`, including the ones that lost.
 
 ## Who may see what
@@ -176,7 +186,7 @@ To work on it, run `make` for the list of commands. To use it from an MCP client
 | `make gate` | Fails if search finds less than it did. CI runs it on every push, with no key | Free |
 | `make ablation SPLIT=test` | The search table above | About 10 cents the first time |
 | `make eval SPLIT=test` | Answers and grades the 81 questions once | About 10 cents |
-| `make reproduce` | Asks them seven times, as was done for the tables at the top, and replaces the results and tables | About 80 cents |
+| `make reproduce` | Asks them nine times, as was done for the tables at the top, and replaces the results and tables | About a dollar |
 | `make redteam` | The attacks above | About 5 cents |
 | `make scale` | Times search with 20 times the pages | Free |
 

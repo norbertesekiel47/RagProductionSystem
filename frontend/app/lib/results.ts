@@ -20,7 +20,7 @@ export interface SystemResult {
   rightly_refused: Share;
   found_evidence: Share;
   restricted_answered: { count: number; of: number };
-  verified: { count: number; right: number; of: number };
+  verified: { count: number; right: number; missed: number; of: number };
   /** How many answers the times come from. The first version was timed apart, on fewer. */
   timed: number;
   seconds_p50: number;

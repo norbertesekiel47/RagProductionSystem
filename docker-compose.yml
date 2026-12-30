@@ -10,7 +10,8 @@ x-backend: &backend
   # The API key is read from the file alone, so a key that happens to be in your shell is never spent.
   env_file: [{ path: .env, required: false }]
   environment: &environment
-    # Only the address. The app and the worker sign in as roles that own nothing, so they never see the owner's password.
+    # Only the address. The app and the worker sign in as roles that own nothing. .env may hold the passwords of all
+    # three roles, so each service below blanks the ones that aren't its own.
     OWNER_DATABASE_URL: postgresql://postgres:5432/handbook
     SESSION_SECRET: ${SESSION_SECRET:-local-development-only-change-me-please}
     DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-2.00}
@@ -49,6 +50,10 @@ services:
     <<: *backend
     restart: on-failure
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: *environment
+      POSTGRES_PASSWORD: ""
+      WORKER_ROLE_PASSWORD: ""
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
@@ -63,6 +68,11 @@ services:
     <<: *backend
     restart: on-failure
     command: python -m app.ingest.worker
+    environment:
+      <<: *environment
+      POSTGRES_PASSWORD: ""
+      APP_ROLE_PASSWORD: ""
+      SESSION_SECRET: ""
     depends_on:
       setup: { condition: service_completed_successfully }
 

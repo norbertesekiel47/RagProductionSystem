@@ -1,13 +1,13 @@
 # made by 100x verify mutate
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_verifier.py
-# defect: backend/app/agent/verify.py:119 edit: a check that failed to run counts as passed
+# defect: backend/app/agent/verify.py:135 edit: a check that failed to run counts as passed
 # exit: 1
-# digest: edbbf4b1c9ff2ca9
-FAIL  verified. a planted defect made the check fail at backend/app/agent/verify.py:119: edit: a check that failed to run counts as passed (exit 1)
+# digest: e183b976a0106064
+FAIL  verified. a planted defect made the check fail at backend/app/agent/verify.py:135: edit: a check that failed to run counts as passed (exit 1)
 E         ? --
 E         + verified
 
-tests/test_verifier.py:167: AssertionError
+tests/test_verifier.py:184: AssertionError
 ___ test_anything_but_a_clear_yes_is_unverified[a verdict with no sentence] ____
 
 said = Reply(text='{"sentences": [{"supported": true, "reason": ""}], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
@@ -68,7 +68,7 @@ E         - unverified
 E         ? --
 E         + verified
 
-tests/test_verifier.py:167: AssertionError
+tests/test_verifier.py:184: AssertionError
 _____ test_anything_but_a_clear_yes_is_unverified[a verdict that is text] ______
 
 said = Reply(text='{"sentences": ["yes"], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
@@ -129,7 +129,7 @@ E         - unverified
 E         ? --
 E         + verified
 
-tests/test_verifier.py:167: AssertionError
+tests/test_verifier.py:184: AssertionError
 _ test_anything_but_a_clear_yes_is_unverified[a sentence number that is a word] _
 
 said = Reply(text='{"sentences": [{"n": "one", "supported": true, "reason": ""}], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
@@ -190,7 +190,7 @@ E         - unverified
 E         ? --
 E         + verified
 
-tests/test_verifier.py:167: AssertionError
+tests/test_verifier.py:184: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[the model fails]
 FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[not JSON]
@@ -203,4 +203,4 @@ FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a sen
 FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a verdict with no sentence]
 FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a verdict that is text]
 FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a sentence number that is a word]
-11 failed, 27 passed in 0.82s
+11 failed, 30 passed in 0.18s

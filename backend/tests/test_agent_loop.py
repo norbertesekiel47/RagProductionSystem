@@ -107,6 +107,17 @@ async def test_an_answer_given_together_with_a_search_has_to_wait_for_the_result
 # ---------------------------------------------------------------- mistakes the model makes
 
 
+async def test_answering_twice_in_one_step_uses_the_first_and_can_still_be_repaired(small: World) -> None:
+    def twice(request: Request) -> Reply:
+        bad, good = BAD(request), GOOD(request)
+        return calls(*((call.name, call.arguments) for call in (*bad.tool_calls, *good.tool_calls)))
+
+    model = ScriptedModel(searches("annual leave"), twice, GOOD)
+    _, answer = await run(small, model)
+    assert (answer.status, answer.text) == ("verified", "You get 25 days.")
+    assert "40 is not in the quoted text" in str(model.decisions[2].items[-1]["output"])
+
+
 @pytest.mark.parametrize(
     ("tool", "arguments", "says_what"),
     [

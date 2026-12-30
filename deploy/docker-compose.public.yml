@@ -5,12 +5,10 @@
 x-public: &public
   restart: unless-stopped
 
-x-backend: &backend
-  environment: &environment
-    SESSION_SECRET: ${SESSION_SECRET:?set it in .env}
-    SECURE_COOKIES: "true"
-    TRUST_FORWARDED_FOR: "true"
-    PUBLIC_DEMO: "true"
+x-settings: &settings
+  SECURE_COOKIES: "true"
+  TRUST_FORWARDED_FOR: "true"
+  PUBLIC_DEMO: "true"
 
 services:
   postgres:
@@ -19,14 +17,20 @@ services:
 
   setup:
     environment:
-      <<: *environment
+      <<: *settings
       OWNER_DATABASE_URL: postgresql://rag:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/handbook
+      APP_ROLE_PASSWORD: ${APP_ROLE_PASSWORD:?set it in .env}
+      WORKER_ROLE_PASSWORD: ${WORKER_ROLE_PASSWORD:?set it in .env}
 
   api:
-    <<: [*public, *backend]
+    <<: *public
+    environment:
+      <<: *settings
+      SESSION_SECRET: ${SESSION_SECRET:?set it in .env}
 
   worker:
-    <<: [*public, *backend]
+    <<: *public
+    environment: *settings
 
   web:
     <<: *public

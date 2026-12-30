@@ -17,15 +17,36 @@ function pick(from: Headers, names: string[]): Headers {
   return kept;
 }
 
+// The longest page the backend takes is 200,000 characters, and JSON may write each as six.
+const LARGEST = 1_500_000;
+
+/** The body, or null when it is too long. It stops reading there, so nobody can fill the memory. */
+async function bodyOf(request: NextRequest): Promise<Blob | null> {
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  const reader = request.body?.getReader();
+  for (let part = await reader?.read(); part?.value; part = await reader?.read()) {
+    size += part.value.byteLength;
+    if (size > LARGEST) {
+      await reader?.cancel();
+      return null;
+    }
+    parts.push(part.value);
+  }
+  return new Blob(parts);
+}
+
 async function forward(request: NextRequest): Promise<Response> {
   const backend = process.env.API_URL ?? "http://127.0.0.1:8000";
   const { pathname, search } = new URL(request.url);
   const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.method !== "DELETE";
   try {
+    const body = hasBody ? await bodyOf(request) : undefined;
+    if (body === null) return Response.json({ error: "That is too long to send." }, { status: 413 });
     const reply = await fetch(`${backend}${pathname}${search}`, {
       method: request.method,
       headers: pick(request.headers, PASSED_ON),
-      body: hasBody ? await request.text() : undefined,
+      body,
       // When the reader leaves, the backend stops working on their question.
       signal: request.signal,
       cache: "no-store",

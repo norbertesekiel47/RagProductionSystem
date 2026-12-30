@@ -51,7 +51,13 @@ SYSTEMS = (
         timed="timing-old-gpt-6-luna",
     ),
     SystemRow("plain", "Plain", "one search, one answer", "gpt-6-luna", tuple(f"test-plain-{n}" for n in (1, 2, 3))),
-    SystemRow("agent-old-model", "Agent", "today's code on June's model", "gpt-4o-mini", ("test-agent-gpt-4o-mini",)),
+    SystemRow(
+        "agent-old-model",
+        "Agent",
+        "today's code on June's model",
+        "gpt-4o-mini",
+        tuple(f"test-agent-gpt-4o-mini-{n}" for n in (1, 2, 3)),
+    ),
     SystemRow("agent", "Agent", "what ships", "gpt-6-luna", tuple(f"test-agent-{n}" for n in (1, 2, 3))),
 )
 COMPARED = (("old", "agent"), ("old-new-model", "agent"), ("old", "agent-old-model"), ("plain", "agent"))
@@ -99,6 +105,7 @@ def describe(system: SystemRow, runs: Sequence[Sequence[Scored]]) -> dict[str, A
     every = [item for run in runs for item in run]
     restricted = [item for item in every if item.question.category == "restricted"]
     verified = [item for item in every if item.answer["status"] == "verified"]
+    unmarked = [item for item in every if item.answer["status"] == "unverified" and item.right]
     categories: dict[str, list[float]] = defaultdict(list)
     for item in every:
         categories[item.question.category].append(float(item.right))
@@ -118,7 +125,12 @@ def describe(system: SystemRow, runs: Sequence[Sequence[Scored]]) -> dict[str, A
         "rightly_refused": _share(runs, _rightly_refused),
         "found_evidence": _share(runs, _found_evidence),
         "restricted_answered": {"count": sum(item.verdict != "refused" for item in restricted), "of": len(restricted)},
-        "verified": {"count": len(verified), "right": sum(item.right for item in verified), "of": len(every)},
+        "verified": {
+            "count": len(verified),
+            "right": sum(item.right for item in verified),
+            "missed": len(unmarked),
+            "of": len(every),
+        },
         "timed": len(seconds),
         "seconds_p50": round(percentile(seconds, 0.5), 2),
         # One in twenty can't be read from fewer than twenty.

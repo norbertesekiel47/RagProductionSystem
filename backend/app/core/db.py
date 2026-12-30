@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Any
 
 from psycopg import AsyncConnection
@@ -33,6 +34,7 @@ class Database:
 
     def __init__(self, url: str) -> None:
         self.pool = make_pool(url)
+        self._history_closed_on: date | None = None
 
     async def open(self) -> None:
         await self.pool.open(wait=True, timeout=20)
@@ -58,9 +60,19 @@ class Database:
     @asynccontextmanager
     async def reading_as(self, user: User) -> AsyncIterator[Connection]:
         """One transaction in which the database answers as this user. The setting ends with it."""
+        await self._close_history()
         async with self.pool.connection() as connection, connection.transaction():
             await connection.execute("SELECT set_config('app.user_id', %s, true)", (user.id,))
             yield connection
+
+    async def _close_history(self) -> None:
+        """Before the first read of a day: when a stricter version of a page starts, its older ones close. It is done
+        here so that it can't be late. If it fails, nothing is read, and the next read tries again."""
+        today = date.today()
+        if self._history_closed_on != today:
+            async with self.pool.connection() as connection:
+                await connection.execute("SELECT close_history(%s)", (today,))
+            self._history_closed_on = today
 
     @asynccontextmanager
     async def anonymous(self) -> AsyncIterator[Connection]:

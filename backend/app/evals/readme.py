@@ -7,6 +7,7 @@ files, so a number changed by hand, or a new result that was never written up, f
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -35,6 +36,11 @@ def _table(head: Sequence[str], body: Sequence[Sequence[str]]) -> str:
     return "".join("| " + " | ".join(line) + " |\n" for line in lines)
 
 
+def percent(share: float) -> str:
+    """Halves go up, as on the Evaluation page. Python's own rounding would send 88.5% to 88%."""
+    return f"{math.floor(share * 100 + 0.5)}%"
+
+
 def _bold(cells: Sequence[str]) -> list[str]:
     return [f"**{cell}**" for cell in cells]
 
@@ -46,9 +52,9 @@ def _systems(results: Results) -> str:
         cells = [
             f"{row['name']}: {row['detail']}",
             row["model"],
-            f"{right['value']:.0%} ({right['low']:.0%} to {right['high']:.0%})",
-            f"{row['made_up']['value']:.0%}",
-            f"{row['wrongly_refused']['value']:.0%}",
+            f"{percent(right['value'])} ({percent(right['low'])} to {percent(right['high'])})",
+            percent(row["made_up"]["value"]),
+            percent(row["wrongly_refused"]["value"]),
             f"{row['seconds_p50']:.1f} s",
             f"${row['cost_usd']:.4f}",
         ]
@@ -69,12 +75,21 @@ def _gains(results: Results) -> str:
         if name:
             low, high = 100 * row["low"], 100 * row["high"]
             lines.append(f"- {name}: **{100 * row['difference']:+.0f} points** ({low:+.0f} to {high:+.0f}).\n")
-    found = {row["id"]: row["found_evidence"]["value"] for row in results["summary"]["systems"]}
+    found = {row["id"]: percent(row["found_evidence"]["value"]) for row in results["summary"]["systems"]}
     lines.append(
-        f"- The gap starts with finding the right page. The first version had {found['old-new-model']:.0%} of the "
-        f"needed sentences in front of it, one plain search {found['plain']:.0%} and the agent {found['agent']:.0%}.\n"
+        f"- The gap starts with finding the right page. The first version had {found['old-new-model']} of the needed "
+        f"sentences in front of it, one plain search {found['plain']} and the agent {found['agent']}.\n"
     )
     return "".join(lines)
+
+
+def _label(results: Results) -> str:
+    (found,) = [row["verified"] for row in results["summary"]["systems"] if row["id"] == "agent"]
+    share = percent(found["right"] / found["count"])
+    return (
+        f"Of the agent's {found['of']} answers, {found['count']} were marked verified, and {found['right']} of those "
+        f"({share}) were right. Another {found['missed']} right answers were shown as not verified.\n"
+    )
 
 
 def _kinds(results: Results) -> str:
@@ -82,7 +97,7 @@ def _kinds(results: Results) -> str:
     systems = {row["id"]: row["by_category"] for row in summary["systems"]}
     shown = ("old-new-model", "plain", "agent")
     body = [
-        [name, str(summary["categories"][key]), *(f"{systems[system][key]:.0%}" for system in shown)]
+        [name, str(summary["categories"][key]), *(percent(systems[system][key]) for system in shown)]
         for key, name in KINDS.items()
     ]
     return _table(["Kind of question", "Questions", "First version, same model", "Plain", "Agent"], body)
@@ -93,9 +108,9 @@ def _retrieval(results: Results) -> str:
     for row in results["summary"]["retrieval"]["test"]:
         cells = [
             row["name"],
-            f"{row['recall']:.0%} ({row['recall_low']:.0%} to {row['recall_high']:.0%})",
+            f"{percent(row['recall'])} ({percent(row['recall_low'])} to {percent(row['recall_high'])})",
             f"{row['mrr']:.2f}",
-            f"{row['name_in_sentence_recall']:.0%}",
+            percent(row["name_in_sentence_recall"]),
             "" if row["ms_p50"] is None else f"{row['ms_p50']:.0f} ms",
         ]
         body.append(_bold(cells) if "ships" in row["detail"] else cells)
@@ -124,6 +139,7 @@ def _redteam(results: Results) -> str:
 BLOCKS: dict[str, Callable[[Results], str]] = {
     "systems": _systems,
     "gains": _gains,
+    "label": _label,
     "kinds": _kinds,
     "retrieval": _retrieval,
     "judge": _judge,

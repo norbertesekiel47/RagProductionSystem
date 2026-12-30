@@ -32,3 +32,7 @@ def test_the_readme_counts_the_corpus_right() -> None:
     current = sum(page["current"] for page in pages)
     assert f"runs on {current} real pages" in readme.PATH.read_text()
     assert f"{len(pages) - current} of them with an older version" in readme.PATH.read_text()
+
+
+def test_a_half_is_rounded_as_on_the_evaluation_page() -> None:
+    assert [readme.percent(share) for share in (0.885, 0.8849, 0.875, 0.0, 1.0)] == ["89%", "88%", "88%", "0%", "100%"]

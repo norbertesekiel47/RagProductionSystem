@@ -1,5 +1,8 @@
 # Caddy gets the certificate by itself. It also replaces any X-Forwarded-For header a visitor sends with
 # the address it really saw, which is what makes TRUST_FORWARDED_FOR=true safe here.
 {$SITE_ADDRESS} {
+	request_body {
+		max_size 1500KB
+	}
 	reverse_proxy web:3000
 }

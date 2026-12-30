@@ -17,8 +17,6 @@ from app.ingest.store import (
     DocumentError,
     NewDocument,
     chunk_id,
-    narrow_history,
-    narrowed,
     prepare,
     remove,
     save,
@@ -150,10 +148,14 @@ async def test_a_short_id_that_is_taken_becomes_a_longer_one(empty: World) -> No
         (["everyone"], ["admin"], ["admin"]),
     ],
 )
-def test_an_older_version_is_open_to_no_more_people_than_the_next(
-    older: list[str], newer: list[str], expected: list[str]
+async def test_an_older_version_is_open_to_no_more_people_than_the_next(
+    empty: World, older: list[str], newer: list[str], expected: list[str]
 ) -> None:
-    assert narrowed(older, newer) == expected
+    await empty.add(page("cards", "The limit is 500 euros."), page("cards", "It is 900 euros.", day="2026-01-01"))
+    for day, groups in (("2025-01-01", older), ("2026-01-01", newer)):
+        empty.sql("UPDATE documents SET groups = %s WHERE effective_from = %s", [groups, day])
+    empty.sql("SELECT close_history('2026-01-01')")
+    assert groups_by_day(empty) == {"2025-01-01": expected, "2026-01-01": newer}
 
 
 def groups_by_day(world: World) -> dict[str, list[str]]:
@@ -181,9 +183,9 @@ async def test_a_version_that_has_not_started_closes_nothing_yet(empty: World) -
         page("cards", "The limit is 900 euros.", day=starts.isoformat(), groups=("finance",)),
     )
     assert groups_by_day(empty) == {"2025-01-01": ["everyone"], starts.isoformat(): ["finance"]}
-    async with empty.workers.connection() as connection:
-        assert await narrow_history(connection, starts - timedelta(days=1)) == 0
-        assert await narrow_history(connection, starts) == 1
+    assert empty.sql("SELECT close_history(%s)", [starts - timedelta(days=1)]) == [(0,)]
+    assert empty.sql("SELECT close_history(%s)", [starts]) == [(1,)]
+    assert empty.sql("SELECT close_history(%s)", [starts]) == [(0,)], "it was closed already"
     assert groups_by_day(empty)["2025-01-01"] == ["finance"]
 
 

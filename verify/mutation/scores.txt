@@ -14,7 +14,7 @@ The automatic edits read JavaScript and TypeScript. --edits takes a list of edit
 
 every defect
   killed    backend/app/evals/score.py:29  edit: refusing everything counts as right. exit 1
-  killed    backend/app/evals/report.py:89  edit: the best of three runs is reported. exit 1
+  killed    backend/app/evals/report.py:95  edit: the best of three runs is reported. exit 1
   killed    backend/app/evals/gate.py:58  edit: a score that was never measured passes the gate. exit 1
   killed    backend/app/evals/metrics.py:97  edit: the comparison points the wrong way. exit 1
   killed    backend/app/evals/metrics.py:29  edit: two words in common count as the quote. exit 1

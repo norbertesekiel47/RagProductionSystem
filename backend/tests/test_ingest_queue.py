@@ -246,6 +246,29 @@ async def test_a_job_that_kills_every_worker_ends_as_failed(empty: World) -> Non
     assert (failed["status"], failed["error"]) == ("failed", "every attempt lost its worker")
 
 
+@pytest.mark.parametrize("end", ["done", "failed", "lost"])
+async def test_a_job_that_ended_keeps_no_text_of_the_page(empty: World, end: str) -> None:
+    """Otherwise the text of a page would outlive its removal. A job that is tried again still needs it."""
+    await submit(empty, LEAVE_2025, max_attempts=2)
+    async with empty.workers.connection() as connection:
+        job = await queue.claim(connection, "one", lease_seconds=0 if end == "lost" else 60)
+        assert job is not None
+        if end == "done":
+            await queue.finish(connection, job, "one", {})
+        else:
+            await queue.fail(connection, job, "one", "a hiccup", retry=True)
+            assert empty.sql("SELECT payload->>'body' FROM jobs") == [(LEAVE_2025.body,)]
+            again = await queue.claim(connection, "two", lease_seconds=-1 if end == "lost" else 60)
+            assert again is not None
+            if end == "failed":
+                await queue.fail(connection, again, "two", "a hiccup", retry=True)
+            else:
+                assert await queue.claim(connection, "three") is None
+    assert empty.sql("SELECT payload ? 'body', payload->>'title', status FROM jobs") == [
+        (False, "Leave", "done" if end == "done" else "failed")
+    ]
+
+
 async def test_a_page_that_can_never_work_is_not_retried(empty: World) -> None:
     job = await submit(empty, page("empty", "# Only a heading\n"))
     await Worker(empty.workers, empty.embedder).run_one()

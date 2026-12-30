@@ -19,6 +19,11 @@ export function SystemsTable({ systems: all }: { systems: SystemResult[] }) {
       note: "how far the badge can be trusted",
       show: (s) => (s.verified.count ? `${percent(s.verified.right / s.verified.count)} of ${s.verified.count}` : "No badge"),
     },
+    {
+      label: "Right, but “not verified”",
+      note: "good answers the check held back",
+      show: (s) => (s.verified.count ? `${s.verified.missed} of ${s.verified.of}` : "No badge"),
+    },
     { label: "Typical time", note: "half the answers were faster", show: (s) => `${s.seconds_p50.toFixed(1)} s` },
     { label: "Slow answers", note: "1 in 20 took longer", show: (s) => (s.seconds_p95 === null ? "Too few" : `${s.seconds_p95.toFixed(1)} s`) },
     { label: "Cost of one answer", note: "model calls only", show: (s) => dollars(s.cost_usd) },

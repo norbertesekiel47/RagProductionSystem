@@ -13,11 +13,11 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    backend/migrations/versions/0001_init.sql:197  edit: the page policy lets everyone through. exit 1
-  killed    backend/migrations/versions/0001_init.sql:198  edit: the passage policy lets everyone through. exit 1
-  killed    backend/migrations/versions/0001_init.sql:208  edit: anyone can read the steps of any run. exit 1
-  killed    backend/migrations/versions/0001_init.sql:206  edit: a saved run stays readable after access is taken away. exit 1
-  killed    backend/migrations/versions/0001_init.sql:204  edit: anyone can open anyone's runs. exit 1
-  killed    backend/app/core/db.py:62  edit: the person stays set on the connection after their request. exit 1
+  killed    backend/migrations/versions/0001_init.sql:227  edit: the page policy lets everyone through. exit 1
+  killed    backend/migrations/versions/0001_init.sql:228  edit: the passage policy lets everyone through. exit 1
+  killed    backend/migrations/versions/0001_init.sql:238  edit: anyone can read the steps of any run. exit 1
+  killed    backend/migrations/versions/0001_init.sql:236  edit: a saved run stays readable after access is taken away. exit 1
+  killed    backend/migrations/versions/0001_init.sql:234  edit: anyone can open anyone's runs. exit 1
+  killed    backend/app/core/db.py:65  edit: the person stays set on the connection after their request. exit 1
   killed    backend/migrations/versions/0001_init.sql:182  edit: with nobody signed in, the open pages are visible. exit 1
   killed    backend/migrations/versions/0001_init.sql:86  edit: closing a page leaves its passages open. exit 1

@@ -41,7 +41,8 @@ What follows from that:
 - **The app can't raise anyone's access.** It says who is asking. It can't say which groups they are in.
 - **Taking a group away works at once.** Groups are read on every request, not stored in the token.
 - **Closing a page closes its past.** When a new version is for fewer people, the older versions close to everyone else on
-  the day it starts. Opening a page to more people doesn't open what it used to say.
+  the day it starts. The app asks the database to do that before its first read of a day, so it can't be late, and if it
+  fails nothing is read. Opening a page to more people doesn't open what it used to say.
 - **Two tabs can't mix people up.** They share one cookie, so each request also names the person its tab shows
   (`X-Acting-As`). If the cookie belongs to someone else, the API answers 409 and the tab signs its own person in again.
   The header can only cause a refusal. It never decides what may be read.
@@ -87,13 +88,15 @@ how well the index works. It says nothing about answer quality with more pages.
 
 `agent/graph.py`. It is one loop with one model, built with LangGraph. The model has five tools: `search`, `read_more`,
 `compare_versions`, `calculate` and `finish`. It has to stop at 6 steps, 60,000 tokens or 60 seconds, whichever comes
-first. When one runs out, only `finish` is offered.
+first. When one runs out, only `finish` is offered. Every call the model makes gets a reply, even one that is ignored,
+because the provider refuses a conversation with an unanswered call in it.
 
 **Checking an answer** (`agent/verify.py`). First come checks that need no model:
 
 - the quoted passage was read during this run
 - the quoted words are really in it
-- every number in the sentence is in the quote, or in a calculation whose inputs are
+- every number in the sentence is in the quote, or is the result of a calculation whose inputs are. The code works the
+  calculation out again, and shows its own result
 
 Then a second model call reads each sentence next to its passage and says whether the passage proves it, and whether
 the whole question was answered. If something fails, the agent gets one chance to fix it. An answer is called
@@ -108,8 +111,8 @@ The admin's upload becomes a row in `jobs`. A worker takes it with `FOR UPDATE S
 it keeps renewing. If the worker dies, the lease runs out and another worker takes the job. The page, its passages and
 the "done" mark are written in one transaction, so a page is never half there or added twice.
 
-Removing goes through the same queue, because only the worker may change pages. It deletes one version, and the version
-before it is in force again. The bundled pages are loaded once for each edition of the set, so one that was removed stays
+Removing goes through the same queue, because only the worker may change pages. It deletes one version and every saved run
+that read it, and the version before it is in force again. A finished job keeps no page text, so no copy is left. The bundled pages are loaded once for each edition of the set, so one that was removed stays
 removed after a restart.
 
 ## Traces, limits and spending
@@ -174,6 +177,11 @@ Format: date, what failed → why → what to do.
   narrow the older versions when a newer one starts, on that day and not only when it is added.
 - 2026-12-30 With two tabs open as two people, one tab asked as the other's person → a cookie belongs to the browser, not
   to a tab → send the person the tab shows with each request, and refuse when it isn't the cookie's.
+- 2026-12-30 The label "verified" was missing from every right sum → the model writes "12 * 80 = 960" and the check
+  refused the equals sign, and no score looked at the label → read what the model really writes, and measure the label too.
+- 2026-12-30 Two of 81 questions died with an error from the provider → the model called `finish` twice in one turn and only
+  the first call got a reply, and the stand-in model in the tests accepted that → reply to every call, and let the
+  stand-in refuse what the real one refuses.
 - 2026-12-30 The retrieval gate scored held-out questions → it loaded every question → anything that a change is adjusted
   to must load the development questions only.
 

@@ -30,6 +30,7 @@ Message = tuple[str, dict[str, Any]]
 # Five times what the dearest question in the evaluation cost. With less than this left, no answer is started.
 ROOM_FOR_ONE = Decimal("0.01")
 NO_KEY = "No API key is set."
+FOUND_NOTHING = "The search found nothing."
 LEFT = "The person stopped it, or left."
 SPENT = "Today's demo budget is used up. It resets at midnight UTC."
 PROBLEMS = {
@@ -95,7 +96,7 @@ async def _search_only(services: Services, user: User, question: str, why: str) 
     event.output, event.hits, event.duration_ms = result.for_trace, result.hits, recorder.latency_ms()
     recorder.add(event)
     yield "step_done", shown_event(event)
-    final = Answer("search_only", notes=(why,))
+    final = Answer("search_only", notes=(why,) if result.hits else (why, FOUND_NOTHING))
     async with services.database.reading_as(user) as connection:
         totals = await recorder.save(connection, final)
     yield "answer", {**final.as_dict(), "run_id": str(recorder.id), "totals": totals}

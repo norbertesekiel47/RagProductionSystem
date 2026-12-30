@@ -91,19 +91,24 @@ async def decide(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
         "calls": [call for call in reply.tool_calls if call.name != "finish"],
         "finish_id": "",
     }
-    finish = next((call for call in reply.tool_calls if call.name == "finish"), None)
-    if finish is not None and not update["calls"]:
+    finishes = [call for call in reply.tool_calls if call.name == "finish"]
+    # The provider refuses the next request unless every call in this one was answered.
+    for call in finishes[1:]:
+        update["items"].append(_tool_output(call.call_id, '{"error": "only the first finish counts"}'))
+    if finishes and not update["calls"]:
         try:
-            update["found"], update["draft"] = draft_from(finish.arguments)
+            update["found"], update["draft"] = draft_from(finishes[0].arguments)
         except (KeyError, TypeError) as error:
             raise ModelError("the reply did not fit the answer format") from error
-        update["finish_id"] = finish.call_id
+        update["finish_id"] = finishes[0].call_id
     elif last:
         # Only `finish` was on offer. Another turn would go past the budget.
         update["answer"] = Answer("stopped")
-    elif finish is not None:
+    elif finishes:
         # It asked for more reading and answered at once. Let it read, then answer.
-        update["items"].append(_tool_output(finish.call_id, '{"error": "read the other results first, then finish"}'))
+        update["items"].append(
+            _tool_output(finishes[0].call_id, '{"error": "read the other results first, then finish"}')
+        )
     return update
 
 
@@ -149,9 +154,11 @@ async def check(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
 
 
 def _send_back(state: State, problems: list[str]) -> dict[str, Any]:
-    message = {"accepted": False, "problems": problems, "next": "Fix these, searching again if you need to."}
+    message = str({"accepted": False, "problems": problems, "next": "Fix these, searching again if you need to."})
+    # A turn without any tool call leaves no call to reply to.
+    reply = _tool_output(state["finish_id"], message) if state["finish_id"] else {"role": "user", "content": message}
     return {
-        "items": [*state["items"], _tool_output(state["finish_id"], str(message))],
+        "items": [*state["items"], reply],
         "repaired": True,
         "answer": None,
     }

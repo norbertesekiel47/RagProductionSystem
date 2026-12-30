@@ -60,11 +60,11 @@ redteam: ## Attack the agent. Needs an API key and spends about 5 cents
 eval: ## Answer and grade the questions. Needs an API key and SPENDS MONEY. NAME=... SPLIT=dev|test
 	cd backend && $(UV) python -m app.evals run $(NAME) --split $(SPLIT)
 
-reproduce: ## Answer the 81 held-out questions seven times, as the README did, and replace its results and tables. About 80 cents
+reproduce: ## Answer the 81 held-out questions nine times, as the README did, and replace its results and tables. About a dollar
 	cd backend && for n in 1 2 3; do \
 	  $(UV) python -m app.evals run test-agent-$$n --split test && \
-	  $(UV) python -m app.evals run test-plain-$$n --split test --mode plain || exit 1; done
-	cd backend && $(UV) python -m app.evals run test-agent-gpt-4o-mini --split test --model gpt-4o-mini
+	  $(UV) python -m app.evals run test-plain-$$n --split test --mode plain && \
+	  $(UV) python -m app.evals run test-agent-gpt-4o-mini-$$n --split test --model gpt-4o-mini || exit 1; done
 	cd backend && $(UV) python -m app.evals report
 
 up: ## Build and run everything in Docker: http://localhost:3000

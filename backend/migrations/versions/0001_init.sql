@@ -176,12 +176,42 @@ CREATE TABLE request_counts (
 -- through functions the app cannot change. No user set means NULL, and NULL lets nothing through.
 CREATE FUNCTION current_user_id() RETURNS text LANGUAGE sql STABLE AS
     $$ SELECT nullif(current_setting('app.user_id', true), '') $$;
--- The admin also holds 'admin', the group of old versions that nobody else may open. See narrow_history in store.py.
+-- The admin also holds 'admin', the group of old versions that nobody else may open. See close_history below.
 CREATE FUNCTION current_user_groups() RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
     $$ SELECT CASE WHEN is_admin THEN groups || '{admin}' ELSE groups END
          FROM users WHERE id = nullif(current_setting('app.user_id', true), '') $$;
 CREATE FUNCTION current_user_is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
     $$ SELECT coalesce((SELECT is_admin FROM users WHERE id = nullif(current_setting('app.user_id', true), '')), false) $$;
+-- An older version is open only to people who may open the one after it, from the day that one starts. This only ever
+-- takes access away: opening a page to more people does not open what it used to say. The worker calls it when a page is
+-- saved. The app calls it before its first read of a day, for versions that were added ahead of time.
+CREATE FUNCTION close_history(today date, only_source text DEFAULT NULL) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    page record;
+    current_source text;
+    newer text[];
+    allowed text[];
+    closed integer := 0;
+BEGIN
+    FOR page IN SELECT id, source, groups FROM documents
+                 WHERE effective_from <= today AND (only_source IS NULL OR source = only_source)
+                 ORDER BY source, effective_from DESC
+    LOOP
+        allowed := CASE
+            WHEN page.source IS DISTINCT FROM current_source OR 'everyone' = ANY (newer) THEN page.groups
+            WHEN 'everyone' = ANY (page.groups) THEN newer
+            ELSE coalesce(nullif(ARRAY(SELECT g FROM unnest(page.groups) AS g WHERE g = ANY (newer)), '{}'), '{admin}')
+        END;
+        IF allowed <> page.groups THEN
+            UPDATE documents SET groups = allowed WHERE id = page.id;
+            closed := closed + 1;
+        END IF;
+        current_source := page.source;
+        newer := allowed;
+    END LOOP;
+    RETURN closed;
+END $$;
 -- How many current pages each group has. Numbers only: the demo draws the pages a person can't open as blanks.
 CREATE FUNCTION pages_per_group() RETURNS TABLE (name text, pages bigint)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
@@ -226,5 +256,6 @@ GRANT SELECT, INSERT, UPDATE ON spend, request_counts TO rag_app, rag_worker;
 GRANT DELETE ON request_counts TO rag_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON documents, chunks, chunk_terms, jobs, users TO rag_worker;
 GRANT SELECT, INSERT, DELETE ON runs, run_steps TO rag_worker;
-REVOKE ALL ON FUNCTION current_user_groups(), current_user_is_admin() FROM PUBLIC;
+REVOKE ALL ON FUNCTION current_user_groups(), current_user_is_admin(), close_history(date, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION close_history(date, text) TO rag_app, rag_worker;
 GRANT EXECUTE ON FUNCTION current_user_groups(), current_user_is_admin() TO rag_app;

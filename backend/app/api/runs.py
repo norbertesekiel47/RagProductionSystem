@@ -21,12 +21,17 @@ async def runs(services: ServicesDep, user: UserDep) -> dict[str, Any]:
 
 
 @router.get("/runs/{run_id}")
-async def run(run_id: uuid.UUID, services: ServicesDep, user: UserDep) -> dict[str, Any]:
+async def run(run_id: str, services: ServicesDep, user: UserDep) -> dict[str, Any]:
+    # The same reply for something that is no run id, a run that never existed and someone else's.
+    missing = HTTPException(404, "There is no such run among yours.")
+    try:
+        wanted = uuid.UUID(run_id)
+    except ValueError as error:
+        raise missing from error
     async with services.database.reading_as(user) as connection:
-        found = await read_run(connection, run_id)
+        found = await read_run(connection, wanted)
         if found is None:
-            # The same reply for a run that never existed and for someone else's.
-            raise HTTPException(404, "There is no such run among yours.")
+            raise missing
         passages = await load(connection, found["chunk_ids"])
     found["passages"] = {
         key: {

@@ -1,15 +1,15 @@
 # made by 100x verify mutate
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_recorded.py tests/test_api.py tests/test_budget.py
-# defect: backend/app/runs/answer.py:44 edit: questions are asked with no money left
+# defect: backend/app/runs/answer.py:45 edit: questions are asked with no money left
 # exit: 1
-# digest: bf951c03eeab6baf
-FAIL  fallback. a planted defect made the check fail at backend/app/runs/answer.py:44: edit: questions are asked with no money left (exit 1)
-....FF................................................x........          [100%]
+# digest: 526f8818a5f2dc5e
+FAIL  fallback. a planted defect made the check fail at backend/app/runs/answer.py:45: edit: questions are asked with no money left (exit 1)
+....FF.................................................x........         [100%]
 =================================== FAILURES ===================================
 _ test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked __
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632122_76151_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x112149c10>, embedder=<tests.fakes.WordEmbedder object at 0x111f86900>)
-install = <function install.<locals>.write at 0x112197ba0>
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798640218_55379_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111c15df0>, embedder=<tests.fakes.WordEmbedder object at 0x111959b20>)
+install = <function install.<locals>.write at 0x111c3aac0>
 
     async def test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked(
         small: World, install: Install
@@ -24,13 +24,13 @@ E       assert False is True
 
 tests/test_recorded.py:100: AssertionError
 ----------------------------- Captured stdout call -----------------------------
-2026-12-30 04:02:24 [error    ] ask_failed
+2026-12-30 06:17:03 [error    ] ask_failed
 Traceback (most recent call last):
   File "<project>/backend/app/api/ask.py", line 42, in stream
     async for name, data in answer(services, user, body.question, body.mode):
-  File "<project>/backend/app/runs/answer.py", line 64, in answer
+  File "<project>/backend/app/runs/answer.py", line 65, in answer
     async for event in events:
-  File "<project>/backend/app/agent/graph.py", line 210, in run_agent
+  File "<project>/backend/app/agent/graph.py", line 217, in run_agent
     async for kind, value in _GRAPH.astream(
   File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/main.py", line 3597, in astream
     async for _ in runner.atick(
@@ -50,15 +50,15 @@ Traceback (most recent call last):
   File "<project>/backend/app/agent/graph.py", line 78, in decide
     reply = await context.model.respond(
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<project>/backend/tests/fakes.py", line 71, in respond
+  File "<project>/backend/tests/fakes.py", line 72, in respond
     step = script[min(len(seen), len(script) - 1)]
            ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 IndexError: list index out of range
-During task with name 'decide' and id '8383f70a-13a4-1962-3620-e12e67b19b9e'
+During task with name 'decide' and id '62472067-db84-3c81-16d2-6d06aa47d90c'
 ___ test_with_the_budget_spent_and_no_recording_the_search_results_are_shown ___
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632122_76151_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x112149c10>, embedder=<tests.fakes.WordEmbedder object at 0x111f86900>)
-install = <function install.<locals>.write at 0x1121968e0>
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798640218_55379_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111c15df0>, embedder=<tests.fakes.WordEmbedder object at 0x111959b20>)
+install = <function install.<locals>.write at 0x111c3bec0>
 
     async def test_with_the_budget_spent_and_no_recording_the_search_results_are_shown(
         small: World, install: Install
@@ -76,13 +76,13 @@ E         Use -v to get more diff
 
 tests/test_recorded.py:112: AssertionError
 ----------------------------- Captured stdout call -----------------------------
-2026-12-30 04:02:25 [error    ] ask_failed
+2026-12-30 06:17:04 [error    ] ask_failed
 Traceback (most recent call last):
   File "<project>/backend/app/api/ask.py", line 42, in stream
     async for name, data in answer(services, user, body.question, body.mode):
-  File "<project>/backend/app/runs/answer.py", line 64, in answer
+  File "<project>/backend/app/runs/answer.py", line 65, in answer
     async for event in events:
-  File "<project>/backend/app/agent/graph.py", line 210, in run_agent
+  File "<project>/backend/app/agent/graph.py", line 217, in run_agent
     async for kind, value in _GRAPH.astream(
   File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/main.py", line 3597, in astream
     async for _ in runner.atick(
@@ -102,12 +102,12 @@ Traceback (most recent call last):
   File "<project>/backend/app/agent/graph.py", line 78, in decide
     reply = await context.model.respond(
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<project>/backend/tests/fakes.py", line 71, in respond
+  File "<project>/backend/tests/fakes.py", line 72, in respond
     step = script[min(len(seen), len(script) - 1)]
            ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 IndexError: list index out of range
-During task with name 'decide' and id '154f4394-5d7f-faa9-f1c5-5e6f5db4f1cc'
+During task with name 'decide' and id '8759dd94-3225-159c-8be2-f879d9590540'
 =========================== short test summary info ============================
 FAILED tests/test_recorded.py::test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked
 FAILED tests/test_recorded.py::test_with_the_budget_spent_and_no_recording_the_search_results_are_shown
-2 failed, 60 passed, 1 xfailed in 108.71s (0:01:48)
+2 failed, 61 passed, 1 xfailed in 20.00s

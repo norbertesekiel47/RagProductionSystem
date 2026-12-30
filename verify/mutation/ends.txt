@@ -1,11 +1,11 @@
 $ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_agent_loop.py
 mutate ends
 files backend/app/agent/graph.py
-planted 5 edits from the list you wrote.
-killed    5. The check failed on a planted defect.
+planted 8 edits from the list you wrote.
+killed    8. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     5 of 5 caught of the defects that ran, 100%.
+score     8 of 8 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -16,5 +16,8 @@ every defect
   killed    backend/app/agent/graph.py:68  edit: there is no limit on steps. exit 1
   killed    backend/app/agent/graph.py:69  edit: there is no limit on tokens. exit 1
   killed    backend/app/agent/graph.py:70  edit: no time is kept for finishing. exit 1
-  killed    backend/app/agent/graph.py:103  edit: a model that won't finish keeps going. exit 1
-  killed    backend/app/agent/graph.py:155  edit: a bad answer is sent back for ever. exit 1
+  killed    backend/app/agent/graph.py:106  edit: a model that won't finish keeps going. exit 1
+  killed    backend/app/agent/graph.py:162  edit: a bad answer is sent back for ever. exit 1
+  killed    backend/app/agent/graph.py:96  edit: a second finish in one turn gets no reply, so the provider refuses the next request. exit 1
+  killed    backend/app/agent/graph.py:159  edit: a turn without a call is answered as if there had been one. exit 1
+  killed    backend/app/agent/graph.py:107  edit: an answer given together with a search gets no reply. exit 1

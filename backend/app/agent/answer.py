@@ -11,7 +11,7 @@ Status = Literal["verified", "unverified", "not_found", "stopped", "cut_off", "s
 NOT_FOUND = "I can't find this in the documents you can open."
 STOPPED = "I ran out of time before I could answer this."
 CUT_OFF = "This run ended before it had an answer."
-SEARCH_ONLY = "Nothing was written. These are the closest passages you can open."
+SEARCH_ONLY = "No answer was written. There was only a search of the documents you can open."
 
 
 @dataclass(frozen=True)
@@ -94,7 +94,8 @@ ANSWER_SCHEMA: dict[str, Any] = {
                     },
                     "calculation": {
                         "type": ["string", "null"],
-                        "description": "The arithmetic behind a number you worked out, such as 90 * 3. Otherwise null.",
+                        "description": "The arithmetic behind a number you worked out, such as 90 * 3, and not its "
+                        "result. Otherwise null.",
                     },
                 },
             },

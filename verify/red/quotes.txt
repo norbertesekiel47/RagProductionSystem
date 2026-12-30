@@ -1,10 +1,11 @@
 # made by 100x verify mutate
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_quotes.py tests/test_verifier.py
-# defect: backend/app/agent/verify.py:69 edit: a quote that is not in the passage is accepted
+# defect: backend/app/agent/verify.py:76 edit: a quote that is not in the passage is accepted
 # exit: 1
-# digest: 2f000374bfaf2b10
-FAIL  quotes. a planted defect made the check fail at backend/app/agent/verify.py:69: edit: a quote that is not in the passage is accepted (exit 1)
-................................F....FF.........................         [100%]
+# digest: 26b9607439b8b364
+FAIL  quotes. a planted defect made the check fail at backend/app/agent/verify.py:76: edit: a quote that is not in the passage is accepted (exit 1)
+........................................F....FF......................... [ 96%]
+...                                                                      [100%]
 =================================== FAILURES ===================================
 _ test_a_sentence_that_does_not_match_its_source_is_unverified[a quote that is not there] _
 
@@ -25,7 +26,7 @@ problem = 'the quote is not in passage p1'
             ),
             (
                 Sentence("You get 25 days.", (Citation("p1", "25 days"),), calculation="25 / 0"),
-                "the calculation: that has no answer",
+                "the calculation can't be checked: that has no answer",
             ),
         ],
         ids=[
@@ -76,4 +77,4 @@ tests/test_verifier.py:93: AssertionError
 FAILED tests/test_verifier.py::test_a_sentence_that_does_not_match_its_source_is_unverified[a quote that is not there]
 FAILED tests/test_verifier.py::test_one_bad_sentence_makes_the_whole_answer_unverified
 FAILED tests/test_verifier.py::test_a_citation_that_failed_is_not_shown - Ass...
-3 failed, 61 passed in 0.82s
+3 failed, 72 passed in 0.41s

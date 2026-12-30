@@ -13,11 +13,11 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    backend/app/runs/answer.py:44  edit: questions are asked with no money left. exit 1
-  killed    backend/app/runs/answer.py:57  edit: a recording is shown as a fresh answer. exit 1
-  killed    backend/app/runs/answer.py:54  edit: the wrong reason is given. exit 1
-  killed    backend/app/runs/answer.py:61  edit: a recording is saved as a real run. exit 1
+  killed    backend/app/runs/answer.py:45  edit: questions are asked with no money left. exit 1
+  killed    backend/app/runs/answer.py:58  edit: a recording is shown as a fresh answer. exit 1
+  killed    backend/app/runs/answer.py:55  edit: the wrong reason is given. exit 1
+  killed    backend/app/runs/answer.py:62  edit: a recording is saved as a real run. exit 1
   killed    backend/app/runs/recorded.py:29  edit: one person is shown a recording made for another. exit 1
-  killed    backend/app/runs/answer.py:76  edit: a run whose model failed is lost, with what it cost. exit 1
-  killed    backend/app/runs/answer.py:76  edit: a question that was never asked is listed as a run. exit 1
-  killed    backend/app/runs/answer.py:83  edit: a run is lost when the visitor leaves. exit 1
+  killed    backend/app/runs/answer.py:77  edit: a run whose model failed is lost, with what it cost. exit 1
+  killed    backend/app/runs/answer.py:77  edit: a question that was never asked is listed as a run. exit 1
+  killed    backend/app/runs/answer.py:84  edit: a run is lost when the visitor leaves. exit 1

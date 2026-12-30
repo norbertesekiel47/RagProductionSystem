@@ -1,23 +1,13 @@
 # made by 100x verify mutate
-# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_queue.py
-# defect: backend/app/ingest/queue.py:59 edit: a dead worker's job is never picked up
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_queue.py tests/test_retention.py
+# defect: backend/app/ingest/queue.py:62 edit: a dead worker's job is never picked up
 # exit: 1
-# digest: d9f13c9b219a486f
-FAIL  jobs. a planted defect made the check fail at backend/app/ingest/queue.py:59: edit: a dead worker's job is never picked up (exit 1)
-                    )
-                return await cur.execute(query, prepare=prepare)
-            else:
-                return await cur.execute(query, params, prepare=prepare)
-    
-        except e._NO_TRACEBACK as ex:
->           raise ex.with_traceback(None)
-E           asyncio.exceptions.CancelledError
-
-<project>/backend/.venv/lib/python3.12/site-packages/psycopg/connection_async.py:343: CancelledError
+# digest: b7cfba9ac71f0db6
+FAIL  jobs. a planted defect made the check fail at backend/app/ingest/queue.py:62: edit: a dead worker's job is never picked up (exit 1)
 
 The above exception was the direct cause of the following exception:
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 
     async def test_a_killed_worker_is_replaced_and_the_job_is_done_once(empty: World) -> None:
         job = await submit(empty, LEAVE_2025)
@@ -47,7 +37,7 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 self = <Timeout [expired]>
 exc_type = <class 'asyncio.exceptions.CancelledError'>
-exc_val = CancelledError(), exc_tb = <traceback object at 0x111d86600>
+exc_val = CancelledError(), exc_tb = <traceback object at 0x10f839380>
 
     async def __aexit__(
         self,
@@ -73,8 +63,8 @@ E               TimeoutError
 /opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/timeouts.py:115: TimeoutError
 _____________ test_a_late_worker_whose_job_was_taken_cannot_write ______________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x111d696a0>
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f7ba0c0>
 
     async def test_a_late_worker_whose_job_was_taken_cannot_write(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:
         """The late worker holds an older reading of the job, so if it could write, the wrong text would win."""
@@ -97,7 +87,7 @@ E       assert False is True
 tests/test_ingest_queue.py:156: AssertionError
 ____ test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind _____
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 
     async def test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind(empty: World) -> None:
         await submit(empty, LEAVE_2025)
@@ -110,7 +100,7 @@ E           assert None is not None
 tests/test_ingest_queue.py:171: AssertionError
 ______ test_the_same_worker_on_an_older_attempt_is_also_locked_out[renew] ______
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 action = 'renew'
 
     @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
@@ -130,7 +120,7 @@ E       Failed: DID NOT RAISE LeaseLostError
 tests/test_ingest_queue.py:208: Failed
 _____ test_the_same_worker_on_an_older_attempt_is_also_locked_out[finish] ______
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 action = 'finish'
 
     @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
@@ -150,7 +140,7 @@ E       Failed: DID NOT RAISE LeaseLostError
 tests/test_ingest_queue.py:208: Failed
 ______ test_the_same_worker_on_an_older_attempt_is_also_locked_out[fail] _______
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 action = 'fail'
 
     @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
@@ -170,7 +160,7 @@ E       Failed: DID NOT RAISE LeaseLostError
 tests/test_ingest_queue.py:208: Failed
 ______________ test_a_job_that_kills_every_worker_ends_as_failed _______________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798634811_40558_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111d3ee10>, embedder=<tests.fakes.WordEmbedder object at 0x111ce7b60>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798639578_89951_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e1970>, embedder=<tests.fakes.WordEmbedder object at 0x10de77140>)
 
     async def test_a_job_that_kills_every_worker_ends_as_failed(empty: World) -> None:
         job = await submit(empty, LEAVE_2025, max_attempts=2)
@@ -182,12 +172,22 @@ E               assert None is not None
 tests/test_ingest_queue.py:243: AssertionError
 =============================== warnings summary ===============================
 tests/test_ingest_queue.py::test_the_page_an_admin_removes_is_gone_after_the_worker_ran
-  <project>/backend/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py:63: PytestUnraisableExceptionWarning: Exception ignored in: <coroutine object Worker.run_one at 0x111d14480>
+  <project>/backend/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py:63: PytestUnraisableExceptionWarning: Exception ignored in: <coroutine object Worker.run_one at 0x10f7bef00>
   
   Traceback (most recent call last):
-    File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/_weakrefset.py", line 88, in add
-      self.data.add(ref(item, self._remove))
-                    ^^^^^^^^^^^^^^^^^^^^^^^
+    File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py", line 190, in get_key
+      return mapping[fileobj]
+             ~~~~~~~^^^^^^^^^
+    File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py", line 74, in __getitem__
+      raise KeyError("{!r} is not registered".format(fileobj)) from None
+  KeyError: '14 is not registered'
+  
+  During handling of the above exception, another exception occurred:
+  
+  Traceback (most recent call last):
+    File "/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/selectors.py", line 192, in get_key
+      raise KeyError("{!r} is not registered".format(fileobj)) from None
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   RuntimeError: coroutine ignored GeneratorExit
   
   Enable tracemalloc to get traceback where the object was allocated.
@@ -203,4 +203,4 @@ FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_a
 FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_also_locked_out[finish]
 FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_also_locked_out[fail]
 FAILED tests/test_ingest_queue.py::test_a_job_that_kills_every_worker_ends_as_failed
-7 failed, 10 passed, 1 warning in 48.48s
+7 failed, 16 passed, 1 warning in 21.48s

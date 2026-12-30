@@ -1,10 +1,10 @@
 # made by 100x verify mutate
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_calculator.py
-# defect: backend/app/agent/calculator.py:26 edit: 5% counts as 5
+# defect: backend/app/agent/calculator.py:53 edit: 5% counts as 5
 # exit: 1
-# digest: 96f65c7198748b5d
-FAIL  sums. a planted defect made the check fail at backend/app/agent/calculator.py:26: edit: 5% counts as 5 (exit 1)
-.....FF.......................                                           [100%]
+# digest: f7d85dc6428f5b53
+FAIL  sums. a planted defect made the check fail at backend/app/agent/calculator.py:53: edit: 5% counts as 5 (exit 1)
+.....FF....F...F...........................                              [100%]
 =================================== FAILURES ===================================
 _________________________ test_works_out[5% * 200-10] __________________________
 
@@ -24,6 +24,12 @@ expression = '5% * 200', result = '10'
             ("10 / 4", "2.5"),
             ("100 / 3", "33.33"),
             ("90 * 100", "9000"),
+            ("1 - 99.97%", "0.0003"),
+            ("1 / 700", "0.00143"),
+            ("30 days * 24 hours/day * 60 minutes/hour", "43200"),
+            ("43,200 minutes / 30 days", "1440"),
+            ("(2 + 3) people × 20 per cent", "1"),
+            ("12 x 80", "960"),
         ],
     )
     def test_works_out(expression: str, result: str) -> None:
@@ -33,7 +39,7 @@ E
 E         - 10
 E         + 1000
 
-tests/test_calculator.py:27: AssertionError
+tests/test_calculator.py:33: AssertionError
 _______________________ test_works_out[200 + 12%-200.12] _______________________
 
 expression = '200 + 12%', result = '200.12'
@@ -52,6 +58,12 @@ expression = '200 + 12%', result = '200.12'
             ("10 / 4", "2.5"),
             ("100 / 3", "33.33"),
             ("90 * 100", "9000"),
+            ("1 - 99.97%", "0.0003"),
+            ("1 / 700", "0.00143"),
+            ("30 days * 24 hours/day * 60 minutes/hour", "43200"),
+            ("43,200 minutes / 30 days", "1440"),
+            ("(2 + 3) people × 20 per cent", "1"),
+            ("12 x 80", "960"),
         ],
     )
     def test_works_out(expression: str, result: str) -> None:
@@ -61,8 +73,78 @@ E
 E         - 200.12
 E         + 212
 
-tests/test_calculator.py:27: AssertionError
+tests/test_calculator.py:33: AssertionError
+______________________ test_works_out[1 - 99.97%-0.0003] _______________________
+
+expression = '1 - 99.97%', result = '0.0003'
+
+    @pytest.mark.parametrize(
+        ("expression", "result"),
+        [
+            ("2 + 3 * 4", "14"),
+            ("(2 + 3) * 4", "20"),
+            ("10 - 4 - 3", "3"),
+            ("-5 + 2", "-3"),
+            ("$1,500 * 12", "18000"),
+            ("5% * 200", "10"),
+            ("200 + 12%", "200.12"),
+            ("0.1 + 0.2", "0.3"),
+            ("10 / 4", "2.5"),
+            ("100 / 3", "33.33"),
+            ("90 * 100", "9000"),
+            ("1 - 99.97%", "0.0003"),
+            ("1 / 700", "0.00143"),
+            ("30 days * 24 hours/day * 60 minutes/hour", "43200"),
+            ("43,200 minutes / 30 days", "1440"),
+            ("(2 + 3) people × 20 per cent", "1"),
+            ("12 x 80", "960"),
+        ],
+    )
+    def test_works_out(expression: str, result: str) -> None:
+>       assert shown(calculate(expression)) == result
+E       AssertionError: assert '-98.97' == '0.0003'
+E         
+E         - 0.0003
+E         + -98.97
+
+tests/test_calculator.py:33: AssertionError
+______________ test_works_out[(2 + 3) people \xd7 20 per cent-1] _______________
+
+expression = '(2 + 3) people × 20 per cent', result = '1'
+
+    @pytest.mark.parametrize(
+        ("expression", "result"),
+        [
+            ("2 + 3 * 4", "14"),
+            ("(2 + 3) * 4", "20"),
+            ("10 - 4 - 3", "3"),
+            ("-5 + 2", "-3"),
+            ("$1,500 * 12", "18000"),
+            ("5% * 200", "10"),
+            ("200 + 12%", "200.12"),
+            ("0.1 + 0.2", "0.3"),
+            ("10 / 4", "2.5"),
+            ("100 / 3", "33.33"),
+            ("90 * 100", "9000"),
+            ("1 - 99.97%", "0.0003"),
+            ("1 / 700", "0.00143"),
+            ("30 days * 24 hours/day * 60 minutes/hour", "43200"),
+            ("43,200 minutes / 30 days", "1440"),
+            ("(2 + 3) people × 20 per cent", "1"),
+            ("12 x 80", "960"),
+        ],
+    )
+    def test_works_out(expression: str, result: str) -> None:
+>       assert shown(calculate(expression)) == result
+E       AssertionError: assert '100' == '1'
+E         
+E         - 1
+E         + 100
+
+tests/test_calculator.py:33: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_calculator.py::test_works_out[5% * 200-10] - AssertionError...
 FAILED tests/test_calculator.py::test_works_out[200 + 12%-200.12] - Assertion...
-2 failed, 28 passed in 0.76s
+FAILED tests/test_calculator.py::test_works_out[1 - 99.97%-0.0003] - Assertio...
+FAILED tests/test_calculator.py::test_works_out[(2 + 3) people \xd7 20 per cent-1]
+4 failed, 39 passed in 0.25s

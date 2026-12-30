@@ -60,7 +60,7 @@ async def test_what_is_shown_is_the_pages_wording_and_not_the_models(quote: str)
         ),
         (
             Sentence("You get 25 days.", (Citation("p1", "25 days"),), calculation="25 / 0"),
-            "the calculation: that has no answer",
+            "the calculation can't be checked: that has no answer",
         ),
     ],
     ids=[
@@ -96,6 +96,23 @@ async def test_a_citation_that_failed_is_not_shown() -> None:
 async def test_a_right_calculation_is_accepted() -> None:
     answer, _, _ = await check(Sentence("That is 50 days.", (Citation("p1", "25 days"),), calculation="25 + 25"))
     assert answer.status == "verified"
+
+
+async def test_the_sum_shown_is_the_one_worked_out_here() -> None:
+    claims = Sentence("That is 50 days.", (Citation("p1", "25 days"),), calculation="25 days + 25 days = 60 days")
+    answer, _, _ = await check(claims)
+    assert (answer.status, answer.sentences[0].calculation) == ("verified", "25 days + 25 days = 50")
+
+
+@pytest.mark.parametrize(("first", "status"), [("25 + 25 = 50", "verified"), ("25 * 2", "unverified")])
+async def test_a_later_sentence_may_go_on_from_a_result_that_passed(first: str, status: str) -> None:
+    quote = (Citation("p1", "25 days"),)
+    answer, _, _ = await check(
+        Sentence("Two years give 50 days.", quote, calculation=first),
+        Sentence("With another year it is 75.", quote, calculation="50 + 25"),
+    )
+    assert answer.status == status
+    assert bool(answer.sentences[1].problems) == (status == "unverified")
 
 
 async def test_the_numbers_in_a_table_header_count_as_quoted() -> None:

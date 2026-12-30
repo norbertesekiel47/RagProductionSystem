@@ -18,7 +18,9 @@ This set-up was tested on one machine, with `localhost` as the address. It has n
    ```
    SITE_ADDRESS=handbook.example.com
    SESSION_SECRET=      # openssl rand -hex 32
-   POSTGRES_PASSWORD=   # openssl rand -hex 24
+   POSTGRES_PASSWORD=   # openssl rand -hex 24, and a different one for each of the next two
+   APP_ROLE_PASSWORD=
+   WORKER_ROLE_PASSWORD=
    OPENAI_API_KEY=      # leave empty to serve recorded answers only
    DAILY_BUDGET_USD=1.00
    ```
@@ -40,8 +42,12 @@ This set-up was tested on one machine, with `localhost` as the address. It has n
 Caddy gets the https certificate. The API, the web app and Postgres listen only on the server's own 127.0.0.1.
 To update, pull the new code and run step 2 again.
 
-Choose `POSTGRES_PASSWORD` before the first start. Postgres reads it only when it creates its data folder. Use
-letters and digits, because the password goes into an address.
+Choose `POSTGRES_PASSWORD` before the first start. Postgres reads it only when it creates its data folder. The other two
+are set again at every start. Use letters and digits, because the passwords go into an address.
+
+Three roles use the database, and each service gets only its own password. The API reads through the access rules. The
+worker may change every page. The owner creates the tables and is used by `setup` alone. The defaults for the API and
+the worker are in this repository, so the public file refuses to start until you set your own.
 
 ## The settings that matter in public
 
@@ -55,7 +61,7 @@ letters and digits, because the password goes into an address.
 | `TRUST_FORWARDED_FOR` | `true` only behind your own proxy | See below. |
 | `DAILY_BUDGET_USD` | what you can afford to lose every day | A call that would pass it is refused before it is sent. Set a limit in your OpenAI account too. |
 | `QUESTIONS_PER_MINUTE`, `QUESTIONS_PER_DAY` | 6 and 60 | Counted for each demo person at each address. |
-| `KEEP_RUNS_DAYS` | 30 | Questions are deleted after this. Until then the admin can read all of them, and in the demo every visitor can be the admin. |
+| `KEEP_RUNS_DAYS` | 30 | Questions and finished jobs are deleted after this. Until then the admin can read all of them, and in the demo every visitor can be the admin. |
 
 **The caller's address.** With `TRUST_FORWARDED_FOR=true` the API counts questions by the last address in
 `X-Forwarded-For`. That is right behind the Caddy set-up above, because Caddy replaces the header with the address it

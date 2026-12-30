@@ -5,12 +5,15 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator
+from datetime import date, timedelta
 
+import psycopg
 import pytest
 
 from app.agent.tools import Toolbox
 from app.core.db import Database, make_pool, rows
 from app.core.settings import settings
+from app.ingest.store import remove
 from app.retrieval.search import search
 from tests.databases import as_role
 from tests.fakes import ScriptedModel, cites, searches
@@ -127,6 +130,53 @@ async def test_when_nobody_may_open_both_versions_only_the_admin_keeps_the_old_o
         async with small.client(person) as client:
             seen[person] = (await client.get("/api/documents/salaries@2025-01-01")).status_code
     assert seen == {person: 200 if person == "admin" else 404 for person in GROUPS}
+
+
+class Tomorrow(date):  # stands in for `date` in the module that asks what day it is
+    @classmethod
+    def today(cls) -> date:
+        return date.today() + timedelta(days=1)
+
+
+async def test_a_version_added_ahead_closes_the_old_one_on_its_day_with_no_worker(
+    small: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    starts = Tomorrow.today().isoformat()
+    await small.add(page("visitors", "Visitors now sign in at gate 7.", day=starts, groups=("engineering",)))
+    path = "/api/documents/visitors@2025-01-01"
+    async with small.client("new_hire") as client:
+        assert (await client.get(path)).status_code == 200, "today it is still the rule"
+        monkeypatch.setattr("app.core.db.date", Tomorrow)
+        assert (await client.get(path)).status_code == 404
+    monkeypatch.undo()
+    small.database._history_closed_on = None
+
+
+async def test_nothing_is_read_on_a_new_day_until_the_old_versions_are_closed(small: World) -> None:
+    small.database._history_closed_on = None
+    small.sql("ALTER FUNCTION close_history(date, text) RENAME TO away")
+    try:
+        with pytest.raises(psycopg.errors.UndefinedFunction):
+            async with small.database.reading_as(PEOPLE["new_hire"]):
+                pytest.fail("it was read all the same")
+    finally:
+        small.sql("ALTER FUNCTION away(date, text) RENAME TO close_history")
+    async with small.database.reading_as(PEOPLE["new_hire"]) as connection:
+        assert await rows(connection, "SELECT id FROM documents")
+
+
+async def test_removing_a_page_removes_every_run_that_read_it(small: World) -> None:
+    model = ScriptedModel(searches("senior engineer salary band"), cites("It is 95,000 to 130,000 euros.", SALARY))
+    async with small.client("people_partner", model) as client:
+        await ask(client, "What does a senior engineer earn?")
+    small.sql(
+        "INSERT INTO runs (id, user_id, question, mode, model, status, recorded) VALUES (gen_random_uuid(), "
+        "'new_hire', 'Something else', 'agent', 'none', 'not_found', false)"
+    )
+    async with small.workers.connection() as connection, connection.transaction():
+        await remove(connection, "salaries@2025-01-01")
+    assert small.sql("SELECT question FROM runs") == [("Something else",)]
+    assert small.sql("SELECT count(*) FROM run_steps") == [(0,)]
 
 
 async def test_an_access_change_reaches_every_derived_row_at_once(small: World) -> None:

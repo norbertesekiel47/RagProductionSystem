@@ -60,7 +60,7 @@ describe("a handbook page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove this version" }));
     expect(screen.getByText(/The version from 1 Jan 2025 will be in force again/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
-    expect(await screen.findByRole("button", { name: "Removing…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Removing…" })).toBeDisabled(); // at once, so a double click sends one
     expect(route.router.push).not.toHaveBeenCalled();
     job.status = "done";
     await waitFor(() => expect(route.router.push).toHaveBeenCalledWith("/pages"), { timeout: 2000 });

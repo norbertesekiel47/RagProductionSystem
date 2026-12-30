@@ -139,7 +139,7 @@ async def read_run(connection: Connection, run_id: uuid.UUID) -> dict[str, Any] 
 async def delete_old_runs(connection: Connection, days: int, now: datetime | None = None) -> int:
     """Questions can be personal, so they are not kept for ever. Runs as the worker."""
     cursor = await connection.execute(
-        "DELETE FROM runs WHERE NOT recorded AND created_at < %s::timestamptz - make_interval(days => %s)",
+        "DELETE FROM runs WHERE created_at < %s::timestamptz - make_interval(days => %s)",
         (now or datetime.now(UTC), days),
     )
     return cursor.rowcount

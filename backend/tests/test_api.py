@@ -6,6 +6,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -20,6 +21,7 @@ from app.core.session import COOKIE
 from app.core.settings import settings
 from app.llm.budget import DailyBudget
 from app.llm.model import ModelError, OpenAIModel
+from app.llm.vectors import Embedder
 from app.main import app
 from app.runs import answer as runs_answer
 from tests.fakes import NOTHING_FOUND, ScriptedModel, cites, searches
@@ -104,7 +106,7 @@ async def test_a_bad_request_gets_one_readable_error(
         ("PUT", "/api/documents", 405),
         ("GET", "/api/documents/no-such-page", 404),
         ("GET", "/api/documents/%00", 422),
-        ("GET", "/api/runs/not-an-id", 422),
+        ("GET", "/api/runs/not-an-id", 404),
         ("POST", "/api/ask", 422),
     ],
 )
@@ -173,6 +175,14 @@ async def test_without_an_api_key_the_closest_passages_are_shown_and_nothing_is_
     assert [name for name, _ in events] == ["run", "step_done", "answer"]
     assert "25 days" in events[1][1]["hits"][0]["snippet"]
     assert (events[-1][1]["status"], events[-1][1]["text"]) == ("search_only", answers.SEARCH_ONLY)
+    assert events[-1][1]["notes"] == [runs_answer.NO_KEY]
+
+
+async def test_without_an_api_key_an_empty_search_says_so(small: World) -> None:
+    keyless = replace(small, embedder=Embedder(None))  # Without a key a new question has no vector, only its words.
+    async with keyless.client("new_hire") as client:
+        events = await ask(client, "zzqx")
+    assert events[-1][1]["notes"] == [runs_answer.NO_KEY, runs_answer.FOUND_NOTHING]
 
 
 @pytest.mark.parametrize("failure", [ModelError("timed out at 10.0.0.7"), RuntimeError("password=hunter2")])

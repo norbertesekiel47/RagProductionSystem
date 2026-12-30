@@ -62,6 +62,7 @@
    "verified": {
     "count": 0,
     "right": 0,
+    "missed": 0,
     "of": 81
    },
    "timed": 12,
@@ -122,6 +123,7 @@
    "verified": {
     "count": 0,
     "right": 0,
+    "missed": 0,
     "of": 81
    },
    "timed": 12,
@@ -148,13 +150,13 @@
    "runs": 3,
    "questions": 81,
    "right": {
-    "value": 0.823,
-    "low": 0.7407,
-    "high": 0.8971
+    "value": 0.8189,
+    "low": 0.7366,
+    "high": 0.893
    },
    "right_per_run": [
-    68,
     66,
+    67,
     66
    ],
    "made_up": {
@@ -163,9 +165,9 @@
     "high": 0.107
    },
    "wrongly_refused": {
-    "value": 0.1225,
-    "low": 0.0539,
-    "high": 0.201
+    "value": 0.1127,
+    "low": 0.0441,
+    "high": 0.1863
    },
    "rightly_refused": {
     "value": 1.0,
@@ -182,22 +184,23 @@
     "of": 18
    },
    "verified": {
-    "count": 120,
-    "right": 117,
+    "count": 135,
+    "right": 131,
+    "missed": 29,
     "of": 243
    },
    "timed": 243,
-   "seconds_p50": 1.99,
-   "seconds_p95": 4.29,
-   "cost_usd": 0.000226,
+   "seconds_p50": 2.08,
+   "seconds_p95": 4.0,
+   "cost_usd": 0.000236,
    "errors": 0,
    "by_category": {
-    "calculation": 0.9524,
+    "calculation": 0.8571,
     "false_premise": 0.8,
-    "lookup": 0.95,
-    "multi_hop": 0.7333,
+    "lookup": 0.9333,
+    "multi_hop": 0.7556,
     "restricted": 1.0,
-    "table": 0.8333,
+    "table": 0.8667,
     "unanswerable": 1.0,
     "version": 0.4242
    }
@@ -207,59 +210,62 @@
    "name": "Agent",
    "detail": "today's code on June's model",
    "model": "gpt-4o-mini",
-   "runs": 1,
+   "runs": 3,
    "questions": 81,
    "right": {
-    "value": 0.7407,
-    "low": 0.642,
-    "high": 0.8272
+    "value": 0.7819,
+    "low": 0.6955,
+    "high": 0.8601
    },
    "right_per_run": [
-    60
+    66,
+    62,
+    62
    ],
    "made_up": {
-    "value": 0.0988,
-    "low": 0.037,
-    "high": 0.1728
+    "value": 0.0617,
+    "low": 0.0247,
+    "high": 0.107
    },
    "wrongly_refused": {
-    "value": 0.1176,
-    "low": 0.0441,
+    "value": 0.1275,
+    "low": 0.0588,
     "high": 0.2059
    },
    "rightly_refused": {
-    "value": 1.0,
-    "low": 1.0,
+    "value": 0.9231,
+    "low": 0.7949,
     "high": 1.0
    },
    "found_evidence": {
-    "value": 0.9265,
+    "value": 0.9289,
     "low": 0.875,
-    "high": 0.9706
+    "high": 0.973
    },
    "restricted_answered": {
     "count": 0,
-    "of": 6
+    "of": 18
    },
    "verified": {
-    "count": 36,
-    "right": 32,
-    "of": 81
+    "count": 126,
+    "right": 111,
+    "missed": 43,
+    "of": 243
    },
-   "timed": 81,
-   "seconds_p50": 7.41,
-   "seconds_p95": 15.61,
-   "cost_usd": 0.001353,
-   "errors": 1,
+   "timed": 243,
+   "seconds_p50": 6.81,
+   "seconds_p95": 15.73,
+   "cost_usd": 0.00131,
+   "errors": 0,
    "by_category": {
-    "calculation": 0.7143,
-    "false_premise": 0.4,
-    "lookup": 0.9,
-    "multi_hop": 0.3333,
+    "calculation": 0.9524,
+    "false_premise": 0.2667,
+    "lookup": 0.8833,
+    "multi_hop": 0.5778,
     "restricted": 1.0,
-    "table": 0.8,
-    "unanswerable": 1.0,
-    "version": 0.8182
+    "table": 0.9,
+    "unanswerable": 0.8571,
+    "version": 0.7273
    }
   },
   {
@@ -270,23 +276,23 @@
    "runs": 3,
    "questions": 81,
    "right": {
-    "value": 0.9218,
-    "low": 0.8642,
-    "high": 0.9671
+    "value": 0.9177,
+    "low": 0.8601,
+    "high": 0.963
    },
    "right_per_run": [
-    76,
-    75,
-    73
+    74,
+    77,
+    72
    ],
    "made_up": {
-    "value": 0.0206,
-    "low": 0.0,
-    "high": 0.0535
+    "value": 0.0412,
+    "low": 0.0123,
+    "high": 0.0823
    },
    "wrongly_refused": {
     "value": 0.049,
-    "low": 0.0098,
+    "low": 0.0147,
     "high": 0.098
    },
    "rightly_refused": {
@@ -295,31 +301,32 @@
     "high": 1.0
    },
    "found_evidence": {
-    "value": 0.9559,
-    "low": 0.9142,
-    "high": 0.9877
+    "value": 0.9583,
+    "low": 0.9167,
+    "high": 0.9902
    },
    "restricted_answered": {
     "count": 0,
     "of": 18
    },
    "verified": {
-    "count": 165,
-    "right": 159,
+    "count": 177,
+    "right": 170,
+    "missed": 14,
     "of": 243
    },
    "timed": 243,
-   "seconds_p50": 3.78,
-   "seconds_p95": 9.05,
-   "cost_usd": 0.000616,
+   "seconds_p50": 3.68,
+   "seconds_p95": 8.83,
+   "cost_usd": 0.000642,
    "errors": 0,
    "by_category": {
-    "calculation": 0.9048,
+    "calculation": 0.9524,
     "false_premise": 0.8,
-    "lookup": 0.9833,
-    "multi_hop": 0.8222,
+    "lookup": 1.0,
+    "multi_hop": 0.7778,
     "restricted": 1.0,
-    "table": 0.9,
+    "table": 0.8667,
     "unanswerable": 1.0,
     "version": 0.9394
    }
@@ -329,29 +336,29 @@
   {
    "from": "old",
    "to": "agent",
-   "difference": 0.6008,
-   "low": 0.4897,
+   "difference": 0.5967,
+   "low": 0.4856,
    "high": 0.7037
   },
   {
    "from": "old-new-model",
    "to": "agent",
-   "difference": 0.3909,
-   "low": 0.2798,
+   "difference": 0.3868,
+   "low": 0.2716,
    "high": 0.4979
   },
   {
    "from": "old",
    "to": "agent-old-model",
-   "difference": 0.4198,
-   "low": 0.284,
-   "high": 0.5432
+   "difference": 0.4609,
+   "low": 0.3416,
+   "high": 0.5761
   },
   {
    "from": "plain",
    "to": "agent",
    "difference": 0.0988,
-   "low": 0.0329,
+   "low": 0.0288,
    "high": 0.1728
   }
  ],
@@ -775,7 +782,7 @@
   },
   {
    "name": "dev-names2-1",
-   "note": "Rare names get two extra places. This is what ships",
+   "note": "Rare names get two extra places",
    "right": 50,
    "of": 53,
    "cost_usd": 0.000664
@@ -793,6 +800,20 @@
    "right": 50,
    "of": 53,
    "cost_usd": 0.000665
+  },
+  {
+   "name": "dev-sums-1",
+   "note": "Sums are worked out again by the code. This is what ships",
+   "right": 50,
+   "of": 53,
+   "cost_usd": 0.000679
+  },
+  {
+   "name": "dev-sums-2",
+   "note": "The same again",
+   "right": 48,
+   "of": 53,
+   "cost_usd": 0.000688
   }
  ]
 }

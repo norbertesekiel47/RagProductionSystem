@@ -13,8 +13,8 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    backend/app/agent/verify.py:119  edit: a check that failed to run counts as passed. exit 1
-  killed    backend/app/agent/verify.py:123  edit: a sentence nobody checked counts as supported. exit 1
-  killed    backend/app/agent/verify.py:130  edit: an answer that leaves out a part is called verified. exit 1
-  killed    backend/app/agent/verify.py:116  edit: of two verdicts on one sentence, the kind one wins. exit 1
-  killed    backend/app/agent/verify.py:101  edit: one bad quote among good ones goes on to the model. exit 1
+  killed    backend/app/agent/verify.py:135  edit: a check that failed to run counts as passed. exit 1
+  killed    backend/app/agent/verify.py:139  edit: a sentence nobody checked counts as supported. exit 1
+  killed    backend/app/agent/verify.py:146  edit: an answer that leaves out a part is called verified. exit 1
+  killed    backend/app/agent/verify.py:132  edit: of two verdicts on one sentence, the kind one wins. exit 1
+  killed    backend/app/agent/verify.py:117  edit: one bad quote among good ones goes on to the model. exit 1

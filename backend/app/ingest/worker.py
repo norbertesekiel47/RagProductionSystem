@@ -1,8 +1,7 @@
 """The ingestion worker: `python -m app.ingest.worker`. Run as many as you like.
 
-It also does what has to happen on a certain day, because it is the only process that is always running and
-may change rows: old questions are deleted once a day, and when a new version of a page starts, the older
-ones close to the people who can't open it."""
+Once a day it also deletes old questions and finished jobs, because this is the only process that is always
+running and may delete rows."""
 
 from __future__ import annotations
 
@@ -13,14 +12,13 @@ import signal
 import socket
 import time
 import uuid
-from datetime import date
 
 import structlog
 
 from app.core.db import Pool, make_pool
 from app.core.settings import settings
 from app.ingest import queue
-from app.ingest.store import DocumentError, NewDocument, narrow_history, prepare, remove, save
+from app.ingest.store import DocumentError, NewDocument, prepare, remove, save
 from app.llm.budget import DailyBudget
 from app.llm.model import OpenAIModel
 from app.llm.vectors import Embedder
@@ -102,38 +100,25 @@ class Worker:
                 # One lost connection must not take the worker down. There is time to try twice more.
                 log.exception("lease_not_renewed", job=str(job.id))
 
-    async def forget_old_runs(self) -> None:
+    async def forget(self) -> None:
         """With several workers each one does this. The later ones find nothing left to delete."""
         try:
             async with self._pool.connection() as connection:
-                deleted = await delete_old_runs(connection, settings.keep_runs_days)
+                runs = await delete_old_runs(connection, settings.keep_runs_days)
+                jobs = await queue.delete_old(connection, settings.keep_runs_days)
         except Exception:
             # Pages still have to be ingested. The next try is tomorrow, or at the next start.
-            log.exception("old_runs_not_deleted")
+            log.exception("old_rows_not_deleted")
         else:
-            log.info("old_runs_deleted", runs=deleted, older_than_days=settings.keep_runs_days)
-
-    async def close_history(self, today: date) -> bool:
-        """For a new version that was added before its first day. The others were dealt with as they came in."""
-        try:
-            async with self._pool.connection() as connection:
-                closed = await narrow_history(connection, today)
-        except Exception:
-            log.exception("history_not_closed")
-            return False
-        log.info("history_closed", versions=closed, today=today.isoformat())
-        return True
+            log.info("old_rows_deleted", runs=runs, jobs=jobs, older_than_days=settings.keep_runs_days)
 
     async def run_forever(
         self, stop: asyncio.Event, idle_seconds: float = 1.0, forget_every: float = DAY_SECONDS
     ) -> None:
         forget_at = time.monotonic()
-        closed_on: date | None = None
         while not stop.is_set():
-            if (today := date.today()) != closed_on and await self.close_history(today):
-                closed_on = today
             if time.monotonic() >= forget_at:
-                await self.forget_old_runs()
+                await self.forget()
                 forget_at = time.monotonic() + forget_every
             if not await self._try_one():
                 with contextlib.suppress(TimeoutError):

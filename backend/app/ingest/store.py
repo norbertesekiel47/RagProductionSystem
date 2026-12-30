@@ -10,7 +10,7 @@ from datetime import date
 from typing import Any
 
 from app.core.db import Connection, one, rows
-from app.core.users import ADMIN_ONLY, EVERYONE, GROUPS
+from app.core.users import GROUPS
 from app.ingest.chunk import Passage, split_page
 from app.llm.vectors import Embedder, Vector, literal
 
@@ -38,6 +38,8 @@ class NewDocument:
             raise DocumentError("the title must have 1 to 200 characters")
         if not self.groups or not set(self.groups) <= set(GROUPS):
             raise DocumentError(f"groups must be one or more of: {', '.join(GROUPS)}")
+        if not 1900 <= self.effective_from.year <= 2100:
+            raise DocumentError("the first day must be between 1900 and 2100")
         if not self.body.strip() or len(self.body) > MAX_CHARS:
             raise DocumentError(f"the document must have 1 to {MAX_CHARS:,} characters")
 
@@ -95,42 +97,14 @@ async def _free_ids(connection: Connection, document: NewDocument, passages: Seq
     return ids
 
 
-def narrowed(older: Sequence[str], newer: Sequence[str]) -> list[str]:
-    """Who may open an older version: only people who may open the one after it too."""
-    if EVERYONE in newer:
-        return list(older)
-    if EVERYONE in older:
-        return list(newer)
-    return [group for group in older if group in newer] or [ADMIN_ONLY]
-
-
-async def narrow_history(connection: Connection, today: date, source: str | None = None) -> int:
-    """Closing a page to a group closes its older versions too, on the day the new one starts.
-
-    It only ever takes access away. Opening a page to more people does not open what it used to say.
-    """
-    found = await rows(
-        connection,
-        """SELECT id, source, groups FROM documents
-            WHERE effective_from <= %(today)s AND (%(source)s::text IS NULL OR source = %(source)s)
-            ORDER BY source, effective_from DESC""",
-        {"today": today, "source": source},
-    )
-    changed = 0
-    after: dict[str, list[str]] = {}
-    for row in found:
-        groups = narrowed(row["groups"], after.get(row["source"], [EVERYONE]))
-        after[row["source"]] = groups
-        if groups != row["groups"]:
-            await connection.execute("UPDATE documents SET groups = %s WHERE id = %s", (groups, row["id"]))
-            changed += 1
-    return changed
-
-
 async def remove(connection: Connection, document_id: str) -> dict[str, Any]:
-    """Delete one version of a page. The version before it lasts again until the next one starts."""
+    """Delete one version of a page, and every saved run that read it. The version before it lasts again until the next
+    one starts."""
     source = document_id.partition("@")[0]
     await _lock(connection, source)
+    await connection.execute(
+        "DELETE FROM runs WHERE chunk_ids && ARRAY(SELECT id FROM chunks WHERE document_id = %s)", (document_id,)
+    )
     gone = await one(
         connection, "DELETE FROM documents WHERE id = %s RETURNING effective_from, effective_to", (document_id,)
     )
@@ -203,7 +177,7 @@ async def save(connection: Connection, prepared: Prepared) -> dict[str, Any]:
         ),
     )
     await _save_passages(connection, document, prepared.passages, prepared.vectors)
-    await narrow_history(connection, date.today(), document.source)
+    await connection.execute("SELECT close_history(%s, %s)", (date.today(), document.source))
     return {"document_id": document.id, "passages": len(prepared.passages), "changed": True}
 
 

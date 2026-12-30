@@ -7,6 +7,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   // Each test is a new tab.
-  sessionStorage.clear();
+  globalThis.sessionStorage?.clear(); // a test of the server side has none
   actAs("");
 });

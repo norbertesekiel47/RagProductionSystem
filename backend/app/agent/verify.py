@@ -10,7 +10,8 @@ from datetime import date
 from typing import Any
 
 from app.agent.answer import Answer, Citation, Sentence
-from app.agent.quotes import find_quote, unsupported_numbers
+from app.agent.calculator import ExpressionError, shown
+from app.agent.quotes import find_quote, number_problems, work_out
 from app.core.settings import settings
 from app.llm.model import Model, ModelError
 from app.llm.prices import Usage
@@ -52,10 +53,16 @@ _SCHEMA: dict[str, Any] = {
 
 def check_quotes(question: str, sentences: Sequence[Sentence], passages: Mapping[str, Hit]) -> tuple[Sentence, ...]:
     """The checks that need no model: the passage was read in this run, the quote is in it, the numbers match."""
-    return tuple(_check_sentence(question, sentence, passages) for sentence in sentences)
+    checked: list[Sentence] = []
+    given = [question]
+    for sentence in sentences:
+        checked.append(_check_sentence(given, sentence, passages))
+        if checked[-1].calculation and not checked[-1].problems:
+            given.append(checked[-1].calculation)  # a later sentence may go on from this result
+    return tuple(checked)
 
 
-def _check_sentence(question: str, sentence: Sentence, passages: Mapping[str, Hit]) -> Sentence:
+def _check_sentence(given: Sequence[str], sentence: Sentence, passages: Mapping[str, Hit]) -> Sentence:
     problems: list[str] = []
     citations: list[Citation] = []
     if not sentence.citations:
@@ -82,16 +89,25 @@ def _check_sentence(question: str, sentence: Sentence, passages: Mapping[str, Hi
                 end=place[1],
             )
         )
-    sources = [question]
+    sources = [*given]
     for cited in citations:
         hit = passages[cited.chunk_id]
         sources += [cited.quote, cited.heading, cited.effective_from, str(hit.effective_to or "")]
         if hit.kind == "table":
             sources.append(hit.body.split("\n", 1)[0])
     if citations:
-        strange = unsupported_numbers(sentence.text, sources, sentence.calculation)
-        problems.extend(f"{number} is not in the quoted text" for number in strange)
-    return replace(sentence, citations=tuple(citations), problems=tuple(problems))
+        problems += number_problems(sentence.text, sources, sentence.calculation)
+    calculation = _shown_sum(sentence.calculation) if sentence.calculation else None
+    return replace(sentence, citations=tuple(citations), calculation=calculation, problems=tuple(problems))
+
+
+def _shown_sum(calculation: str) -> str:
+    """The sum with the result that this code worked out, so a wrong one the model wrote is never shown."""
+    try:
+        expression, result = work_out(calculation)
+    except ExpressionError:
+        return calculation
+    return f"{expression} = {shown(result)}"
 
 
 async def verify(

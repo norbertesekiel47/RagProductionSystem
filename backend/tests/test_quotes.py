@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.agent.quotes import find_quote, numbers, unsupported_numbers
+from app.agent.quotes import find_quote, number_problems, numbers, work_out
 
 BODY = "Staff get 25 days of paid leave.\n\nThe manager’s approval is “required” before you book any travel abroad."
 
@@ -59,27 +59,61 @@ def test_offsets_point_at_the_right_text_after_unusual_characters(before: str) -
 
 
 def test_numbers_are_read_one_way_whatever_their_form() -> None:
-    assert numbers("1,500.00 euros, 07 days, twelve weeks and 2.50%") == {"1500", "7", "12", "2.5"}
+    assert numbers("1,500.00 euros, 07 days, twelve weeks and 2.50%") == {
+        "1500", "7", "12", "2.5", "0.025",
+    }  # fmt: skip
 
 
 def test_a_number_that_is_in_no_source_is_reported() -> None:
-    assert unsupported_numbers("You get 30 days.", ["Staff get 25 days"], None) == ["30"]
-    assert unsupported_numbers("You get 25 days.", ["Staff get 25 days"], None) == []
-    assert unsupported_numbers("You get 12 weeks.", ["Staff get twelve weeks"], None) == []
+    assert number_problems("You get 30 days.", ["Staff get 25 days"], None) == ["30 is not in the quoted text"]
+    assert number_problems("You get 25 days.", ["Staff get 25 days"], None) == []
+    assert number_problems("You get 12 weeks.", ["Staff get twelve weeks"], None) == []
 
 
 def test_a_worked_out_number_needs_a_calculation_that_gives_it() -> None:
     sources = ["The limit is 500 euros a month"]
-    assert unsupported_numbers("That is 6,000 euros a year.", sources, "500 * 12") == []
-    assert unsupported_numbers("That is 7,000 euros a year.", sources, "500 * 12") == ["7000"]
-    assert unsupported_numbers("That is 6,000 euros a year.", sources, None) == ["6000"]
+    assert number_problems("That is 6,000 euros a year.", sources, "500 * 12") == []
+    assert number_problems("That is 7,000 euros a year.", sources, "500 * 12") == ["7000 is not in the quoted text"]
+    assert number_problems("That is 6,000 euros a year.", sources, None) == ["6000 is not in the quoted text"]
 
 
 def test_a_calculation_may_not_bring_in_numbers_of_its_own() -> None:
-    problems = unsupported_numbers("That is 1,500 euros.", ["The limit is 500 euros"], "500 * 3")
-    assert problems == ["3 (used in the calculation)"]
+    problems = number_problems("That is 1,500 euros.", ["The limit is 500 euros"], "500 * 3 = 1500")
+    assert problems == ["the calculation uses 3, which is not in the quoted text"]
+
+
+@pytest.mark.parametrize(
+    "calculation",
+    [
+        "12 * 80",
+        "12 * 80 = 960",
+        "$80 × 12 people = $960",
+        "total = 12 * 80 = 960",
+        "80 dollars/person * 12 people ≈ 960 dollars",
+    ],
+)
+def test_a_sum_counts_however_the_model_writes_it(calculation: str) -> None:
+    sources = ["We are 12 people", "The limit is $80 per person"]
+    assert number_problems("You can expense $960 in total.", sources, calculation) == []
+    assert number_problems("You can expense $950 in total.", sources, calculation) == ["950 is not in the quoted text"]
+
+
+def test_the_result_the_model_claims_is_worked_out_again() -> None:
+    sources = ["We are 12 people", "The limit is $80 per person"]
+    assert work_out("12 * 80 = 950") == ("12 * 80", 960)
+    assert number_problems("In total $950.", sources, "12 * 80 = 950") == ["950 is not in the quoted text"]
+
+
+@pytest.mark.parametrize("calculation", ["(1 - 0.9997) * 28 * 24 * 60", "(100% - 99.97%) * 28 * 24 * 60"])
+def test_a_percentage_and_its_decimal_are_one_number(calculation: str) -> None:
+    sources = ["We were at 99.97% over 28 days"]
+    for right in ("12.096 minutes", "12.1 minutes", "12 minutes"):
+        assert number_problems(f"That is {right}.", sources, calculation) == []
+    assert number_problems("That is 12.2 minutes.", sources, calculation) == ["12.2 is not in the quoted text"]
+    assert number_problems("That is 15%.", ["3 of 20 people"], "3 / 20") == []
+    assert number_problems("That is 16%.", ["3 of 20 people"], "3 / 20") == ["16 is not in the quoted text"]
 
 
 @pytest.mark.parametrize("calculation", ["500 / 0", "500 +", "1e400", "99999999999999999 * 99999999999999999"])
 def test_a_calculation_that_has_no_result_is_a_problem_and_not_a_crash(calculation: str) -> None:
-    assert unsupported_numbers("That is 500 euros.", ["The limit is 500 euros"], calculation)
+    assert number_problems("That is 500 euros.", ["The limit is 500 euros"], calculation)

@@ -1,5 +1,7 @@
 """A job queue in Postgres. A worker holds a job by a lease: if the worker dies, the lease runs out and
-another worker takes the job. Only the worker that still holds the job can finish it."""
+another worker takes the job. Only the worker that still holds the job can finish it.
+
+A job that has ended keeps no page text. The page is the only copy, so removing it removes the text."""
 
 from __future__ import annotations
 
@@ -48,7 +50,8 @@ async def _add(connection: Connection, payload: dict[str, Any], label: str, user
 async def claim(connection: Connection, worker: str, lease_seconds: float = LEASE_SECONDS) -> Job | None:
     """Take the oldest job that is waiting, or whose worker stopped renewing its lease."""
     await connection.execute(
-        """UPDATE jobs SET status = 'failed', finished_at = now(), error = 'every attempt lost its worker'
+        """UPDATE jobs SET status = 'failed', finished_at = now(), error = 'every attempt lost its worker',
+                  payload = payload - 'body'
             WHERE status = 'running' AND lease_until < now() AND attempts >= max_attempts"""
     )
     row = await one(
@@ -81,7 +84,8 @@ async def finish(connection: Connection, job: Job, worker: str, result: dict[str
     """Call this in the same transaction as the document rows: both land, or neither does."""
     await _held(
         connection,
-        "UPDATE jobs SET status = 'done', stage = 'done', finished_at = now(), error = NULL, result = %(result)s",
+        """UPDATE jobs SET status = 'done', stage = 'done', finished_at = now(), error = NULL, result = %(result)s,
+                  payload = payload - 'body'""",
         job,
         worker,
         {"result": Jsonb(result)},
@@ -93,11 +97,17 @@ async def fail(connection: Connection, job: Job, worker: str, error: str, *, ret
     await _held(
         connection,
         """UPDATE jobs SET status = %(status)s, error = %(error)s, stage = '', lease_until = NULL,
-                  finished_at = CASE WHEN %(status)s = 'failed' THEN now() END""",
+                  finished_at = CASE WHEN %(status)s = 'failed' THEN now() END,
+                  payload = CASE WHEN %(status)s = 'failed' THEN payload - 'body' ELSE payload END""",
         job,
         worker,
         {"status": "queued" if again else "failed", "error": error[:500]},
     )
+
+
+async def delete_old(connection: Connection, days: int) -> int:
+    cursor = await connection.execute("DELETE FROM jobs WHERE finished_at < now() - make_interval(days => %s)", (days,))
+    return cursor.rowcount
 
 
 async def _held(connection: Connection, update: str, job: Job, worker: str, params: dict[str, Any]) -> None:

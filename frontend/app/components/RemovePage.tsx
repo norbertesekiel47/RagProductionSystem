@@ -20,7 +20,9 @@ export function RemovePage({ page }: { page: HandbookPage }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [job, setJob] = useState("");
+  const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
+  const busy = sending || !!job;
   const version = page.versions.length > 1 ? "this version" : "this page";
 
   useEffect(() => {
@@ -42,11 +44,14 @@ export function RemovePage({ page }: { page: HandbookPage }) {
 
   async function remove() {
     setProblem("");
+    setSending(true);
     try {
       const { job_id } = await api<{ job_id: string }>(`/documents/${pagePath(page.id)}`, { method: "DELETE" });
       setJob(job_id);
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : "Could not remove it. Please try again.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -58,10 +63,10 @@ export function RemovePage({ page }: { page: HandbookPage }) {
             Remove {version}, in force from {day(page.effective_from)}? {after(page)} The text can&apos;t be brought back.
           </p>
           <div className="choices">
-            <button type="button" className="danger" disabled={!!job} onClick={() => void remove()}>
-              {job ? "Removing…" : "Remove it"}
+            <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
+              {busy ? "Removing…" : "Remove it"}
             </button>
-            <button type="button" disabled={!!job} onClick={() => setAsking(false)}>
+            <button type="button" disabled={busy} onClick={() => setAsking(false)}>
               Keep it
             </button>
           </div>

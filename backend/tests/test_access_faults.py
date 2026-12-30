@@ -103,7 +103,9 @@ async def test_every_table_the_app_can_read_is_protected_or_known_to_hold_no_pag
 
 async def test_functions_that_step_over_the_policies_are_the_known_ones(corpus: World) -> None:
     definers = corpus.sql("SELECT proname FROM pg_proc WHERE prosecdef AND pronamespace = 'public'::regnamespace")
-    assert {name for (name,) in definers} == {"current_user_groups", "current_user_is_admin", "pages_per_group"}
+    # close_history changes pages, and only ever to fewer readers: see test_ingest_store.py.
+    known = {"current_user_groups", "current_user_is_admin", "pages_per_group", "close_history"}
+    assert {name for (name,) in definers} == known
 
 
 # ---------------------------------------------------------------- startup

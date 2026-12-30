@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import zlib
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -70,12 +71,21 @@ class ScriptedModel:
         script, seen = (self._verdicts, self.checks) if is_check else (self._steps, self.decisions)
         step = script[min(len(seen), len(script) - 1)]
         seen.append(request)
+        assert _called(items) == _answered(items), "the provider refuses a request with an unanswered tool call"
         if isinstance(step, Exception):
             raise step
         return step if isinstance(step, Reply) else step(request)
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
         raise AssertionError("tests bring their own embedder")
+
+
+def _called(items: Sequence[Item]) -> Counter[str]:
+    return Counter(item["call_id"] for item in items if item.get("type") == "function_call")
+
+
+def _answered(items: Sequence[Item]) -> Counter[str]:
+    return Counter(item["call_id"] for item in items if item.get("type") == "function_call_output")
 
 
 def calls(*wanted: tuple[str, dict[str, Any]], usage: Usage = COST) -> Reply:
