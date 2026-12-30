@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     agent_max_steps: int = 6
     agent_max_tokens: int = 60_000
     agent_max_seconds: float = 60.0
+    model_call_seconds: float = 25.0
 
     # What everyone together may spend in a day, and how often one caller may ask.
     daily_budget_usd: Decimal = Decimal("2.00")

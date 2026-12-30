@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from openai import AsyncOpenAI, OpenAIError
+from openai import AsyncOpenAI, OpenAIError, Timeout
 
 from app.core.settings import settings
 from app.llm.budget import Budget
@@ -72,7 +72,12 @@ class OpenAIModel:
     """
 
     def __init__(self, budget: Budget) -> None:
-        self._client = AsyncOpenAI(api_key=settings.openai_api_key.get_secret_value() or "none", timeout=60)
+        # One stuck connection must not use up a question's whole minute, so a call gives up early and tries again.
+        self._client = AsyncOpenAI(
+            api_key=settings.openai_api_key.get_secret_value() or "none",
+            timeout=Timeout(settings.model_call_seconds, connect=5),
+            max_retries=2,
+        )
         self._budget = budget
 
     async def respond(

@@ -1,0 +1,53 @@
+{"id": "a-008", "reason": "The answer correctly gives five working days from the company's decision and states that the appeal must be written.", "verdict": "correct", "false_claim": false}
+{"id": "a-011", "reason": "The answer matches the reference: the manager is reminded 14 days before probation ends.", "verdict": "correct", "false_claim": false}
+{"id": "a-012", "reason": "The answer matches the reference's 90-day duration.", "verdict": "correct", "false_claim": false}
+{"id": "a-013", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-017", "reason": "The answer correctly states that pay is 100% for up to 25 working days.", "verdict": "correct", "false_claim": false}
+{"id": "a-018", "reason": "The answer identifies Ethics & Compliance and Legal Ops as responsible for the related training, consistent with the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-019", "reason": "It gives the correct statutory requirement and mentions 16 weeks at full pay, but incorrectly says the company benefit for someone who does not qualify is not stated.", "verdict": "partial", "false_claim": true}
+{"id": "a-020", "reason": "The answer correctly directs medical leave to the Absence Management team rather than Tilt and states full pay for up to 25 working days.", "verdict": "correct", "false_claim": false}
+{"id": "a-021", "reason": "The answer correctly states the six-month same-job-family rule, but omits the $1,500 bonus and its three-month payment condition.", "verdict": "partial", "false_claim": false}
+{"id": "a-025", "reason": "It correctly identifies potential interim-bonus eligibility but omits the calculation and incorrectly says the guidance does not specify one.", "verdict": "partial", "false_claim": true}
+{"id": "a-029", "reason": "The answer matches the reference: refresh grants fully vest over three years, quarterly and with no cliff.", "verdict": "correct", "false_claim": false}
+{"id": "a-031", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-033", "reason": "The answer correctly identifies Parentaly as the current programme instead of Your 4th Trimester.", "verdict": "correct", "false_claim": false}
+{"id": "a-038", "reason": "The answer correctly says the self-chosen Bali stay is not covered and related travel expenses cannot be claimed; the additional information does not contradict the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-039", "reason": "The answer correctly says GitLab does not offer novated leasing in Australia; its company-wide claim is not contradicted by the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-043", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-045", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-046", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-005", "reason": "The answer correctly identifies a coworker's work email address as Yellow.", "verdict": "correct", "false_claim": false}
+{"id": "b-007", "reason": "The answer matches the reference limit of up to 5 family members.", "verdict": "correct", "false_claim": false}
+{"id": "b-008", "reason": "The answer matches the reference: the invoice must be received and fully approved by Wednesday end of day.", "verdict": "correct", "false_claim": false}
+{"id": "b-009", "reason": "The answer treats the CLO as one option and suggests contacting the implicated supervisor, rather than stating that reporting to the CLO is required.", "verdict": "wrong", "false_claim": true}
+{"id": "b-011", "reason": "The answer matches the reference: children under 26 are covered when traveling with you.", "verdict": "correct", "false_claim": false}
+{"id": "b-019", "reason": "The answer gives the correct review time but omits that staff home addresses are Orange data.", "verdict": "partial", "false_claim": false}
+{"id": "b-022", "reason": "The answer identifies Adrienne Ruhaak as the Engineering procurement contact and correctly states that two vendor bids are required.", "verdict": "correct", "false_claim": false}
+{"id": "b-023", "reason": "The answer matches the reference's anonymous reporting service and UK phone number.", "verdict": "correct", "false_claim": false}
+{"id": "b-025", "reason": "The answer matches the reference: 12 months in role and applications limited to BDR roles.", "verdict": "correct", "false_claim": false}
+{"id": "b-026", "reason": "The answer directs the traveler to International SOS rather than the People Safety & Security team.", "verdict": "wrong", "false_claim": false}
+{"id": "b-030", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-032", "reason": "The answer correctly applies the five-times-salary benefit and the $500,000 cap.", "verdict": "correct", "false_claim": false}
+{"id": "b-036", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-039", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-040", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-042", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-003", "reason": "The answer matches the reference: the review should be closed within 5 working days of resolution.", "verdict": "correct", "false_claim": false}
+{"id": "c-005", "reason": "The answer gives the same deadline as the reference: before the fourth Thursday in November each year.", "verdict": "correct", "false_claim": false}
+{"id": "c-006", "reason": "The answer matches the reference: trigger the SIRT workflow 4 hours after triage if discussion is not possible.", "verdict": "correct", "false_claim": false}
+{"id": "c-007", "reason": "The answer matches the reference: immediately page SIRT using /security in Slack.", "verdict": "correct", "false_claim": false}
+{"id": "c-010", "reason": "The answer matches the reference: 1,000 additional compute minutes may be granted at your discretion through ChatOps.", "verdict": "correct", "false_claim": false}
+{"id": "c-011", "reason": "The answer matches the reference: the ticket receives Urgent priority.", "verdict": "correct", "false_claim": false}
+{"id": "c-015", "reason": "The answer matches the reference: escalation is required after 30 minutes in Investigating following EOC engagement.", "verdict": "correct", "false_claim": false}
+{"id": "c-016", "reason": "The answer identifies the CEOC on duty, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "c-019", "reason": "The answer says yes, while the reference says C3 infrastructure changes are blocked on 29 December except for specified exemptions.", "verdict": "wrong", "false_claim": true}
+{"id": "c-020", "reason": "The answer gives the correct one-year maximum but does not identify the token's classification as RED.", "verdict": "partial", "false_claim": false}
+{"id": "c-021", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-026", "reason": "The answer correctly identifies the current owner but omits that Product Management was responsible in May 2024.", "verdict": "partial", "false_claim": false}
+{"id": "c-030", "reason": "The answer gives approximately 12.1 minutes used and correctly says this is within the 20-minute budget.", "verdict": "correct", "false_claim": false}
+{"id": "c-031", "reason": "The answer correctly identifies 23 March as the last day, 13 days after the subscription ended.", "verdict": "correct", "false_claim": false}
+{"id": "c-032", "reason": "The answer matches the reference's uptime threshold and the more-than-43.2-minute downtime requirement.", "verdict": "correct", "false_claim": false}
+{"id": "c-033", "reason": "The answer correctly states that deleted user accounts cannot be restored.", "verdict": "correct", "false_claim": false}
+{"id": "c-037", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-038", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-044", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}

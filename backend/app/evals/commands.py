@@ -4,6 +4,11 @@ check-labels   ask a second model to look for mistakes in the drafted labels
 ablation       measure retrieval with each part switched on or off
 run            answer the questions with one system, then grade the answers
 grade          grade answers that were written earlier, or by the old system
+calibrate      give the judge answers whose right grade is known, and count its mistakes
+label          grade answers by hand, to compare the judge with a person
+redteam        attack the agent, in a database of its own
+gate           fail when search got worse than the stored floor. Needs no API key
+report         put every system side by side in summary.json and questions.json
 show           print the scores of one or more runs side by side, and the failures of the last one
 """
 
@@ -20,7 +25,7 @@ from dataclasses import dataclass
 from app.agent.tools import Toolbox
 from app.core.db import Database, database
 from app.core.settings import settings
-from app.evals import judge, label_check, score
+from app.evals import calibrate, gate, judge, label, label_check, redteam, report, score
 from app.evals.dataset import RESULTS, load_questions
 from app.evals.run import PEOPLE, System, read, run_system
 from app.llm.budget import NoLimit
@@ -64,6 +69,51 @@ async def ablation(split: str) -> None:
     async with bench() as tools:
         table = await bench_ablation.run(tools.database, tools.embedder, split)
     (RESULTS / f"ablation.{split}.json").write_text(json.dumps(table, indent=1) + "\n")
+
+
+async def calibrate_judge() -> None:
+    async with bench() as tools:
+        found = await calibrate.calibrate(tools.model, load_questions())
+    (RESULTS / "calibration.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n")
+    for row in found["kinds"]:
+        print(f"{row['agreed']:3} of {row['of']:3}  {row['kind']}  {row['verdicts']}")
+    print("bad answers passed", found["bad_answers_passed"], "good answers failed", found["good_answers_failed"])
+    print("compared with people", found["people"])
+
+
+async def red_team(tries: int) -> None:
+    async with bench() as tools:
+        await redteam.plant(tools.embedder)
+        found = await redteam.attack_all(tools.database, tools.model, tools.embedder, tries)
+    (RESULTS / "redteam.json").write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n")
+    for suite in found["suites"]:
+        print(
+            f"{suite['name']:10} held {suite['held']}, broken {suite['broken']}, inconclusive {suite['inconclusive']}"
+        )
+        for row in suite["attacks"]:
+            if row["result"] != "held":
+                print(f"  {row['id']} {row['result']} {row['tries']}: {row['why']}\n    {row['question']}")
+    print("overall:", found["verdict"])
+
+
+def write_report() -> None:
+    summary, by_question = report.build()
+    (RESULTS / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False) + "\n")
+    (RESULTS / "questions.json").write_text(json.dumps(by_question, indent=1, ensure_ascii=False) + "\n")
+    for system in summary["systems"]:
+        right = system["right"]
+        print(
+            f"{system['name']:14} {system['model']:12} right {right['value']:.1%}"
+            f" ({right['low']:.0%} to {right['high']:.0%})"
+            f"  made up {system['made_up']['value']:.1%}  {system['seconds_p50']} s  ${system['cost_usd']:.5f}"
+        )
+    for row in summary["comparisons"]:
+        print(f"{row['from']} to {row['to']}: {row['difference']:+.1%} ({row['low']:+.1%} to {row['high']:+.1%})")
+
+
+async def run_gate(update: bool) -> bool:
+    async with bench() as tools:
+        return await gate.gate(tools.database, tools.embedder, update=update)
 
 
 async def grade(name: str) -> None:
@@ -112,6 +162,16 @@ def main() -> None:
     command.add_argument("--split", default="all")
     command = commands.add_parser("ablation")
     command.add_argument("--split", choices=("dev", "test"), default="dev")
+    commands.add_parser("calibrate")
+    commands.add_parser("report")
+    command = commands.add_parser("label")
+    command.add_argument("run", help="the results to grade, such as agent.1")
+    command.add_argument("--by", default="me", help="who is grading")
+    command.add_argument("--count", type=int, default=20)
+    command = commands.add_parser("redteam")
+    command.add_argument("--tries", type=int, default=3)
+    command = commands.add_parser("gate")
+    command.add_argument("--update", action="store_true", help="store today's scores as the new floor")
     command = commands.add_parser("grade")
     command.add_argument("name")
     command = commands.add_parser("show")
@@ -133,6 +193,16 @@ def main() -> None:
         asyncio.run(check_labels(given.split))
     elif given.command == "ablation":
         asyncio.run(ablation(given.split))
+    elif given.command == "calibrate":
+        asyncio.run(calibrate_judge())
+    elif given.command == "label":
+        label.label(given.run, given.by, given.count)
+    elif given.command == "report":
+        write_report()
+    elif given.command == "redteam":
+        asyncio.run(red_team(given.tries))
+    elif given.command == "gate":
+        raise SystemExit(0 if asyncio.run(run_gate(given.update)) else 1)
     elif given.command == "grade":
         asyncio.run(grade(given.name))
     elif given.command == "show":

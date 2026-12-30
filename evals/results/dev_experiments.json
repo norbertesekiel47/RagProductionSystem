@@ -1,0 +1,17 @@
+{
+ "dev-norerank-plain-gpt-6-luna": "Plain, small embeddings",
+ "dev-norerank-agent-gpt-4o-mini": "Agent on gpt-4o-mini",
+ "dev-norerank-agent-gpt-5.6-luna": "Agent on gpt-5.6-luna",
+ "dev-norerank-agent-gpt-6-luna": "Agent on gpt-6-luna",
+ "dev-norerank-agent2": "Prompt: search before hedging",
+ "dev-norerank-agent2-none": "The same, with no reasoning",
+ "dev-norerank-agent3": "Prompt: check older versions for \"still\" and \"used to\"",
+ "dev-norerank-agent3-medium": "The same, with more reasoning",
+ "dev-norerank-agent3-terra": "The same on gpt-6.1-terra, about 8 times the price",
+ "dev-large-kw0": "Large embeddings, no keyword search",
+ "dev-large-kw0.25": "Large embeddings, keyword weight 0.25",
+ "dev-large-kw1": "Large embeddings, keyword weight 1",
+ "dev-final-check": "Rare names get a vote",
+ "dev-names2-1": "Rare names get two extra places. This is what ships",
+ "dev-names2-2": "The same again, with three answers lost to a stuck connection"
+}

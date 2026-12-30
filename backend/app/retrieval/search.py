@@ -14,11 +14,17 @@ from app.llm.vectors import Vector, literal
 
 @dataclass(frozen=True)
 class Weights:
-    """How much each ranking counts when the two are fused. Chosen on the dev questions: see the ablation
-    table in the README. A re-ranking model and generated questions were tried too, and did not pay."""
+    """How much each ranking counts when they are fused. Chosen on the dev questions: see the ablation
+    table in the README. A re-ranking model and generated questions were tried too, and did not pay.
+
+    `names` is how many places are added for passages that hold a rare word from the query, such as "PTIN".
+    Embeddings blur names and codes, and ordinary words drown them in the keyword ranking. They come on top
+    of the usual results, because giving them a vote instead pushed better passages out.
+    """
 
     vector: float = 1.0
-    keyword: float = 0.25
+    keyword: float = 0.1
+    names: int = 2
     candidates: int = 40
 
 
@@ -57,7 +63,8 @@ WITH words AS (SELECT unnest(tsvector_to_array(to_tsvector('english', %(query)s)
                  FROM words JOIN chunk_terms t USING (lexeme) JOIN chunks c ON c.id = t.chunk_id
                 WHERE {_IN_FORCE})
 SELECT chunk_id AS id,
-       sum(ln(1 + (n - df + 0.5) / (df + 0.5)) * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * n_terms / mean))) AS score
+       sum(ln(1 + (n - df + 0.5) / (df + 0.5)) * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * n_terms / mean))) AS score,
+       min(df) <= least(3, max(n) / 100) AS has_name
   FROM found, totals GROUP BY chunk_id ORDER BY score DESC, chunk_id LIMIT %(limit)s"""
 
 _LOAD = """SELECT c.id, c.document_id, d.source, d.title, c.heading, c.body, c.kind, c.ordinal,
@@ -84,19 +91,26 @@ async def search(
     document_id: str | None = None,
     weights: Weights | None = None,
 ) -> list[Hit]:
-    """The best passages for a query. With no vector (no API key) it ranks by keywords alone."""
+    """The best `limit` passages for a query, then up to `weights.names` more that hold a rare name from it.
+    With no vector (no API key) it ranks by keywords alone."""
     weights = weights or Weights()
     params: dict[str, Any] = {"query": query, "as_of": as_of, "document": document_id, "limit": weights.candidates}
     rankings: dict[str, tuple[list[str], float]] = {}
+    named: list[str] = []
     if vector is not None and weights.vector:
         params["vector"] = literal(vector)
         # Keep walking the index until enough visible rows are found, however many the policy hides.
         await connection.execute("SET LOCAL hnsw.iterative_scan = strict_order; SET LOCAL hnsw.ef_search = 100")
         rankings["vector"] = [row["id"] for row in await rows(connection, _VECTOR, params)], weights.vector
     if weights.keyword or vector is None:
-        rankings["keyword"] = [row["id"] for row in await rows(connection, _BM25, params)], weights.keyword or 1.0
+        found = await rows(connection, _BM25, params)
+        rankings["keyword"] = [row["id"] for row in found], weights.keyword or 1.0
+        if document_id is None:
+            named = [row["id"] for row in found if row["has_name"]]
 
     best = fuse(list(rankings.values()))[:limit]
+    top = {item for item, _ in best}
+    best += [(item, 0.0) for item in named if item not in top][: weights.names]
     hits = await load(connection, [item for item, _ in best])
     places = {name: {item: rank for rank, item in enumerate(ids, 1)} for name, (ids, _) in rankings.items()}
     return [

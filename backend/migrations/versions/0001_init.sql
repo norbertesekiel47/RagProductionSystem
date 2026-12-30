@@ -173,6 +173,10 @@ CREATE FUNCTION current_user_groups() RETURNS text[] LANGUAGE sql STABLE SECURIT
     $$ SELECT groups FROM users WHERE id = nullif(current_setting('app.user_id', true), '') $$;
 CREATE FUNCTION current_user_is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
     $$ SELECT coalesce((SELECT is_admin FROM users WHERE id = nullif(current_setting('app.user_id', true), '')), false) $$;
+-- How many current pages each group has. Numbers only: the demo draws the pages a person can't open as blanks.
+CREATE FUNCTION pages_per_group() RETURNS TABLE (name text, pages bigint)
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
+    $$ SELECT g, count(*) FROM documents, unnest(groups) AS g WHERE effective_to IS NULL GROUP BY g $$;
 
 ALTER TABLE documents       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunks          ENABLE ROW LEVEL SECURITY;

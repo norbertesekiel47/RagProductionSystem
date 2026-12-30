@@ -12,7 +12,7 @@ from app.api.deps import MaybeUserDep, ServicesDep
 from app.core.db import rows
 from app.core.session import COOKIE, issue, load_user
 from app.core.settings import settings
-from app.core.users import User
+from app.core.users import GROUPS, User
 
 router = APIRouter()
 
@@ -35,6 +35,7 @@ def shown(user: User) -> dict[str, Any]:
 async def who_am_i(services: ServicesDep, user: MaybeUserDep) -> dict[str, Any]:
     async with services.database.anonymous() as connection:
         people = await rows(connection, "SELECT id, name, title, groups, is_admin FROM users ORDER BY sort")
+        library = await rows(connection, "SELECT name, pages FROM pages_per_group()")
     spent, cap = await services.budget.today()
     return {
         "user": shown(user) if user else None,
@@ -42,6 +43,7 @@ async def who_am_i(services: ServicesDep, user: MaybeUserDep) -> dict[str, Any]:
         "live": services.model is not None,
         "budget": {"spent_usd": float(spent), "cap_usd": float(cap)},
         "uploads": settings.uploads_enabled,
+        "library": sorted(library, key=lambda group: GROUPS.index(group["name"])),
     }
 
 

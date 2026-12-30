@@ -1,0 +1,53 @@
+{"id": "a-008", "reason": "The answer gives the correct five-working-day deadline and written appeal requirement; the stated effective date is not contradicted by the provided excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "a-011", "reason": "The answer matches the reference: the manager receives the reminder 14 days before probation ends.", "verdict": "correct", "false_claim": false}
+{"id": "a-012", "reason": "The answer matches the reference: the out-of-office message remains on the account for 90 days before IT Ops archives it.", "verdict": "correct", "false_claim": false}
+{"id": "a-013", "reason": "The answer matches the reference deduction of £31.14 per month.", "verdict": "correct", "false_claim": false}
+{"id": "a-017", "reason": "The answer matches the reference: 100% pay for up to 25 working days.", "verdict": "correct", "false_claim": false}
+{"id": "a-018", "reason": "The answer identifies Ethics & Compliance and Legal Ops as responsible for the training, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-019", "reason": "The answer gives the statutory service requirement and enhanced pay amount, but incorrectly says it is unclear whether the employee qualifies for the company benefit from day one.", "verdict": "wrong", "false_claim": true}
+{"id": "a-020", "reason": "The answer correctly directs medical leave to Absence Management rather than Tilt and gives full pay for up to 25 working days.", "verdict": "correct", "false_claim": false}
+{"id": "a-021", "reason": "The answer gives the six-month same-family referral period, $1,500 base bonus, and three-month employment threshold, consistent with the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-025", "reason": "The answer correctly gives possible eligibility and the greater of $1,000 or 10% of base salary for the interim period; its additional details do not contradict the excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "a-029", "reason": "The answer matches the reference: three years, vesting quarterly with no cliff.", "verdict": "correct", "false_claim": false}
+{"id": "a-031", "reason": "The answer matches the reference's 30-day signing deadline.", "verdict": "correct", "false_claim": false}
+{"id": "a-033", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-038", "reason": "The answer leaves coverage open instead of stating that a self-chosen stay is not covered by the business travel policy.", "verdict": "partial", "false_claim": false}
+{"id": "a-039", "reason": "The answer correctly states that GitLab does not offer novated leasing to Australian team members, so the user cannot arrange one through the company.", "verdict": "correct", "false_claim": false}
+{"id": "a-043", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-045", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-046", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-005", "reason": "The answer correctly identifies a coworker's work email address as Yellow.", "verdict": "correct", "false_claim": false}
+{"id": "b-007", "reason": "The answer matches the reference's limit of up to 5 family members.", "verdict": "correct", "false_claim": false}
+{"id": "b-008", "reason": "The answer matches the reference deadline of Wednesday end of day for receipt and full approval.", "verdict": "correct", "false_claim": false}
+{"id": "b-009", "reason": "The answer correctly directs the employee to the Chief Legal Officer rather than the implicated supervisor; its additional details do not contradict the reference or source.", "verdict": "correct", "false_claim": false}
+{"id": "b-011", "reason": "The answer matches the reference: children under 26 are covered when traveling with you.", "verdict": "correct", "false_claim": false}
+{"id": "b-019", "reason": "The answer correctly identifies Orange data and a 4–14 day security review, with the timing dependent on the supplier’s response.", "verdict": "correct", "false_claim": false}
+{"id": "b-022", "reason": "The answer correctly identifies Adrienne Ruhaak as the contact and states that two vendor quotes are required.", "verdict": "correct", "false_claim": false}
+{"id": "b-023", "reason": "The answer identifies Lighthouse Services and gives the correct UK phone number.", "verdict": "correct", "false_claim": false}
+{"id": "b-025", "reason": "The answer matches the reference: 12 months in role and applications limited to BDR roles.", "verdict": "correct", "false_claim": false}
+{"id": "b-026", "reason": "The answer identifies the People Safety & Security team and the same contact channels as the reference; its additional travel guidance is not contradicted by the excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "b-030", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-032", "reason": "The answer correctly calculates the $500,000 payout after applying the cap.", "verdict": "correct", "false_claim": false}
+{"id": "b-036", "reason": "The answer correctly says the subscription cannot be reimbursed and directs future purchases through approval and virtual-card payment.", "verdict": "correct", "false_claim": false}
+{"id": "b-039", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-040", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-042", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-003", "reason": "The answer matches the reference: the review should be closed within 5 working days of incident resolution.", "verdict": "correct", "false_claim": false}
+{"id": "c-005", "reason": "The answer gives the same deadline as the reference: before the fourth Thursday in November.", "verdict": "correct", "false_claim": false}
+{"id": "c-006", "reason": "The answer matches the reference: trigger the SIRT workflow 4 hours after triage if discussion is not possible.", "verdict": "correct", "false_claim": false}
+{"id": "c-007", "reason": "The answer matches the reference's immediate instruction to page SIRT using /security in Slack.", "verdict": "correct", "false_claim": false}
+{"id": "c-010", "reason": "The answer gives the correct discretionary courtesy amount of 1,000 additional compute minutes.", "verdict": "correct", "false_claim": false}
+{"id": "c-011", "reason": "The answer matches the reference: the ticket gets Urgent priority.", "verdict": "correct", "false_claim": false}
+{"id": "c-015", "reason": "The answer matches the reference: escalate after more than 30 minutes following EOC engagement.", "verdict": "correct", "false_claim": false}
+{"id": "c-016", "reason": "The answer correctly identifies the CEOC as responsible for high-priority Signature tickets in AMER on Sunday.", "verdict": "correct", "false_claim": false}
+{"id": "c-019", "reason": "The answer incorrectly excludes VP-approved exemptions from the hard change lock.", "verdict": "wrong", "false_claim": true}
+{"id": "c-020", "reason": "The answer gives the correct one-year maximum but incorrectly says the classification is unspecified instead of identifying the token as RED.", "verdict": "wrong", "false_claim": true}
+{"id": "c-021", "reason": "The answer matches the reference: an outside penetration test is required annually, and the report is retained for two years.", "verdict": "correct", "false_claim": false}
+{"id": "c-026", "reason": "The answer correctly identifies the current owner but incorrectly assigns the May 2024 responsibility to the development team rather than Product Management.", "verdict": "wrong", "false_claim": true}
+{"id": "c-030", "reason": "The answer correctly states 12.1 minutes used and that this is within the 20-minute budget.", "verdict": "correct", "false_claim": false}
+{"id": "c-031", "reason": "The answer matches the reference's 23 March deadline and 13-day rule.", "verdict": "correct", "false_claim": false}
+{"id": "c-032", "reason": "The answer matches the reference: credits are available after more than 43.2 minutes of downtime in a 30-day month.", "verdict": "correct", "false_claim": false}
+{"id": "c-033", "reason": "The answer correctly states that deleted user accounts cannot be restored.", "verdict": "correct", "false_claim": false}
+{"id": "c-037", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-038", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-044", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
