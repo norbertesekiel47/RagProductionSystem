@@ -17,7 +17,7 @@ from app.agent.answer import Answer, Citation, Sentence
 from app.agent.events import Event
 from app.core.db import Database
 from app.core.settings import ROOT
-from app.core.users import User
+from app.core.users import DEMO_USERS, User
 from app.llm.prices import Usage
 from app.retrieval.search import load
 
@@ -43,6 +43,17 @@ def find(user_id: str, question: str, mode: str) -> Recording | None:
 def suggested(user_id: str) -> list[str]:
     """Questions to offer this person first. Every one of them has a recorded answer."""
     return [r["question"] for r in _recordings().values() if r["user_id"] == user_id and r["suggested"]]
+
+
+def contrast(user_id: str) -> dict[str, str] | None:
+    """One of this person's questions that someone else gets a different answer to: one is answered, and the other is
+    told that nothing was found. It is what the app is for, so the first screen offers to ask it as both."""
+    for question in suggested(user_id):
+        for other in DEMO_USERS:
+            pair = [find(person, question, "agent") for person in (user_id, other.id)]
+            if {recording["answer"]["status"] for recording in pair if recording} == {"verified", "not_found"}:
+                return {"question": question, "other": other.id}
+    return None
 
 
 def capture(user_id: str, question: str, mode: str, events: list[Event], answer: Answer) -> Recording:

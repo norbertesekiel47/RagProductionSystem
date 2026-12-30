@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { actAs, api, ApiError, ask, pagePath, readEvents, type AskEvent } from "@/app/lib/api";
-import { withStep } from "@/app/lib/useAsk";
+import { withStep } from "@/app/lib/turns";
 import type { Step } from "@/app/lib/types";
 
 function stream(text: string, size: number): ReadableStream<Uint8Array> {
@@ -22,7 +22,8 @@ async function all(body: ReadableStream<Uint8Array>): Promise<AskEvent[]> {
 }
 
 describe("readEvents", () => {
-  const text = 'event: run\ndata: {"id":"1","mode":"agent","recorded":false}\n\nevent: error\ndata: {"message":"café is shut"}\n\n';
+  const text =
+    'event: run\ndata: {"id":"1","mode":"agent","recorded":false}\n\nevent: error\ndata: {"message":"café is shut"}\n\n';
 
   it("gives the same events however the network cuts the bytes", async () => {
     const whole = await all(stream(text, 10_000));
@@ -63,7 +64,8 @@ describe("two tabs that share one cookie", () => {
         if (!over.stuck) cookie.person = (JSON.parse(String(init.body)) as { user_id: string }).user_id;
         return Response.json({});
       }
-      if (acting && acting !== cookie.person) return Response.json({ error: "Someone else has signed in." }, { status: 409 });
+      if (acting && acting !== cookie.person)
+        return Response.json({ error: "Someone else has signed in." }, { status: 409 });
       if (url === "/api/ask") return new Response(`event: run\ndata: {"id":"${cookie.person}"}\n\n`);
       return Response.json({ read_as: cookie.person });
     });

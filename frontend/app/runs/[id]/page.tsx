@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BackIcon } from "../../components/icons";
 import { StatusMark } from "../../components/StatusMark";
 import { describe } from "../../components/Steps";
+import { Loading, Problem } from "../../components/Waiting";
 import { pagePath } from "../../lib/api";
 import { day, dollars, opening, plural, seconds } from "../../lib/format";
 import type { Hit, Run, TraceStep } from "../../lib/types";
@@ -33,7 +34,7 @@ function asLive(step: TraceStep, run: Run) {
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
   useStartAtTop(id);
-  const { data: run, problem } = useApi<Run>(`/runs/${id}`);
+  const { data: run, problem, loading, reload } = useApi<Run>(`/runs/${id}`);
   const [picked, setPicked] = useState<number | null>(null);
 
   if (!run)
@@ -43,11 +44,8 @@ export default function RunPage() {
           <BackIcon />
           All runs
         </Link>
-        {problem && (
-          <p className="notice bad" role="alert">
-            {problem}
-          </p>
-        )}
+        {loading && <Loading />}
+        {problem && <Problem text={problem} onRetry={reload} />}
       </div>
     );
 

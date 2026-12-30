@@ -6,7 +6,7 @@ import type { Session } from "./types";
 
 interface SessionValue {
   session: Session | null;
-  /** Set when the backend cannot be reached at all. */
+  /** Set while the server can't be reached. It is tried again every few seconds. */
   problem: string | null;
   signIn: (userId: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -22,6 +22,12 @@ const SessionContext = createContext<SessionValue>({
 export const useSession = () => useContext(SessionContext);
 
 const FIRST_PERSON = "security_engineer";
+const RETRY_MS = 4_000;
+/** 502 is this site's own reply when there is no server behind it. */
+const saying = (error: unknown) =>
+  error instanceof ApiError && error.status !== 502
+    ? error.message
+    : "The app can't reach its server. It tries again every few seconds.";
 
 async function load(): Promise<Session> {
   const session = await api<Session>("/session");
@@ -68,7 +74,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setSession(await load());
       setProblem(null);
     } catch (error) {
-      setProblem(error instanceof ApiError ? error.message : "The backend is not answering. Is it running?");
+      setProblem(saying(error));
     }
   }, []);
 
@@ -82,14 +88,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let left = false;
     load().then(
       (loaded) => !left && setSession(loaded),
-      (error: unknown) =>
-        !left &&
-        setProblem(error instanceof ApiError ? error.message : "The backend is not answering. Is it running?"),
+      (error: unknown) => !left && setProblem(saying(error)),
     );
     return () => {
       left = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!problem) return;
+    const again = window.setInterval(() => void refresh(), RETRY_MS);
+    return () => window.clearInterval(again);
+  }, [problem, refresh]);
 
   const value = useMemo(() => ({ session, problem, signIn, refresh }), [session, problem, signIn, refresh]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

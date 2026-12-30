@@ -118,6 +118,11 @@ button:disabled {
 .primary:hover:not(:disabled) {
   background: color-mix(in oklch, var(--accent) 88%, var(--text));
 }
+.primary:disabled {
+  background: var(--surface-2);
+  color: var(--text-2);
+  opacity: 1;
+}
 .plain {
   min-height: 0;
   padding: 0;
@@ -131,6 +136,7 @@ button:disabled {
   text-underline-offset: 3px;
 }
 .icon-button {
+  flex: none;
   width: 2.5rem;
   padding: 0;
   border-color: transparent;
@@ -202,6 +208,59 @@ th {
   color: var(--warn);
 }
 
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.problem button {
+  border-color: currentColor;
+  background: none;
+  color: inherit;
+}
+.main > .problem {
+  border-radius: 0;
+}
+
+/* Grey lines while something loads. They wait, so that a quick reply doesn't flash. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: 47rem;
+  padding: var(--s5) 0;
+  animation: appear var(--slow) var(--ease) 250ms both;
+}
+.loading > :not(.sr-only) {
+  height: 0.9rem;
+  border-radius: var(--r1);
+  background: var(--surface-2);
+  animation: breathe 1.4s var(--ease) infinite;
+}
+
+/* The first stop for the Tab key. */
+.skip {
+  position: fixed;
+  top: var(--s2);
+  left: var(--s2);
+  z-index: 60;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r2);
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 0;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  opacity: 1;
+  transform: none;
+}
+.main:focus {
+  outline: none;
+}
+
 /* A status is a drawn mark plus words, so colour is never the only sign. */
 .status {
   display: inline-flex;
@@ -263,18 +322,6 @@ th {
   }
 }
 
-/* Fingers need more room than a mouse. */
-@media (pointer: coarse) {
-  button,
-  .button,
-  .icon-button,
-  .mode select {
-    min-height: 2.75rem;
-  }
-  .icon-button {
-    width: 2.75rem;
-  }
-}
 .nobr {
   white-space: nowrap;
 }

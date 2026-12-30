@@ -52,7 +52,7 @@ async def test_a_recording_plays_back_the_same_steps_and_answer_and_says_it_is_o
 ) -> None:
     install(await record(small))
     async with small.client("new_hire") as client:
-        assert (await client.get("/api/suggested")).json() == {"questions": [QUESTION]}
+        assert (await client.get("/api/suggested")).json() == {"questions": [QUESTION], "contrast": None}
         events = await ask(client, "how much LEAVE do i get")
         assert events[0][1]["recorded"] is True
         assert [data["name"] for name, data in events if name == "step_done"] == [
@@ -77,8 +77,27 @@ async def test_a_recording_holds_no_passages(small: World) -> None:
 async def test_a_recording_belongs_to_the_person_it_was_made_for(small: World, install: Install) -> None:
     install(await record(small))
     async with small.client("support_engineer") as client:
-        assert (await client.get("/api/suggested")).json() == {"questions": []}
+        assert (await client.get("/api/suggested")).json() == {"questions": [], "contrast": None}
         assert (await ask(client, QUESTION))[0][1]["recorded"] is False
+
+
+async def test_a_question_that_two_people_get_different_answers_to_is_offered(small: World, install: Install) -> None:
+    mine = await record(small)
+    theirs = mine | {"user_id": "finance_analyst", "answer": mine["answer"] | {"status": "not_found"}}
+    install(mine, theirs | {"suggested": False})
+    async with small.client("new_hire") as client:
+        assert (await client.get("/api/suggested")).json()["contrast"] == {
+            "question": QUESTION,
+            "other": "finance_analyst",
+        }
+    install(mine, mine | {"user_id": "finance_analyst"})
+    async with small.client("new_hire") as client:
+        assert (await client.get("/api/suggested")).json()["contrast"] is None, "both got the same answer"
+
+
+@pytest.mark.parametrize("person", PEOPLE)
+def test_the_recordings_that_ship_have_such_a_question_for_everyone(person: str) -> None:
+    assert recorded.contrast(person) is not None
 
 
 async def test_with_an_api_key_the_question_is_really_asked(small: World, install: Install) -> None:
@@ -127,7 +146,7 @@ async def test_a_recording_whose_page_is_now_closed_gives_what_a_live_run_would(
 
 async def test_with_no_recordings_file_there_are_none(small: World, install: Install) -> None:
     async with small.client("new_hire") as client:
-        assert (await client.get("/api/suggested")).json() == {"questions": []}
+        assert (await client.get("/api/suggested")).json() == {"questions": [], "contrast": None}
 
 
 async def test_the_recordings_that_ship_hold_only_what_their_person_may_read(corpus: World) -> None:

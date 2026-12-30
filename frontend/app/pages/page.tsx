@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { AddPage } from "../components/AddPage";
+import { Loading, Problem } from "../components/Waiting";
 import { pagePath } from "../lib/api";
 import { day, groupName, plural } from "../lib/format";
 import { useSession } from "../lib/session";
@@ -10,10 +12,19 @@ import type { PageSummary } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 export default function PagesPage() {
+  // The address can name a group to start with, and it is only known in the browser.
+  return (
+    <Suspense>
+      <Pages />
+    </Suspense>
+  );
+}
+
+function Pages() {
   const { session } = useSession();
-  const { data, problem, reload } = useApi<{ documents: PageSummary[] }>("/documents");
+  const { data, problem, loading, reload } = useApi<{ documents: PageSummary[] }>("/documents");
   const [filter, setFilter] = useState("");
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState(useSearchParams().get("group") ?? "");
   const user = session?.user;
 
   const { shown, older } = useMemo(() => {
@@ -25,7 +36,9 @@ export default function PagesPage() {
       older: count,
       shown: all.filter(
         (page) =>
-          page.current && (!group || page.groups.includes(group)) && (!words || page.title.toLowerCase().includes(words)),
+          page.current &&
+          (!group || page.groups.includes(group)) &&
+          (!words || page.title.toLowerCase().includes(words)),
       ),
     };
   }, [data, filter, group]);
@@ -47,7 +60,12 @@ export default function PagesPage() {
       <div className="filters">
         <label>
           <span className="sr-only">Find a page by title</span>
-          <input type="search" placeholder="Find a page by title" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <input
+            type="search"
+            placeholder="Find a page by title"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
         </label>
         <div className="choices" role="group" aria-label="Group">
           {["", ...(user?.groups ?? [])].map((name) => (
@@ -58,11 +76,8 @@ export default function PagesPage() {
         </div>
       </div>
 
-      {problem && (
-        <p className="notice bad" role="alert">
-          {problem}
-        </p>
-      )}
+      {loading && <Loading />}
+      {problem && <Problem text={problem} onRetry={reload} />}
       {data && shown.length === 0 && <p className="nothing">No page matches. Try fewer words or another group.</p>}
       {shown.length > 0 && (
         <table className="page-list">

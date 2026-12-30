@@ -49,6 +49,8 @@ What follows from that:
 - **Scores don't leak either.** BM25 counts only the pages the person can see, so a score says nothing about hidden ones.
 - **Old answers follow the rule.** A saved run lists the passages it read. If you lose access to one, the run disappears.
 - **A refusal gives nothing away.** The app says the same thing for a page you may not open and a page that doesn't exist.
+  "What made the difference", under two answers side by side, is worked out in the browser from the pages the other person
+  was allowed to read. The server never says it.
 
 The API refuses to start if its database role could bypass the policies. The tests in `test_access*.py` try every person
 on every way to read, then remove each policy in turn and expect the same tests to find the leak.
@@ -184,6 +186,10 @@ Format: date, what failed → why → what to do.
   stand-in refuse what the real one refuses.
 - 2026-12-30 The retrieval gate scored held-out questions → it loaded every question → anything that a change is adjusted
   to must load the development questions only.
+- 2026-12-30 Buttons stayed too small for a finger → the touch sizes stood in the first stylesheet, and later files with rules
+  of the same weight won → `touch.css` holds them and is loaded last.
+- 2026-12-30 Two answers side by side were gone after a reload → they are kept under the name of the person signed in. A look
+  into the first person's run changed the person but not the answers, so they weren't saved again → save when either changes.
 
 ## Where things are
 

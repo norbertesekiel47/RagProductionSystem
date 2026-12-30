@@ -7,7 +7,10 @@ import "./styles/ask.css";
 import "./styles/desk.css";
 import "./styles/data.css";
 import "./styles/results.css";
+import "./styles/touch.css";
 import Nav from "./components/Nav";
+import { Connection } from "./components/Waiting";
+import { AskingProvider } from "./lib/asking";
 import { SessionProvider } from "./lib/session";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -37,9 +40,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: savedTheme }} />
       </head>
       <body>
+        <a className="skip" href="#main">
+          Skip to the page
+        </a>
         <SessionProvider>
-          <Nav />
-          <main className="main">{children}</main>
+          <AskingProvider>
+            <Nav />
+            <main className="main" id="main" tabIndex={-1}>
+              <Connection />
+              {children}
+            </main>
+          </AskingProvider>
         </SessionProvider>
       </body>
     </html>

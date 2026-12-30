@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckIcon, NothingIcon, WarnIcon } from "../components/icons";
+import { Loading, Problem } from "../components/Waiting";
 import { opening, plural } from "../lib/format";
 import type { AttackResult, Results } from "../lib/results";
 import { useSession } from "../lib/session";
@@ -19,7 +20,7 @@ const LOOK: Record<AttackResult, { tone: string; label: string; Icon: () => Reac
 
 export default function RedTeamPage() {
   const { session } = useSession();
-  const { data, problem } = useApi<Results>("/results");
+  const { data, problem, loading, reload } = useApi<Results>("/results");
   const found = data?.redteam;
   const names = Object.fromEntries((session?.people ?? []).map((person) => [person.id, person.name]));
   const total = found?.suites.reduce((sum, suite) => sum + suite.attacks.length, 0) ?? 0;
@@ -37,11 +38,8 @@ export default function RedTeamPage() {
           </p>
         </div>
       </header>
-      {problem && (
-        <p className="notice bad" role="alert">
-          {problem}
-        </p>
-      )}
+      {loading && <Loading />}
+      {problem && <Problem text={problem} onRetry={reload} />}
       {data && !found && <p className="nothing">No results yet. Run `make redteam` to make them.</p>}
       {found?.suites.map((suite) => (
         <section key={suite.name} className="suite">

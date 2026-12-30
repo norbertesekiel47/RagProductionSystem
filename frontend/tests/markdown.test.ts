@@ -54,6 +54,22 @@ describe("parsePage", () => {
     expect(table.type === "table" && table.rows[0].map((cell) => cell[0].text)).toEqual(["1", "2"]);
   });
 
+  it("counts a numbered list, also when the source writes the same number each time", () => {
+    const numbers = (source: string) =>
+      parsePage(source).flatMap((block) => (block.type === "item" ? [`${block.depth} ${block.marker}`] : []));
+    expect(numbers("1. a\n1. b\n   - c\n1. d\n\n   more on d\n\n1. e\n")).toEqual(["0 1.", "0 2.", "1 -", "0 3.", "0 4."]);
+    expect(numbers("3. a\n4. b\n\nText.\n\n1. c\n")).toEqual(["0 3.", "0 4.", "0 1."]);
+    expect(numbers("1. a\n   1. b\n   1. c\n1. d\n   1. e\n")).toEqual(["0 1.", "1 1.", "1 2.", "0 2.", "1 1."]);
+    expect(numbers("1. a\n- b\n1. c\n")).toEqual(["0 1.", "0 -", "0 1."]);
+  });
+
+  it("leaves out how the source page was styled, and nothing else in braces", () => {
+    const source =
+      '### RED{.text-danger #red}\n\n{style="color: #8B0000" #regulated}\n\nSay {{JOB_TITLE}} and {x}.\n\n{{START_DATE}}\n';
+    const blocks = parsePage(source).map((block) => spansOf(block).map((span) => span.text).join(""));
+    expect(blocks).toEqual(["RED", "Say {{JOB_TITLE}} and {x}.", "{{START_DATE}}"]);
+  });
+
   it("reads named links, and leaves their addresses out of the text", () => {
     const source = "See the [SLA board] or [this one][sla board], not [x] or [a note].\n\n[SLA board]: https://example.com/d?x=1\n[a]: b\n";
     const spans = parsePage(source).flatMap(spansOf);

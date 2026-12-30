@@ -28,6 +28,9 @@ const TABLE_RULE = /^[\s|:-]+$/;
 /** "[name]: address", which gives a link its address and is not text to read. */
 const DEFINITION = /^\s{0,3}\[([^\]]+)\]:\s+(\S+)/;
 
+/** "{.name #id}" after a heading or on a line of its own: how the page is styled, which is not text to read. */
+const ATTRIBUTES = /\s*\{(?:\s*(?:[.#][\w-]+|[\w-]+="[^"{}]*"))+\s*\}$/;
+
 /** The address behind each link name on a page. */
 type Links = ReadonlyMap<string, string>;
 const NO_LINKS: Links = new Map();
@@ -102,6 +105,8 @@ export function parsePage(source: string): Block[] {
       return name ? [[name.toLowerCase(), address] as const] : [];
     }),
   );
+  // The number each list has reached, by depth. A source may write "1." for every item and leave the counting to us.
+  let counts: (number | undefined)[] = [];
   let open = false; // true while the last block is a paragraph, quote or item that can take one more line
 
   for (let n = 0; n < lines.length; n += 1) {
@@ -117,14 +122,16 @@ export function parsePage(source: string): Block[] {
       open = false;
       continue;
     }
-    if (!text.trim() || DEFINITION.test(text)) {
+    if (DEFINITION.test(text) || !text.replace(ATTRIBUTES, "").trim()) {
       open = false;
       continue;
     }
     const heading = HEADING.exec(text);
     if (heading) {
+      counts = [];
       const at = start + text.indexOf(heading[2], heading[1].length);
-      blocks.push({ type: "heading", level: heading[1].length, start, end, spans: inline(heading[2], at, links) });
+      const spans = inline(heading[2].replace(ATTRIBUTES, ""), at, links);
+      blocks.push({ type: "heading", level: heading[1].length, start, end, spans });
       open = false;
     } else if (RULE.test(text)) {
       blocks.push({ type: "rule", start, end });
@@ -148,10 +155,14 @@ export function parsePage(source: string): Block[] {
       const previous = blocks[blocks.length - 1];
       if (item) {
         const at = item[0].length;
+        const depth = Math.min(3, Math.floor(item[1].length / 2));
+        const before = counts[depth];
+        const number = /\d/.test(item[2]) ? (before === undefined ? parseInt(item[2], 10) : before + 1) : undefined;
+        counts = [...Array.from({ length: depth }, (_, n) => counts[n]), number];
         blocks.push({
           type: "item",
-          depth: Math.min(3, Math.floor(item[1].length / 2)),
-          marker: item[2],
+          depth,
+          marker: number === undefined ? item[2] : `${number}.`,
           start,
           end,
           spans: inline(text.slice(at), start + at, links),
@@ -161,9 +172,15 @@ export function parsePage(source: string): Block[] {
         previous.spans.push({ text: "\n", start: start - 1 }, ...inline(text.trimStart(), start + lead, links));
         previous.end = end;
       } else {
+        if (!/^\s/.test(text)) counts = []; // text at the margin ends every list
         const quote = /^\s*>\s?/.exec(text);
         const lead = quote ? quote[0].length : text.length - text.trimStart().length;
-        blocks.push({ type: quote ? "quote" : "paragraph", start, end, spans: inline(text.slice(lead), start + lead, links) });
+        blocks.push({
+          type: quote ? "quote" : "paragraph",
+          start,
+          end,
+          spans: inline(text.slice(lead), start + lead, links),
+        });
       }
       open = true;
     }

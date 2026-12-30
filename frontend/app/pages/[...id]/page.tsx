@@ -8,6 +8,7 @@ import { BackIcon } from "../../components/icons";
 import { sectionId } from "../../components/PageText";
 import { Reader } from "../../components/Reader";
 import { RemovePage } from "../../components/RemovePage";
+import { Loading, Problem } from "../../components/Waiting";
 import { pagePath } from "../../lib/api";
 import { day } from "../../lib/format";
 import { parsePage } from "../../lib/markdown";
@@ -21,7 +22,7 @@ export default function PagePage() {
   const { session } = useSession();
   const documentId = id.map(decodeURIComponent).join("/");
   useStartAtTop(documentId);
-  const { data: page, problem } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
+  const { data: page, problem, loading, reload } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
   const headings = useMemo(() => (page ? headingsOf(page.body) : []), [page]);
   const [comparing, setComparing] = useState(false);
 
@@ -31,11 +32,8 @@ export default function PagePage() {
         <BackIcon />
         All pages
       </Link>
-      {problem && (
-        <p className="notice bad" role="alert">
-          {problem}
-        </p>
-      )}
+      {loading && <Loading />}
+      {problem && <Problem text={problem} onRetry={reload} />}
       {page && page.versions.length > 1 && (
         <nav className="choices" aria-label="Versions of this page">
           {[...page.versions].reverse().map((version) => (

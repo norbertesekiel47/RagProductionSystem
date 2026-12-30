@@ -141,6 +141,7 @@
 }
 .screen {
   max-width: 1600px;
+  margin-inline: auto;
   padding: var(--s6) var(--gutter) var(--s7);
 }
 .screen-head {

@@ -60,6 +60,7 @@
   --r3: 14px;
 
   --shadow: 0 12px 32px -20px light-dark(oklch(0.3 0.02 240 / 0.3), oklch(0 0 0 / 0.8));
+  --shadow-side: 0 0 48px -8px light-dark(oklch(0.3 0.02 240 / 0.35), oklch(0 0 0 / 0.9));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 150ms;
   --slow: 280ms;

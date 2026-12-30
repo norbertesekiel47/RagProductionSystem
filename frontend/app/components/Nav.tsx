@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useAsking } from "../lib/asking";
 import { groupName } from "../lib/format";
 import { useSession } from "../lib/session";
+import type { Person } from "../lib/types";
 import { AskIcon, CloseIcon, EvaluationIcon, MenuIcon, PagesIcon, RedTeamIcon, RunsIcon } from "./icons";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -31,13 +33,21 @@ function Brand({ onClick }: { onClick?: () => void }) {
 
 function People({ onPick }: { onPick: () => void }) {
   const { session, signIn } = useSession();
+  const { turns, askAs } = useAsking();
   const [problem, setProblem] = useState("");
+  // With an answer on the screen, picking someone asks them the same question. The answers stay side by side.
+  const asked = usePathname() === "/" ? turns[0] : undefined;
   if (!session) return null;
 
-  async function pick(id: string) {
+  async function pick(person: Person) {
+    if (person.id === session?.user?.id) return onPick();
+    setProblem("");
+    if (asked) {
+      onPick();
+      return askAs(person, asked.question, asked.mode);
+    }
     try {
-      setProblem("");
-      await signIn(id);
+      await signIn(person.id);
       onPick();
     } catch {
       setProblem("Could not switch. Please try again.");
@@ -46,7 +56,7 @@ function People({ onPick }: { onPick: () => void }) {
 
   return (
     <section className="people" aria-label="Who is asking">
-      <h2>Ask as</h2>
+      <h2>{asked ? "Ask the same as" : "Ask as"}</h2>
       {session.people.map((person) => (
         <button
           key={person.id}
@@ -54,7 +64,7 @@ function People({ onPick }: { onPick: () => void }) {
           className="person"
           aria-pressed={session.user?.id === person.id}
           title={`Opens: ${person.groups.map(groupName).join(", ")}`}
-          onClick={() => pick(person.id)}
+          onClick={() => void pick(person)}
         >
           <span className="badge" aria-hidden="true">
             {person.name[0]}
@@ -115,7 +125,13 @@ export default function Nav() {
           </button>
         )}
       </header>
-      <button type="button" className={`scrim${open ? " open" : ""}`} tabIndex={-1} aria-hidden="true" onClick={close} />
+      <button
+        type="button"
+        className={`scrim${open ? " open" : ""}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={close}
+      />
       <div id="side" className={`side${open ? " open" : ""}`}>
         <Brand onClick={close} />
         <nav className="nav" aria-label="Main">
@@ -137,7 +153,8 @@ export default function Nav() {
         <People onPick={close} />
         <div className="side-foot">
           <p>
-            Page text from the GitLab handbook, CC BY-SA 4.0. The people and who may open what are made up for this demo.
+            Page text from the GitLab handbook, CC BY-SA 4.0. The people and who may open what are made up for this
+            demo.
           </p>
           <ThemeToggle />
         </div>

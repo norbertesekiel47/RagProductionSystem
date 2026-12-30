@@ -8,10 +8,10 @@ from typing import Any, Literal
 Status = Literal["verified", "unverified", "not_found", "stopped", "cut_off", "search_only"]
 
 # The same words whether nothing covers the question or a page does that this person may not open.
-NOT_FOUND = "I can't find this in the documents you can open."
+NOT_FOUND = "I can't find this in the pages you can open."
 STOPPED = "I ran out of time before I could answer this."
 CUT_OFF = "This run ended before it had an answer."
-SEARCH_ONLY = "No answer was written. There was only a search of the documents you can open."
+SEARCH_ONLY = "No answer was written. There was only a search of the pages you can open."
 
 
 @dataclass(frozen=True)

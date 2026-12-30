@@ -3,13 +3,23 @@ import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import EvaluationPage from "@/app/evaluation/page";
+import NotFound from "@/app/not-found";
 import { SessionProvider } from "@/app/lib/session";
 import PagePage from "@/app/pages/[...id]/page";
 import PagesPage from "@/app/pages/page";
 import RunPage from "@/app/runs/[id]/page";
 
-const route = vi.hoisted(() => ({ params: {} as Record<string, string | string[]>, router: { push: vi.fn() } }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useParams: () => route.params, useRouter: () => route.router }));
+const route = vi.hoisted(() => ({
+  params: {} as Record<string, string | string[]>,
+  search: "",
+  router: { push: vi.fn() },
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useParams: () => route.params,
+  useRouter: () => route.router,
+  useSearchParams: () => new URLSearchParams(route.search),
+}));
 
 const ADMIN = { id: "admin", name: "Ada", title: "Knowledge admin", groups: ["everyone"], is_admin: true };
 
@@ -116,6 +126,49 @@ describe("a handbook page", () => {
   it("says so when the page can't be opened", async () => {
     open(<PagePage />, { id: ["secret@2026-01-01"] }, {});
     expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+  });
+});
+
+describe("every screen that reads from the server", () => {
+  it("shows that it is loading, says what went wrong, and can try again", async () => {
+    const answers: Record<string, unknown> = {};
+    open(<PagesPage />, {}, answers);
+    expect(await screen.findByRole("status")).toHaveTextContent("Loading");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    answers["/api/documents"] = { documents: [] };
+    cleanup();
+    open(<PagesPage />, {}, answers);
+    expect(await screen.findByText(/No page matches/)).toBeInTheDocument();
+  });
+
+  it("has somewhere to go from an address with nothing at it", () => {
+    render(<NotFound />);
+    expect(screen.getByRole("heading", { name: "There is nothing at this address" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "look through the pages" })).toHaveAttribute("href", "/pages");
+  });
+});
+
+describe("the list of pages", () => {
+  const listed = (title: string, group: string) => ({
+    id: `${title}@1`,
+    source: title,
+    title,
+    groups: [group],
+    effective_from: "2026-01-01",
+    effective_to: null,
+    current: true,
+    chars: 1,
+    passages: 1,
+  });
+
+  it("starts with the group in the address", async () => {
+    route.search = "group=security";
+    const documents = [listed("Holidays", "everyone"), listed("Tokens", "security")];
+    open(<PagesPage />, {}, { "/api/documents": { documents } }, { user: { ...ADMIN, groups: ["everyone", "security"] } });
+    expect(await screen.findByRole("link", { name: "Tokens" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Holidays" })).not.toBeInTheDocument();
+    route.search = "";
   });
 });
 
@@ -265,6 +318,25 @@ describe("the evaluation", () => {
     expect(await screen.findByRole("region", { name: "What each part of search adds" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Every system in numbers" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/NaN|undefined|null|Infinity/);
+  });
+
+  it("tells anyone else that the questions are the admin's to see, with a way to see them", async () => {
+    const noor = { ...ADMIN, id: "new_hire", name: "Noor", is_admin: false };
+    const sent: string[] = [];
+    open(
+      <EvaluationPage />,
+      {},
+      { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] },
+      { user: noor, people: [noor, ADMIN] },
+    );
+    const reply = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") sent.push(String(init.body));
+      return init?.method === "POST" ? Response.json({}) : reply(url, init);
+    });
+    expect(await screen.findByText(/only the admin can see them/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Look at them as Ada" }));
+    await waitFor(() => expect(sent).toEqual(['{"user_id":"admin"}']));
   });
 
   it("asks for a run when there are no results", async () => {

@@ -1,20 +1,23 @@
 $ cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/markdown.test.ts tests/changes.test.ts
 mutate places
-files frontend/app/lib/markdown.ts
-planted 40 of 311 possible edits (sampled, seed 1, at most 40).
-killed    33. The check failed on a planted defect.
-survived  7. The check passed with the defect in place.
+files frontend/app/components/changes/diff.ts, frontend/app/lib/markdown.ts
+planted 60 of 576 possible edits (sampled, seed 1, at most 60).
+killed    50 (1 by a timeout). The check failed on a planted defect.
+survived  10. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     33 of 40 caught of the defects that ran, 82.5%.
+score     50 of 60 caught of the defects that ran, 83.3%. Without the 1 that only ran out of time: 49 of 60, 81.7%.
 
 survivors. Each is a defect the check did not notice.
-  frontend/app/lib/markdown.ts:16  word: "heading" becomes "table"
-  frontend/app/lib/markdown.ts:17  word: "paragraph" becomes "rule"
-  frontend/app/lib/markdown.ts:17  word: "quote" becomes "table"
-  frontend/app/lib/markdown.ts:18  word: "item" becomes "quote"
+  frontend/app/components/changes/diff.ts:7  word: "same" becomes "rule"
+  frontend/app/lib/markdown.ts:16  word: "heading" becomes "code"
   frontend/app/lib/markdown.ts:18  word: "item" becomes "rule"
-  frontend/app/lib/markdown.ts:38  word: "strong" becomes "paragraph"
-  frontend/app/lib/markdown.ts:64  boolean: true becomes false
+  frontend/app/lib/markdown.ts:19  word: "table" becomes "code"
+  frontend/app/lib/markdown.ts:20  word: "code" becomes "table"
+  frontend/app/lib/markdown.ts:21  word: "rule" becomes "heading"
+  frontend/app/lib/markdown.ts:41  word: "strong" becomes "table"
+  frontend/app/lib/markdown.ts:41  word: "em" becomes "heading"
+  frontend/app/lib/markdown.ts:41  word: "em" becomes "paragraph"
+  frontend/app/lib/markdown.ts:41  word: "href" becomes "paragraph"
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -24,43 +27,63 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  survived  frontend/app/lib/markdown.ts:16  word: "heading" becomes "table"
-  survived  frontend/app/lib/markdown.ts:17  word: "paragraph" becomes "rule"
-  survived  frontend/app/lib/markdown.ts:17  word: "quote" becomes "table"
-  survived  frontend/app/lib/markdown.ts:18  word: "item" becomes "quote"
+  survived  frontend/app/components/changes/diff.ts:7  word: "same" becomes "rule"
+  killed    frontend/app/components/changes/diff.ts:22  number: 0.4 becomes 1.4. exit 1
+  killed    frontend/app/components/changes/diff.ts:31  condition: block.type === "rule" becomes true. exit 1
+  killed    frontend/app/components/changes/diff.ts:31  word: "rule" becomes "same". exit 1
+  killed    frontend/app/components/changes/diff.ts:32  compare: === becomes !==. exit 1
+  killed    frontend/app/components/changes/diff.ts:32  word: "heading" becomes "rule". exit 1
+  killed    frontend/app/components/changes/diff.ts:45  arithmetic: * becomes /. exit 1
+  killed    frontend/app/components/changes/diff.ts:49  number: 1 becomes 0. exit 1
+  killed    frontend/app/components/changes/diff.ts:50  arithmetic: + becomes -. exit 1
+  killed    frontend/app/components/changes/diff.ts:50  arithmetic: + becomes -. exit 1
+  killed    frontend/app/components/changes/diff.ts:56  arithmetic: + becomes -. exit 1
+  killed    frontend/app/components/changes/diff.ts:56  arithmetic: + becomes -. exit 1
+  killed    frontend/app/components/changes/diff.ts:76  condition: !text becomes true. exit 1
+  killed    frontend/app/components/changes/diff.ts:84  word: "new" becomes "same". exit 1
+  killed    frontend/app/components/changes/diff.ts:96  compare: < becomes <=. exit 1
+  killed    frontend/app/components/changes/diff.ts:105  number: 1 becomes 0. exit 1
+  killed    frontend/app/components/changes/diff.ts:106  compare: === becomes !==. timed out after 90 s
+  killed    frontend/app/components/changes/diff.ts:108  condition: kind !== "gone" becomes false. exit 1
+  killed    frontend/app/components/changes/diff.ts:108  word: "gone" becomes "new". exit 1
+  killed    frontend/app/components/changes/diff.ts:113  word: "gone" becomes "heading". exit 1
+  killed    frontend/app/components/changes/diff.ts:114  word: "new" becomes "rule". exit 1
+  killed    frontend/app/components/changes/diff.ts:114  word: "new" becomes "heading". exit 1
+  killed    frontend/app/components/changes/diff.ts:142  number: 0 becomes 1. exit 1
+  killed    frontend/app/components/changes/diff.ts:143  number: 0 becomes 1. exit 1
+  killed    frontend/app/components/changes/diff.ts:145  word: "gone" becomes "new". exit 1
+  killed    frontend/app/components/changes/diff.ts:148  number: 1 becomes 0. exit 1
+  killed    frontend/app/components/changes/diff.ts:149  arithmetic: + becomes -. exit 1
+  survived  frontend/app/lib/markdown.ts:16  word: "heading" becomes "code"
   survived  frontend/app/lib/markdown.ts:18  word: "item" becomes "rule"
-  survived  frontend/app/lib/markdown.ts:38  word: "strong" becomes "paragraph"
-  killed    frontend/app/lib/markdown.ts:50  condition: to > from becomes false. exit 1
-  killed    frontend/app/lib/markdown.ts:58  condition: named !== undefined && address === undefined becomes false. exit 1
-  killed    frontend/app/lib/markdown.ts:58  compare: !== becomes ===. exit 1
-  survived  frontend/app/lib/markdown.ts:64  boolean: true becomes false
-  killed    frontend/app/lib/markdown.ts:65  condition: strong !== undefined || strong2 !== undefined becomes false. exit 1
-  killed    frontend/app/lib/markdown.ts:65  operand: delete || strong2 !== undefined. exit 1
-  killed    frontend/app/lib/markdown.ts:65  compare: !== becomes ===. exit 1
-  killed    frontend/app/lib/markdown.ts:78  number: 1 becomes 0. exit 1
-  killed    frontend/app/lib/markdown.ts:81  condition: !end && (line[at] !== "|" || line[at - 1] === "\\") becomes true. exit 1
-  killed    frontend/app/lib/markdown.ts:81  logic: && becomes ||. exit 1
-  killed    frontend/app/lib/markdown.ts:83  condition: end && !raw.trim() becomes true. exit 1
-  killed    frontend/app/lib/markdown.ts:83  operand: delete && !raw.trim(). exit 1
-  killed    frontend/app/lib/markdown.ts:83  logic: && becomes ||. exit 1
-  killed    frontend/app/lib/markdown.ts:97  number: 1 becomes 0. exit 1
-  killed    frontend/app/lib/markdown.ts:116  word: "code" becomes "item". exit 1
-  killed    frontend/app/lib/markdown.ts:120  condition: !text.trim() || DEFINITION.test(text) becomes true. exit 1
-  killed    frontend/app/lib/markdown.ts:125  condition: heading becomes true. exit 1
-  killed    frontend/app/lib/markdown.ts:126  arithmetic: + becomes -. exit 1
-  killed    frontend/app/lib/markdown.ts:127  word: "heading" becomes "item". exit 1
-  killed    frontend/app/lib/markdown.ts:127  word: "heading" becomes "code". exit 1
-  killed    frontend/app/lib/markdown.ts:127  word: "heading" becomes "rule". exit 1
-  killed    frontend/app/lib/markdown.ts:130  word: "rule" becomes "heading". exit 1
-  killed    frontend/app/lib/markdown.ts:137  number: 1 becomes 0. exit 1
-  killed    frontend/app/lib/markdown.ts:142  number: 0 becomes 1. exit 1
-  killed    frontend/app/lib/markdown.ts:148  number: 1 becomes 0. exit 1
-  killed    frontend/app/lib/markdown.ts:150  number: 0 becomes 1. exit 1
-  killed    frontend/app/lib/markdown.ts:152  word: "item" becomes "quote". exit 1
-  killed    frontend/app/lib/markdown.ts:159  logic: && becomes ||. exit 1
-  killed    frontend/app/lib/markdown.ts:159  word: "spans" becomes "table". exit 1
-  killed    frontend/app/lib/markdown.ts:165  number: 0 becomes 1. exit 1
-  killed    frontend/app/lib/markdown.ts:166  word: "paragraph" becomes "code". exit 1
-  killed    frontend/app/lib/markdown.ts:166  arithmetic: + becomes -. exit 1
-  killed    frontend/app/lib/markdown.ts:181  number: 0 becomes 1. exit 1
-  killed    frontend/app/lib/markdown.ts:197  compare: < becomes <=. exit 1
+  survived  frontend/app/lib/markdown.ts:19  word: "table" becomes "code"
+  survived  frontend/app/lib/markdown.ts:20  word: "code" becomes "table"
+  survived  frontend/app/lib/markdown.ts:21  word: "rule" becomes "heading"
+  killed    frontend/app/lib/markdown.ts:35  compare: > becomes >=. exit 1
+  survived  frontend/app/lib/markdown.ts:41  word: "strong" becomes "table"
+  survived  frontend/app/lib/markdown.ts:41  word: "em" becomes "heading"
+  survived  frontend/app/lib/markdown.ts:41  word: "em" becomes "paragraph"
+  survived  frontend/app/lib/markdown.ts:41  word: "href" becomes "paragraph"
+  killed    frontend/app/lib/markdown.ts:60  compare: === becomes !==. exit 1
+  killed    frontend/app/lib/markdown.ts:61  compare: !== becomes ===. exit 1
+  killed    frontend/app/lib/markdown.ts:67  boolean: true becomes false. exit 1
+  killed    frontend/app/lib/markdown.ts:67  arithmetic: + becomes -. exit 1
+  killed    frontend/app/lib/markdown.ts:72  condition: url !== undefined becomes false. exit 1
+  killed    frontend/app/lib/markdown.ts:81  arithmetic: + becomes -. exit 1
+  killed    frontend/app/lib/markdown.ts:86  operand: delete && !raw.trim(). exit 1
+  killed    frontend/app/lib/markdown.ts:89  arithmetic: + becomes -. exit 1
+  killed    frontend/app/lib/markdown.ts:137  word: "rule" becomes "code". exit 1
+  killed    frontend/app/lib/markdown.ts:146  word: "table" becomes "rule". exit 1
+  killed    frontend/app/lib/markdown.ts:155  number: 1 becomes 0. exit 1
+  killed    frontend/app/lib/markdown.ts:158  number: 2 becomes 3. exit 1
+  killed    frontend/app/lib/markdown.ts:163  word: "item" becomes "code". exit 1
+  killed    frontend/app/lib/markdown.ts:170  word: "spans" becomes "heading". exit 1
+  killed    frontend/app/lib/markdown.ts:170  word: "spans" becomes "paragraph". exit 1
+  killed    frontend/app/lib/markdown.ts:177  number: 0 becomes 1. exit 1
+  killed    frontend/app/lib/markdown.ts:179  word: "quote" becomes "paragraph". exit 1
+  killed    frontend/app/lib/markdown.ts:179  word: "quote" becomes "item". exit 1
+  killed    frontend/app/lib/markdown.ts:179  word: "quote" becomes "code". exit 1
+  killed    frontend/app/lib/markdown.ts:179  word: "paragraph" becomes "heading". exit 1
+  killed    frontend/app/lib/markdown.ts:185  boolean: true becomes false. exit 1
+  killed    frontend/app/lib/markdown.ts:208  number: 0 becomes 1. exit 1
+  killed    frontend/app/lib/markdown.ts:208  logic: && becomes ||. exit 1

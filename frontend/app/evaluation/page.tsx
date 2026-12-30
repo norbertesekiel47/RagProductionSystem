@@ -3,6 +3,7 @@
 import { QuestionBrowser } from "../components/evaluation/QuestionBrowser";
 import { RangePlot } from "../components/evaluation/RangePlot";
 import { CategoryTable, JudgeTable, RetrievalTable, SystemsTable } from "../components/evaluation/tables";
+import { Loading, Problem } from "../components/Waiting";
 import { day, percent } from "../lib/format";
 import type { Calibration, Results, Summary } from "../lib/results";
 import { useSession } from "../lib/session";
@@ -29,7 +30,8 @@ function verdict(summary: Summary, from: string): string {
 function looksOff({ comparisons, systems }: Summary): boolean {
   const shown = (id: string) => Math.round((systems.find((system) => system.id === id)?.right.value ?? 0) * 100);
   return comparisons.some(
-    ({ from, to, difference }) => to === MAIN && from in RIVALS && Math.round(difference * 100) !== shown(to) - shown(from),
+    ({ from, to, difference }) =>
+      to === MAIN && from in RIVALS && Math.round(difference * 100) !== shown(to) - shown(from),
   );
 }
 
@@ -39,8 +41,9 @@ function slipsThatChangedNothing({ kinds, bad_answers_passed: bad, good_answers_
 }
 
 export default function EvaluationPage() {
-  const { session } = useSession();
-  const { data, problem } = useApi<Results>("/results");
+  const { session, signIn } = useSession();
+  const admin = session?.people.find((person) => person.is_admin);
+  const { data, problem, loading, reload } = useApi<Results>("/results");
   const summary = data?.summary;
   const calibration = data?.calibration;
   const agent = summary?.systems.find((system) => system.id === MAIN);
@@ -62,11 +65,8 @@ export default function EvaluationPage() {
           )}
         </div>
       </header>
-      {problem && (
-        <p className="notice bad" role="alert">
-          {problem}
-        </p>
-      )}
+      {loading && <Loading />}
+      {problem && <Problem text={problem} onRetry={reload} />}
       {data && !summary && <p className="nothing">No results yet. Run `make eval` to make them.</p>}
 
       {summary && agent && plain && (
@@ -91,15 +91,17 @@ export default function EvaluationPage() {
             </ul>
             <p className="note">
               All three use the same model.
-              {looksOff(summary) && " The gains are worked out before rounding, so they can be a point off from the chart."}
+              {looksOff(summary) &&
+                " The gains are worked out before rounding, so they can be a point off from the chart."}
             </p>
           </section>
           <section>
             <h2>In numbers</h2>
             <SystemsTable systems={summary.systems} />
             <p className="note">
-              The first version was timed on {summary.systems[0].timed} of the questions, one after another. On gpt-4o-mini
-              half of those were quick because it asked a question back or gave up. The ones it answered took much longer.
+              The first version was timed on {summary.systems[0].timed} of the questions, one after another. On
+              gpt-4o-mini half of those were quick because it asked a question back or gave up. The ones it answered
+              took much longer.
             </p>
           </section>
           <section>
@@ -143,18 +145,38 @@ export default function EvaluationPage() {
         <section>
           <h2>What this does not show</h2>
           <ul className="limits">
-            <li>A model drafted the questions and their labels. Rules and a second model checked them, and no person did.</li>
-            <li>The questions avoid the words of the page on purpose, which makes keyword search look worse than it is.</li>
-            <li>The handbook is public. This project decided who may open what, so the access tiers are not GitLab&apos;s.</li>
+            <li>
+              A model drafted the questions and their labels. Rules and a second model checked them, and no person did.
+            </li>
+            <li>
+              The questions avoid the words of the page on purpose, which makes keyword search look worse than it is.
+            </li>
+            <li>
+              The handbook is public. This project decided who may open what, so the access tiers are not GitLab&apos;s.
+            </li>
             <li>Nobody has used this at work. There is no evidence here about real traffic or real users.</li>
           </ul>
         </section>
       )}
 
-      {summary && session?.user?.is_admin && (
+      {summary && (
         <section>
           <h2>Every question and answer</h2>
-          <QuestionBrowser systems={summary.systems} />
+          {session?.user?.is_admin ? (
+            <QuestionBrowser systems={summary.systems} />
+          ) : (
+            <>
+              <p className="lead">
+                What each system answered, and why the judge passed it or not. Some answers quote pages that{" "}
+                {session?.user?.name} can&apos;t open, so only the admin can see them.
+              </p>
+              {admin && (
+                <button type="button" onClick={() => void signIn(admin.id)}>
+                  Look at them as {admin.name}
+                </button>
+              )}
+            </>
+          )}
         </section>
       )}
     </div>

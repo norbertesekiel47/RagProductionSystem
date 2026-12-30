@@ -143,6 +143,10 @@ tbody tr:hover td a {
 }
 
 /* One run */
+.run-head,
+.run-list td:first-child {
+  overflow-wrap: anywhere;
+}
 .run-head {
   display: flex;
   flex-direction: column;
@@ -318,7 +322,8 @@ tbody tr:hover td a {
   }
   .page-list td:first-child,
   .run-list td:first-child {
-    flex: 1 0 100%;
+    flex: 1 1 100%;
+    min-width: 0;
     font-size: var(--t-body);
   }
   .page-list td[data-label="Older versions"]::before,

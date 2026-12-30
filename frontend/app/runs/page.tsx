@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { StatusMark } from "../components/StatusMark";
+import { Loading, Problem } from "../components/Waiting";
 import { ago, dollars, seconds } from "../lib/format";
 import { useSession } from "../lib/session";
 import type { RunSummary } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
-const MODES: Record<string, string> = { agent: "Agent", plain: "Plain", search: "Search only" };
+const MODES: Record<string, string> = { agent: "Agent", plain: "One search", search: "Search only" };
 
 export default function RunsPage() {
   const { session } = useSession();
-  const { data, problem } = useApi<{ runs: RunSummary[] }>("/runs");
+  const { data, problem, loading, reload } = useApi<{ runs: RunSummary[] }>("/runs");
   const user = session?.user;
 
   return (
@@ -25,11 +26,8 @@ export default function RunsPage() {
           </p>
         </div>
       </header>
-      {problem && (
-        <p className="notice bad" role="alert">
-          {problem}
-        </p>
-      )}
+      {loading && <Loading />}
+      {problem && <Problem text={problem} onRetry={reload} />}
       {data?.runs.length === 0 && (
         <p className="nothing">
           No questions yet. <Link href="/">Ask one</Link> and it shows up here.
@@ -42,7 +40,7 @@ export default function RunsPage() {
               <th scope="col">Question</th>
               {user?.is_admin && <th scope="col">Asked by</th>}
               <th scope="col">Result</th>
-              <th scope="col">Way</th>
+              <th scope="col">Answered by</th>
               <th scope="col" className="num">
                 Steps
               </th>
@@ -65,7 +63,7 @@ export default function RunsPage() {
                 <td data-label="Result">
                   <StatusMark status={run.status} />
                 </td>
-                <td data-label="Way">
+                <td data-label="Answered by">
                   {MODES[run.mode] ?? run.mode}
                   {run.recorded && ", recorded"}
                 </td>

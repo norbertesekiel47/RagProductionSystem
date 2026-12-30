@@ -13,6 +13,16 @@
 .desk.has-page {
   background: var(--sheet);
 }
+/* The columns stop growing on a very wide screen. The desk's colour goes on to the edge. */
+@media (min-width: 2000px) {
+  .ask:not(.comparing) .desk {
+    border-image: linear-gradient(var(--bg-side) 0 0) 0 fill / 0 / 0 100vw 0 0;
+    box-shadow: -1px 0 var(--line);
+  }
+  .ask:not(.comparing) .desk.has-page {
+    border-image-source: linear-gradient(var(--sheet) 0 0);
+  }
+}
 
 /* A page grows out of its sheet on the shelf, and goes back to it. Nothing else on the screen moves.
    The sheet is tiny, so its picture is only shown while the shape is still small. */
@@ -41,6 +51,9 @@
   animation-delay: 170ms;
 }
 
+.desk > .notice {
+  margin: var(--s4) var(--gutter) 0;
+}
 .library {
   display: flex;
   flex-direction: column;
@@ -50,6 +63,54 @@
 .library header p {
   min-height: 1.4rem;
   margin-top: var(--s1);
+}
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+.counts {
+  display: none;
+}
+.counts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: var(--t-small);
+}
+.counts li > a,
+.counts li > :first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.75rem;
+  color: var(--text);
+  font-weight: 500;
+}
+.counts b {
+  color: var(--ink-text);
+  font-weight: 600;
+}
+.counts .locked,
+.counts .locked > :first-child {
+  color: var(--text-3);
+}
+.counts svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+@media (max-width: 700px) {
+  .counts {
+    display: block;
+  }
+  .shelves,
+  .library .legend {
+    display: none;
+  }
 }
 .shelf h3 {
   display: flex;
@@ -142,19 +203,31 @@ button.sheet.cited:hover {
   margin-left: var(--s3);
 }
 
-.desk-close {
+/* The page's name stays in view, because a page opens at its quote and not at its top. */
+.desk-bar {
   position: sticky;
   top: 0;
   z-index: 2;
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 3rem;
-  padding: 0 var(--gutter);
-  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s3) var(--gutter);
   border-bottom: 1px solid var(--line);
-  border-radius: 0;
   background: var(--sheet);
-  color: var(--text-2);
+}
+.desk-bar > div {
+  min-width: 0;
+}
+.desk-bar h2 {
+  overflow: hidden;
+  font-size: var(--t-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline-offset: 0;
+}
+.desk .reader > header h2 {
+  display: none;
 }
 
 /* A handbook page */
@@ -277,6 +350,7 @@ button.sheet.cited:hover {
 @media (max-width: 1100px) {
   .desk {
     position: static;
+    align-self: stretch;
     height: auto;
     border-top: 1px solid var(--line);
     border-left: 0;
@@ -286,6 +360,7 @@ button.sheet.cited:hover {
     position: fixed;
     inset: auto 0 0;
     z-index: 40;
+    border-right: 0;
     height: 88dvh;
     border-top: 0;
     border-radius: var(--r3) var(--r3) 0 0;

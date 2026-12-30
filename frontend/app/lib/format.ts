@@ -26,7 +26,8 @@ export function dollars(amount: number): string {
 
 export const percent = (share: number) => `${Math.round(share * 100)}%`;
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -46,3 +47,5 @@ export function opening(text: string, most = 200): string {
   if (text.length <= most) return text;
   return `${text.slice(0, text.lastIndexOf(" ", most) || most).trimEnd()}…`;
 }
+
+export const withArticle = (words: string) => `${/^[aeiou]/i.test(words) ? "an" : "a"} ${words}`;

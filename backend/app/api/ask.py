@@ -52,8 +52,8 @@ async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep)
 
 @router.get("/suggested")
 async def suggested(user: UserDep) -> dict[str, Any]:
-    """Questions to start with."""
-    return {"questions": recorded.suggested(user.id)}
+    """Questions to start with, and one to ask as two people."""
+    return {"questions": recorded.suggested(user.id), "contrast": recorded.contrast(user.id)}
 
 
 def _event(name: str, data: dict[str, Any]) -> str:

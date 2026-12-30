@@ -1,0 +1,26 @@
+/* Fingers need more room than a mouse. This comes last, so that no other rule makes a target small again. */
+@media (pointer: coarse) {
+  button,
+  .button,
+  .icon-button,
+  .mode select,
+  .back,
+  .brand,
+  .nav a,
+  .hits a {
+    min-height: 2.75rem;
+  }
+  .icon-button {
+    width: 2.75rem;
+  }
+  .hits a,
+  .page-list td a,
+  .run-list td a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .page-list td a,
+  .run-list td a {
+    min-height: 2.75rem;
+  }
+}

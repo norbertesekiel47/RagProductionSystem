@@ -53,7 +53,7 @@ async function forward(request: NextRequest): Promise<Response> {
     });
     return new Response(reply.body, { status: reply.status, headers: pick(reply.headers, PASSED_BACK) });
   } catch {
-    return Response.json({ error: "The backend is not answering. Is it running?" }, { status: 502 });
+    return Response.json({ error: "The app can't reach its server. Please try again in a moment." }, { status: 502 });
   }
 }
 

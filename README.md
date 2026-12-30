@@ -4,7 +4,7 @@ Ask a question about a company handbook. An agent searches the pages you are all
 needs to, and answers with every sentence tied to the exact words it rests on. If it can't prove an answer, it says so.
 If you may not see the page, it says the same thing as when no page exists.
 
-![The same question asked by two people: one gets an answer with quotes, the other is told nothing was found](.github/images/ask.png)
+![One question asked as two people. The security engineer gets a verified answer with four quotes. The new hire is told that nothing was found. Below both, the reason: one quoted page is for Security only.](.github/images/ask.png)
 
 It runs on 78 real pages from the public GitLab handbook, 16 of them with an older version too, and has seven demo people
 who can open different parts.
@@ -165,12 +165,12 @@ docker compose up
 ```
 
 Open http://localhost:3000. With no API key it plays back recorded answers and still searches live. For live answers, put
-`OPENAI_API_KEY=...` in a file called `.env` and start it again. A question costs less than a tenth of a cent, and the app
+`OPENAI_API_KEY=...` in a file called `.env` and start it again. A question costs $0.0006 on average, and the app
 stops spending at $2 a day unless you change `DAILY_BUDGET_USD`.
 
 Things to try:
 
-1. Ask one of the suggested questions as Noor, a new hire. Then ask it again as Seo, a security engineer.
+1. Press "Ask as both". A security engineer and a new hire ask the same question, and get different answers.
 2. Click a number in an answer. The page opens with the quoted words lit up.
 3. Open Runs, to see each step the agent took, with its time and cost.
 4. As Ada, the admin, add a page and ask about it. This one needs an API key. Then open the page and remove it again.
