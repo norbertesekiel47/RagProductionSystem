@@ -1,0 +1,106 @@
+# Runs with no API key and no secrets: the tests use a fake model, and retrieval uses the committed embeddings.
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.15"
+
+jobs:
+  backend:
+    name: Backend lint, types and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: backend } }
+    services: &postgres
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: rag, POSTGRES_PASSWORD: rag, POSTGRES_DB: handbook }
+        # The address the app uses by default, so nothing has to be configured here.
+        ports: ["5434:5432"]
+        options: --health-cmd "pg_isready -U rag -d handbook" --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync pytest
+
+  data:
+    name: Handbook pages and questions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 corpus/build.py --check
+      - run: python3 evals/validate.py
+
+  retrieval:
+    name: Retrieval gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: backend } }
+    services: *postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - *uv
+      - run: uv sync --frozen --no-dev
+      - run: uv run --no-sync python -m app.cli setup
+      # Exits 1 when the right pages are found less often than evals/results/gate.json allows.
+      - run: uv run --no-sync python -m app.evals gate
+
+  frontend:
+    name: Frontend lint, types, tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    env: { NEXT_TELEMETRY_DISABLED: "1" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # tsc needs the types Next writes for its routes, and they are not committed.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: npm run build
+
+  images:
+    name: Docker images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build --file backend/Dockerfile --tag handbook-backend .
+      - run: docker build --tag handbook-web frontend
+      # What someone who clones this repository does first, with no key set.
+      - run: docker compose up --detach
+      - run: curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/session
+      - if: failure()
+        run: docker compose logs --tail 100

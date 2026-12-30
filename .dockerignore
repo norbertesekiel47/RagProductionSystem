@@ -1,0 +1,17 @@
+# For backend/Dockerfile, which builds from here. Everything is left out unless it is named, so a new
+# file with a secret in it cannot end up in an image.
+*
+!backend/app
+!backend/migrations
+!backend/alembic.ini
+!backend/pyproject.toml
+!backend/uv.lock
+!corpus/pages
+!corpus/manifest.json
+!corpus/embeddings.npz
+!corpus/LICENSE.md
+!evals/questions.jsonl
+!evals/recorded.json
+!evals/results/*.json
+**/__pycache__
+**/.DS_Store

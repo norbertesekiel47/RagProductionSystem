@@ -22,3 +22,6 @@ Multi-Agent-SystemDiagram.png
 .cache/
 .scratch/
 .DS_Store
+
+# Written by `next dev`
+frontend/AGENTS.md
