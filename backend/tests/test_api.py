@@ -87,7 +87,7 @@ async def test_everything_else_needs_a_person(small: World, method: str, path: s
 async def test_a_bad_request_gets_one_readable_error(
     small: World, no_limits: None, path: str, body: dict[str, Any], says: str
 ) -> None:
-    async with small.client("admin") as client:
+    async with small.client("admin", ScriptedModel()) as client:
         response = await client.post(path, json=body)
     assert response.status_code == 422, response.text
     assert response.json().keys() == {"error"}
@@ -118,6 +118,15 @@ async def test_a_public_demo_takes_no_pages(small: World, monkeypatch: pytest.Mo
     async with small.client("admin") as client:
         response = await client.post("/api/documents", json=NEW_PAGE)
     assert (response.status_code, response.json()) == (403, {"error": "Adding pages is turned off in the public demo."})
+
+
+async def test_without_an_api_key_a_page_is_refused_with_the_reason(small: World) -> None:
+    """The worker needs vectors for new text. Taking the page would only end in a failed job."""
+    async with small.client("admin") as client:
+        response = await client.post("/api/documents", json=NEW_PAGE)
+        assert (await client.get("/api/jobs")).json() == {"jobs": []}
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.json()["error"]
 
 
 async def test_no_reply_may_be_kept_by_a_cache(small: World) -> None:

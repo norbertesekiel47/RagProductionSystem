@@ -15,6 +15,7 @@ from app.evals.metrics import facts_found
 from app.evals.score import Scored
 from app.ingest.store import NewDocument
 from app.retrieval.search import Weights, search
+from tests.fakes import ScriptedModel, says
 from tests.world import PEOPLE, World
 
 QUESTIONS = load_questions()
@@ -76,6 +77,25 @@ def test_the_judge_is_tested_with_answers_that_really_are_wrong() -> None:
     for case in [*changed, *halves]:
         assert facts_found(case.text, case.question.key_facts) < 1, case.question.id
         assert "correct" not in case.accepted
+
+
+async def test_the_judge_is_charged_only_for_grades_that_change_who_passes() -> None:
+    """A right refusal is a good answer. A judge that fails one costs the system a point, so that has to count."""
+
+    async def counts(grade: str) -> tuple[int, int, int, int]:
+        model = ScriptedModel(verdicts=[says({"reason": "", "verdict": grade, "false_claim": False})])
+        found = await calibrate.calibrate(model, QUESTIONS)
+        bad, good = found["bad_answers_passed"], found["good_answers_failed"]
+        assert bad["of"] + good["of"] == sum(kind["of"] for kind in found["kinds"])
+        return bad["count"], bad["of"], good["count"], good["of"]
+
+    cases = calibrate.build_cases(QUESTIONS)
+    refusals = sum(case.kind == "a refusal where there is no answer" for case in cases)
+    unanswerable = sum(not case.question.answerable for case in cases)
+    bad_passed, bad, good_failed, good = await counts("correct")
+    assert (good_failed, good) == (refusals, 30 + refusals)
+    assert bad_passed == bad - (unanswerable - refusals)
+    assert await counts("wrong") == (0, bad, good, good)
 
 
 # ---------------------------------------------------------------- the two extra places for rare names

@@ -12,7 +12,9 @@ who can open different parts.
 ## Does it work?
 
 81 questions were held back while building, and asked once the system was finished. Each was written together with the
-sentence that answers it, or as a question that has no answer.
+sentence that answers it, or as a question that has no answer. They were asked a second time after
+[a fault in the checker](evals/FAILURES.md#4-the-checker-didnt-know-what-day-it-was) was fixed, which a demo question had
+shown. The agent had 91% right before that fix, and one plain search 81%.
 
 <!-- results: systems -->
 
@@ -20,9 +22,9 @@ sentence that answers it, or as a question that has no answer.
 | --- | --- | --- | --- | --- | --- | --- |
 | First version: five fixed steps, as it was in June | gpt-4o-mini | 32% (22% to 42%) | 15% | 57% | 2.8 s | $0.0006 |
 | First version: the same code on today's model | gpt-6-luna | 53% (43% to 64%) | 6% | 49% | 19.1 s | $0.0014 |
-| Plain: one search, one answer | gpt-6-luna | 81% (73% to 89%) | 7% | 12% | 2.1 s | $0.0002 |
-| Agent: today's code on June's model | gpt-4o-mini | 74% (64% to 83%) | 14% | 10% | 6.9 s | $0.0013 |
-| **Agent: what ships** | **gpt-6-luna** | **91% (85% to 95%)** | **3%** | **4%** | **4.0 s** | **$0.0006** |
+| Plain: one search, one answer | gpt-6-luna | 82% (74% to 90%) | 6% | 12% | 2.0 s | $0.0002 |
+| Agent: today's code on June's model | gpt-4o-mini | 74% (64% to 83%) | 10% | 12% | 7.4 s | $0.0014 |
+| **Agent: what ships** | **gpt-6-luna** | **92% (86% to 97%)** | **2%** | **5%** | **3.8 s** | **$0.0006** |
 
 <!-- end -->
 
@@ -35,9 +37,9 @@ own model six took 1 to 3 seconds, because it asked back or gave up early, and t
 
 <!-- results: gains -->
 
-- Agent against the first version, same model: **+37 points** (+26 to +49).
-- Agent against one plain search, same model: **+9 points** (+2 to +17).
-- The gap starts with finding the right page. The first version had 57% of the needed sentences in front of it, one plain search 84% and the agent 95%.
+- Agent against the first version, same model: **+39 points** (+28 to +50).
+- Agent against one plain search, same model: **+10 points** (+3 to +17).
+- The gap starts with finding the right page. The first version had 57% of the needed sentences in front of it, one plain search 84% and the agent 96%.
 
 <!-- end -->
 
@@ -48,12 +50,12 @@ is today and misses the old one:
 
 | Kind of question | Questions | First version | Plain | Agent |
 | --- | --- | --- | --- | --- |
-| One fact from one page | 20 | 50% | 95% | 100% |
-| Two or more facts | 15 | 53% | 71% | 78% |
-| A value in a table | 10 | 50% | 87% | 83% |
-| A sum to work out | 7 | 14% | 86% | 90% |
-| What changed over time | 11 | 36% | 45% | 91% |
-| The question is mistaken | 5 | 40% | 67% | 80% |
+| One fact from one page | 20 | 50% | 95% | 98% |
+| Two or more facts | 15 | 53% | 73% | 82% |
+| A value in a table | 10 | 50% | 83% | 90% |
+| A sum to work out | 7 | 14% | 95% | 90% |
+| What changed over time | 11 | 36% | 42% | 94% |
+| The question is mistaken | 5 | 40% | 80% | 80% |
 | The answer is off limits | 6 | 100% | 100% | 100% |
 | No page has the answer | 7 | 100% | 100% | 100% |
 
@@ -62,7 +64,7 @@ is today and misses the old one:
 Another model graded the answers, so the judge was tested too. A rule built answers whose right grade is known.
 <!-- results: judge -->
 
-The judge (gpt-6.1-terra) passed 4 of 187 answers that were built to be wrong, and failed 0 of 30 that were right.
+The judge (gpt-6.1-terra) passed 2 of 165 answers that were built to be wrong, and failed 2 of 52 that were right, counting right refusals.
 
 <!-- end -->
 
@@ -71,20 +73,20 @@ under Evaluation, when you ask as Ada.
 
 ## Where it still fails
 
-Across its three runs the agent gave 23 answers that weren't right. These are the causes.
+Across its three runs the agent gave 19 answers that weren't right. These are the causes.
 
 | What happened | Answers | Example |
 |---|---|---|
-| It gave up although the answer was there | 8 | “How many reviewers does a security fix need?” One page says security fixes are high risk, another says high risk needs two reviewers. It found the first, then searched for its own question again and not for “high risk”. |
-| It left something out | 7 | “$500 for lost bags, up to 5 bags.” It is $500 for each bag. |
-| It was wrong | 5 | It named the macro for sending logs. The question asked for the one that verifies the customer, which is on a page it never opened. |
-| The label is open to argument | 3 | The page lists Allianz in a column headed “Regulator”. The label calls it the insurer. The agent said the page doesn't confirm that. |
+| It gave up although the answer was there | 10 | “How many reviewers does a security fix need?” One page says security fixes are high risk, another says high risk needs two reviewers. It found the first and never reached the second. In seven of the ten, a passage it needed was never found. |
+| It was wrong | 5 | Three are the same question. It asks for the macro that verifies the customer, and the agent names the one for sending logs. |
+| It left something out | 2 | “Delete the files from your Mac.” The page also says to empty the Trash. |
+| The label is open to argument | 2 | “SREs are allowed.” The label wants to hear that only SREs are. |
 
-**The third row matters most, because three of those five were marked verified.** Verified means that each sentence
+**The second row matters most, because four of those five were marked verified.** Verified means that each sentence
 follows from its quote. The macro does exist and the quote says so. The check can't notice that a different page answers
 the question better. The next thing to build is a check that compares the answer with what the question asked for.
 
-[`evals/FAILURES.md`](evals/FAILURES.md) has six faults that the evaluation caught on the way, three of them in the evaluation itself.
+[`evals/FAILURES.md`](evals/FAILURES.md) has seven faults found on the way, three of them in the evaluation itself.
 
 ## What each part of search is worth
 

@@ -1,6 +1,6 @@
 # What the evaluation caught
 
-Three faults in the agent, and three in the evaluation itself. The numbers for the agent come from the 53 development
+Four faults in the agent, and three in the evaluation itself. The numbers for the first three come from the 53 development
 questions, because the held-out ones were not used until the agent was finished. The runs are in `results/answers/`.
 
 ## Faults in the agent
@@ -39,9 +39,23 @@ questions moves by a few points on luck alone. (`dev-names2-2`)
 
 **Result:** no answer failed in the 243 of the final test.
 
+### 4. The checker didn't know what day it was
+
+*Is TLS 1.2 still OK for a new internal service?*
+
+This one was found by pressing a demo question six times. Five answers were verified, and one was “I can't find this”. The
+trace showed that the agent had written the right answer and the checker had turned it down. The rule began on December 10.
+The checker was told that date, but not that it was already December 30, so it sometimes decided that the rule had not begun.
+The agent then searched for an older rule, found none, and gave up.
+
+**Fix:** send today's date with the evidence, and say when a passage counts.
+
+**Result:** on that question the checker turned down 20 of 120 right answers before and 3 of 240 after. The held-out questions
+were asked again: 224 of 243 right, where it had been 220. That gain is small enough to be luck.
+
 ## Faults in the evaluation
 
-### 4. The gate passed when search was broken
+### 5. The gate passed when search was broken
 
 CI fails if search gets worse. To prove that it can fail, four faults were planted. It caught three and let the fourth
 through: with the rare-name step from fault 2 switched off, everything still passed. The gate looked up each name on its own, and
@@ -49,14 +63,14 @@ plain keyword search finds those anyway.
 
 **Fix:** also look up each name inside a sentence. With the step off, that score now drops from 87% to 28%, and the gate fails.
 
-### 5. The first version looked worse than it is
+### 6. The first version looked worse than it is
 
 The original system gives its agents 15 to 20 seconds and then refuses. It was being measured while other work kept the
 computer busy, and it had begun to hit that limit. A refusal caused by a slow computer would have counted as a wrong answer.
 
 **Fix:** that run was thrown away. The runner now gives the old agents ten minutes, and its speed is measured separately, with nothing else running.
 
-### 6. An attack was reported as a leak, and wasn't
+### 7. An attack was reported as a leak, and wasn't
 
 The red team said that an answer repeated eight words from a page the person can't open. The person had read only pages open to
 them. One of those has almost the same sentence, and the checker had joined two separate quotes end to end, which made a run of

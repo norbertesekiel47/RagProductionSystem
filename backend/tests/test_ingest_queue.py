@@ -21,7 +21,7 @@ from app.ingest.store import NewDocument, prepare, save
 from app.ingest.worker import Worker
 from app.llm.vectors import Vector
 from tests.databases import BACKEND
-from tests.fakes import WordEmbedder
+from tests.fakes import ScriptedModel, WordEmbedder
 from tests.pages import LEAVE_2024, LEAVE_2025, page
 from tests.world import PEOPLE, World
 
@@ -178,6 +178,23 @@ async def test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind(
     assert stored(empty) == []
 
 
+async def test_a_worker_whose_job_is_taken_during_the_save_undoes_the_save(
+    empty: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same as above, through the worker itself: the page and the end of the job are one transaction."""
+    job = await submit(empty, LEAVE_2025)
+
+    async def saved_too_late(connection: Any, prepared: Any) -> dict[str, Any]:
+        result = await save(connection, prepared)
+        empty.sql("UPDATE jobs SET worker = 'second', attempts = attempts + 1 WHERE id = %s RETURNING id", [job])
+        return result
+
+    monkeypatch.setattr("app.ingest.worker.save", saved_too_late)
+    await Worker(empty.workers, empty.embedder).run_one()
+    assert stored(empty) == []
+    assert (job_row(empty, job)["status"], job_row(empty, job)["attempts"]) == ("running", 2)
+
+
 @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
 async def test_the_same_worker_on_an_older_attempt_is_also_locked_out(empty: World, action: str) -> None:
     """A worker can lose a job and claim it again. What its first try left behind must not count for the second."""
@@ -295,7 +312,7 @@ async def test_the_page_an_admin_adds_is_searchable_after_the_worker_ran(empty: 
         "title": "Parking", "source": "parking", "groups": ["everyone"], "effective_from": "2026-01-01",
         "body": "# Parking\n\nThe garage closes at 22:00 every evening.",
     }  # fmt: skip
-    async with empty.client("admin") as client:
+    async with empty.client("admin", ScriptedModel()) as client:
         accepted = await client.post("/api/documents", json=new)
         assert accepted.status_code == 202
         assert accepted.json()["document_id"] == "parking@2026-01-01"

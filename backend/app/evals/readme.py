@@ -107,7 +107,7 @@ def _judge(results: Results) -> str:
     bad, good = found["bad_answers_passed"], found["good_answers_failed"]
     return (
         f"The judge ({found['judge']}) passed {bad['count']} of {bad['of']} answers that were built to be wrong, "
-        f"and failed {good['count']} of {good['of']} that were right.\n"
+        f"and failed {good['count']} of {good['of']} that were right, counting right refusals.\n"
     )
 
 

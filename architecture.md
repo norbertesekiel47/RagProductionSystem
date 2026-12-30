@@ -157,6 +157,9 @@ Format: date, what failed → why → what to do.
   app's connections (`core/db.py`).
 - 2026-12-29 The retrieval gate passed with the rare-name step switched off → it only tried names on their own, which
   plain BM25 finds anyway → also try each name inside a sentence.
+- 2026-12-30 The checker turned down 17% of right answers about a rule that began on December 10 (20 of 120) → it was
+  given the day a rule starts but not today's date, so it guessed that the rule had not begun → send the date with the
+  evidence (3 of 240 after). The same failure hides in any prompt that compares days.
 
 ## Where things are
 

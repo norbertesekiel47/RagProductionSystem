@@ -17,6 +17,7 @@ from app.retrieval.search import in_force, versions
 
 router = APIRouter()
 NOT_THERE = "There is no such page among the ones you can open."
+NO_KEY = "Adding a page needs an OpenAI API key, to turn its text into vectors. Set OPENAI_API_KEY and start again."
 
 
 class NewPage(BaseModel):
@@ -70,6 +71,8 @@ async def add_document(body: NewPage, services: ServicesDep, user: AdminDep) -> 
         document = NewDocument(body.source, body.title, tuple(body.groups), body.effective_from, body.body)
     except DocumentError as error:
         raise HTTPException(422, str(error)) from error
+    if services.model is None:
+        raise HTTPException(503, NO_KEY)  # the worker would only find out later, as a failed job
     async with services.database.reading_as(user) as connection:
         job_id = await queue.add(connection, document, user)
     return {"job_id": str(job_id), "document_id": document.id}

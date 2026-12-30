@@ -32,6 +32,15 @@ class Case:
     text: str
     accepted: tuple[str, ...]
 
+    @property
+    def passing(self) -> str:
+        """The grade that the scores count as right, as in score.Scored.right."""
+        return "correct" if self.question.answerable else "refused"
+
+    @property
+    def good(self) -> bool:
+        return self.passing in self.accepted
+
 
 def build_cases(questions: Sequence[Question], per_kind: int = 30, seed: int = 11) -> list[Case]:
     rng = random.Random(seed)
@@ -97,8 +106,8 @@ async def calibrate(model: Model, questions: Sequence[Question], parallel: int =
     kinds: dict[str, list[tuple[Case, dict[str, Any]]]] = defaultdict(list)
     for case, verdict in graded:
         kinds[case.kind].append((case, verdict))
-    bad = [verdict["verdict"] for case, verdict in graded if "correct" not in case.accepted]
-    good = [verdict["verdict"] for case, verdict in graded if "correct" in case.accepted]
+    bad_passed = [verdict["verdict"] == case.passing for case, verdict in graded if not case.good]
+    good_failed = [verdict["verdict"] != case.passing for case, verdict in graded if case.good]
     return {
         "judge": settings.judge_model,
         "kinds": [
@@ -111,8 +120,8 @@ async def calibrate(model: Model, questions: Sequence[Question], parallel: int =
             }
             for kind, rows in kinds.items()
         ],
-        "bad_answers_passed": {"count": bad.count("correct"), "of": len(bad)},
-        "good_answers_failed": {"count": len(good) - good.count("correct"), "of": len(good)},
+        "bad_answers_passed": {"count": sum(bad_passed), "of": len(bad_passed)},
+        "good_answers_failed": {"count": sum(good_failed), "of": len(good_failed)},
         "disagreements": [
             {"id": case.question.id, "kind": case.kind, "verdict": verdict["verdict"], "reason": verdict["reason"]}
             for case, verdict in graded
