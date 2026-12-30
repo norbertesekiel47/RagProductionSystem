@@ -33,3 +33,9 @@ export function ago(iso: string, now = Date.now()): string {
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h ago`;
   return `${Math.round(minutes / 1440)} days ago`;
 }
+
+/** The start of a passage, cut between two words. */
+export function opening(text: string, most = 200): string {
+  if (text.length <= most) return text;
+  return `${text.slice(0, text.lastIndexOf(" ", most) || most).trimEnd()}…`;
+}

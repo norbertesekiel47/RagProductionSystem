@@ -257,3 +257,51 @@ button.sheet.cited:hover {
     opacity: 0;
   }
 }
+
+/* A page on its own, with its headings beside it. */
+.reading-body {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) minmax(12rem, 18rem);
+  gap: var(--s7);
+}
+.outline {
+  position: sticky;
+  top: var(--s6);
+  align-self: start;
+  max-height: calc(100dvh - 4rem);
+  overflow-y: auto;
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.outline h2 {
+  margin-bottom: var(--s2);
+  color: var(--text-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.outline a {
+  display: block;
+  padding: var(--s1) 0;
+  color: var(--text-2);
+}
+.outline a:hover {
+  color: var(--accent);
+}
+.outline [data-level="2"] a {
+  padding-left: var(--s3);
+}
+.outline [data-level="3"] a {
+  padding-left: var(--s5);
+}
+.page-text [id] {
+  scroll-margin-top: var(--s6);
+}
+@media (max-width: 1200px) {
+  .reading-body {
+    display: block;
+  }
+  .outline {
+    display: none;
+  }
+}

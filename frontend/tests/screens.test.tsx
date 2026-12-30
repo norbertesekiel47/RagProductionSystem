@@ -1,0 +1,176 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import EvaluationPage from "@/app/evaluation/page";
+import { SessionProvider } from "@/app/lib/session";
+import PagePage from "@/app/pages/[...id]/page";
+import RunPage from "@/app/runs/[id]/page";
+
+const route = vi.hoisted(() => ({ params: {} as Record<string, string | string[]> }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useParams: () => route.params }));
+
+const ADMIN = { id: "admin", name: "Ada", title: "Knowledge admin", groups: ["everyone"], is_admin: true };
+
+function open(page: ReactNode, params: typeof route.params, answers: Record<string, unknown>) {
+  route.params = params;
+  const session = { user: ADMIN, people: [ADMIN], live: true, budget: { spent_usd: 0, cap_usd: 2 }, public: false, library: [] };
+  vi.stubGlobal("fetch", async (url: string) => {
+    const body = { "/api/session": session, ...answers }[url];
+    return body ? Response.json(body) : new Response('{"error":"Not found."}', { status: 404 });
+  });
+  render(<SessionProvider>{page}</SessionProvider>);
+}
+
+describe("a handbook page", () => {
+  const page = {
+    id: "leave@2026-01-01",
+    source: "leave",
+    title: "Leave",
+    url: null,
+    groups: ["everyone"],
+    effective_from: "2026-01-01",
+    effective_to: null,
+    body: "## Sick leave\n\nTell someone.\n\n## Holiday\n\nAsk first.\n\n### Carrying days over\n\nUp to five.\n\n#### Small print\n\nNone.",
+    passages: [],
+    versions: [
+      { id: "leave@2025-01-01", effective_from: "2025-01-01", effective_to: "2026-01-01" },
+      { id: "leave@2026-01-01", effective_from: "2026-01-01", effective_to: null },
+    ],
+  };
+
+  it("lists its headings, and each one leads to a heading that is there", async () => {
+    open(<PagePage />, { id: ["leave@2026-01-01"] }, { "/api/documents/leave%402026-01-01": page });
+    const outline = await screen.findByRole("navigation", { name: "On this page" });
+    const links = within(outline).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Sick leave", "Holiday", "Carrying days over"]);
+    for (const link of links) {
+      const target = document.getElementById(link.getAttribute("href")!.slice(1));
+      expect(target).toHaveTextContent(link.textContent);
+    }
+  });
+
+  it("shows which version is in force", async () => {
+    open(<PagePage />, { id: ["leave@2025-01-01"] }, { "/api/documents/leave%402025-01-01": { ...page, id: "leave@2025-01-01" } });
+    const versions = within(await screen.findByRole("navigation", { name: "Versions of this page" })).getAllByRole("link");
+    expect(versions[0]).toHaveTextContent("In force");
+    expect(versions[1]).toHaveAttribute("aria-current", "page");
+  });
+
+  it("says so when the page can't be opened", async () => {
+    open(<PagePage />, { id: ["secret@2026-01-01"] }, {});
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+  });
+});
+
+describe("a saved run", () => {
+  const step = { input: {}, output: {}, started_ms: 0, duration_ms: 900, input_tokens: 0, output_tokens: 0, cost_usd: 0 };
+  const run = {
+    id: "r1",
+    question: "How long can a token live?",
+    mode: "agent",
+    model: "m",
+    status: "verified",
+    recorded: false,
+    answer: { status: "verified", sentences: [], notes: [], text: "A year." },
+    input_tokens: 1200,
+    output_tokens: 80,
+    cost_usd: 0.0006,
+    latency_ms: 3700,
+    created_at: "2026-12-29T10:00:00Z",
+    asked_by: "Seo",
+    asked_by_title: "Security engineer",
+    steps: [
+      { ...step, n: 1, kind: "model", name: "decide", input_tokens: 1200, output_tokens: 80, cost_usd: 0.0006 },
+      {
+        ...step,
+        n: 2,
+        kind: "tool",
+        name: "search",
+        started_ms: 900,
+        input: { query: "token lifetime" },
+        output: { hits: [{ chunk_id: "tokens#1", score: 1, ranks: { vector: 1 } }, { chunk_id: "hidden#1", score: 0.5, ranks: {} }] },
+      },
+    ],
+    passages: {
+      "tokens#1": {
+        chunk_id: "tokens#1",
+        document_id: "tokens@2026-01-01",
+        title: "Tokens",
+        heading: "Tokens > Lifetime",
+        body: "A token lives for a year.",
+        kind: "text",
+        effective_from: "2026-01-01",
+        current: true,
+      },
+    },
+  };
+
+  it("opens on the first search, and hides a passage this person can't open", async () => {
+    open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run });
+    const detail = await screen.findByRole("region", { name: "The chosen step" });
+    expect(within(detail).getByRole("link", { name: "Tokens > Lifetime" })).toHaveAttribute("href", "/pages/tokens%402026-01-01");
+    expect(detail).toHaveTextContent("You can't open this passage.");
+    expect(document.body).not.toHaveTextContent("hidden#1");
+  });
+
+  it("shows the tokens and cost of a model call", async () => {
+    open(<RunPage />, { id: "r1" }, { "/api/runs/r1": run });
+    fireEvent.click(within(await screen.findByRole("list", { name: "Steps" })).getAllByRole("button")[0]);
+    expect(screen.getByRole("region", { name: "The chosen step" })).toHaveTextContent("1,200 tokens in and 80 out, $0.0006");
+  });
+});
+
+describe("the evaluation", () => {
+  const share = (value: number) => ({ value, low: value - 0.1, high: value + 0.05 });
+  const system = (id: string, name: string, value: number) => ({
+    id,
+    name,
+    detail: id,
+    model: "m",
+    runs: 1,
+    questions: 81,
+    right: share(value),
+    right_per_run: [Math.round(81 * value)],
+    made_up: share(0.1),
+    wrongly_refused: share(0.1),
+    rightly_refused: share(1),
+    found_evidence: share(0.9),
+    restricted_answered: { count: 0, of: 6 },
+    verified: { count: 10, right: 9, of: 81 },
+    seconds_p50: 2,
+    seconds_p95: 4,
+    cost_usd: 0.0002,
+    errors: 0,
+    by_category: { lookup: value },
+  });
+  const summary = {
+    made_at: "2026-12-30",
+    judge: "j",
+    questions: { dev: 53, test: 81 },
+    categories: { lookup: 20 },
+    pages: { all: 94, current: 78 },
+    systems: [system("old", "First version", 0.4), system("old-new-model", "First version", 0.5), system("plain", "Plain", 0.8), system("agent", "Agent", 0.9)],
+    comparisons: [
+      { from: "old-new-model", to: "agent", difference: 0.4, low: 0.3, high: 0.5 },
+      { from: "plain", to: "agent", difference: 0.1, low: -0.02, high: 0.2 },
+    ],
+    retrieval: { dev: null, test: null },
+  };
+
+  it("says when a difference could be luck", async () => {
+    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    expect(await screen.findByText(/\+40 points, \+30 to \+50\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/\+10 points, -2 to \+20, so it could be luck/)).toBeInTheDocument();
+  });
+
+  it("says what the numbers don't show", async () => {
+    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    expect(await screen.findByRole("heading", { name: "What this does not show" })).toBeInTheDocument();
+    expect(screen.getByText(/A model drafted the questions and their labels/)).toBeInTheDocument();
+  });
+
+  it("asks for a run when there are no results", async () => {
+    open(<EvaluationPage />, {}, { "/api/results": { summary: null, redteam: null, calibration: null } });
+    expect(await screen.findByText(/No results yet/)).toBeInTheDocument();
+  });
+});

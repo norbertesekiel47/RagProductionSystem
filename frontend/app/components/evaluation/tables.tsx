@@ -118,7 +118,7 @@ export function RetrievalTable({ rows }: { rows: RetrievalRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name} className={row.detail.includes("ships") ? "main" : ""}>
+            <tr key={row.name} className={row.detail.includes("ships") ? "ours" : ""}>
               <th scope="row">
                 {row.name}
                 <small>{row.detail}</small>

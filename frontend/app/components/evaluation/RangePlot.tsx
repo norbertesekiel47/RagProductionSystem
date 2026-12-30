@@ -11,11 +11,11 @@ export function RangePlot({ systems, highlight }: { systems: SystemResult[]; hig
         {systems.map((system) => {
           const { value, low, high } = system.right;
           return (
-            <li key={system.id} className={system.id === highlight ? "main" : ""} tabIndex={0}>
+            <li key={system.id} className={system.id === highlight ? "ours" : ""} tabIndex={0}>
               <span className="range-name">
                 <b>{system.name}</b>
                 <small>
-                  {system.detail}, {system.model}
+                  {system.detail}, <span className="nobr">{system.model}</span>
                 </small>
               </span>
               <span className="range-track" aria-hidden="true">

@@ -92,7 +92,15 @@ export default function AskPage() {
   return (
     <div className="ask">
       <div className="ask-main">
-        <h1>Ask the handbook</h1>
+        <header className="ask-head">
+          <h1>Ask the handbook</h1>
+          {turns.length === 0 && (
+            <p>
+              Every answer points to the exact words it rests on. People get answers only from pages they can open, so the
+              same question can have two answers.
+            </p>
+          )}
+        </header>
         <form
           className="composer"
           onSubmit={(event) => {

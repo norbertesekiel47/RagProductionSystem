@@ -28,13 +28,16 @@ function Text({ spans, marks }: { spans: Span[]; marks: Range[] }) {
   });
 }
 
+/** Where a heading is, for links to it. */
+export const sectionId = (start: number) => `at-${start}`;
+
 function PageBlock({ block, marks }: { block: Block; marks: Range[] }) {
   switch (block.type) {
     case "heading": {
       // The page's own title is the h2 above it, so its sections start at h3.
       const Tag = `h${Math.min(6, block.level + 1)}` as "h3";
       return (
-        <Tag>
+        <Tag id={sectionId(block.start)}>
           <Text spans={block.spans} marks={marks} />
         </Tag>
       );

@@ -261,3 +261,19 @@ th {
     scroll-behavior: auto !important;
   }
 }
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  button,
+  .button,
+  .icon-button,
+  .mode select {
+    min-height: 2.75rem;
+  }
+  .icon-button {
+    width: 2.75rem;
+  }
+}
+.nobr {
+  white-space: nowrap;
+}

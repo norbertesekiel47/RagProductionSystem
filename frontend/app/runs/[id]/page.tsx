@@ -7,7 +7,7 @@ import { BackIcon } from "../../components/icons";
 import { StatusMark } from "../../components/StatusMark";
 import { describe } from "../../components/Steps";
 import { pagePath } from "../../lib/api";
-import { day, dollars, plural, seconds } from "../../lib/format";
+import { day, dollars, opening, plural, seconds } from "../../lib/format";
 import type { Hit, Run, TraceStep } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
 
@@ -159,7 +159,7 @@ function StepDetail({ step, run }: { step: TraceStep; run: Run }) {
                   {passage ? (
                     <>
                       <Link href={`/pages/${pagePath(passage.document_id)}`}>{passage.heading}</Link>
-                      <p>{passage.body.slice(0, 260)}</p>
+                      <p>{opening(passage.body)}</p>
                       <small>
                         In force from {day(passage.effective_from)}
                         {Object.entries(hit.ranks ?? {}).map(([name, rank]) => `, ${name} rank ${rank}`)}

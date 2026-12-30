@@ -242,13 +242,9 @@ tbody tr:hover td a {
   font-weight: 500;
 }
 .hits p {
-  display: -webkit-box;
-  overflow: hidden;
   margin: var(--s1) 0;
   color: var(--text-2);
   font-family: var(--serif);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
 .hits small {
   color: var(--text-3);
@@ -263,6 +259,12 @@ tbody tr:hover td a {
     position: static;
     max-height: none;
     padding: var(--s4);
+  }
+  .bars button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .bar-label {
+    grid-column: 1 / -1;
   }
   /* A wide table becomes one card for each row. */
   .page-list,

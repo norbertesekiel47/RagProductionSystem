@@ -14,12 +14,12 @@
   color: var(--text-2);
 }
 .range-plot {
-  max-width: 60rem;
+  max-width: 64rem;
 }
 .range-plot li {
   position: relative;
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) 3.5rem;
+  grid-template-columns: 19rem minmax(0, 1fr) 3.5rem;
   align-items: center;
   gap: var(--s4);
   min-height: 3.5rem;
@@ -71,10 +71,10 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.range-plot .main .range-dot {
+.range-plot .ours .range-dot {
   background: var(--accent);
 }
-.range-plot .main .range-bar {
+.range-plot .ours .range-bar {
   background: color-mix(in oklch, var(--accent) 45%, var(--bg));
 }
 .range-tip {
@@ -100,7 +100,7 @@
   position: relative;
   height: 1.5rem;
   margin-right: 4.5rem;
-  margin-left: 16rem;
+  margin-left: 20rem;
   color: var(--text-3);
   font-size: var(--t-note);
 }
@@ -171,13 +171,13 @@
   border-radius: inherit;
   background: var(--text-3);
 }
-.retrieval .main {
+.retrieval .ours {
   background: var(--accent-soft);
 }
-.retrieval .main th {
+.retrieval .ours th {
   padding-left: var(--s3);
 }
-.retrieval .main .bar-cell i {
+.retrieval .ours .bar-cell i {
   background: var(--accent);
 }
 .judge {
