@@ -1,0 +1,81 @@
+{"id": "a-001", "reason": "The answer gives the same annual reset date as the reference; the additional rollover detail is not addressed by the excerpt.", "verdict": "correct", "false_claim": false}
+{"id": "a-002", "reason": "The answer gives the same 31-day deadline from the marriage as the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-003", "reason": "The answer matches the reference limit of EUR 1,500 for an electric bike.", "verdict": "correct", "false_claim": false}
+{"id": "a-004", "reason": "The answer matches the reference: SSP starts on the first full day of sickness, with no unpaid waiting days.", "verdict": "correct", "false_claim": false}
+{"id": "a-005", "reason": "The answer matches the reference: nominations idle for 90 or more days are automatically canceled.", "verdict": "correct", "false_claim": false}
+{"id": "a-006", "reason": "The answer gives the same timeframe of up to five stock-market trading days as the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-007", "reason": "The answer correctly says to delete the files promptly and empty the Trash or use rm; the additional documentation step is not contradicted by the sources.", "verdict": "correct", "false_claim": false}
+{"id": "a-009", "reason": "The answer matches the 30-day self-service window and the escalation route for older entries.", "verdict": "correct", "false_claim": false}
+{"id": "a-010", "reason": "The answer matches the reference: the employment bot closes onboarding issues still open after 60 days.", "verdict": "correct", "false_claim": false}
+{"id": "a-014", "reason": "The answer identifies Allianz but incorrectly says the document does not confirm it is the insurer.", "verdict": "wrong", "false_claim": true}
+{"id": "a-015", "reason": "The answer correctly identifies Global Expansion as the outside employer in Poland.", "verdict": "correct", "false_claim": false}
+{"id": "a-016", "reason": "The answer identifies Texas, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-022", "reason": "The answer correctly states that no new probation applies and that an indefinite contract requires manager approval.", "verdict": "correct", "false_claim": false}
+{"id": "a-023", "reason": "The answer matches the reference: three months to exercise vested options and potentially up to 18 months of COBRA coverage.", "verdict": "correct", "false_claim": false}
+{"id": "a-024", "reason": "The answer correctly identifies the Growth and Development Fund and its annual amount of up to $10,000.", "verdict": "correct", "false_claim": false}
+{"id": "a-026", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-027", "reason": "The answer correctly identifies merit eligibility, ineligibility for an equity refresh, and the May 1 effective date.", "verdict": "correct", "false_claim": false}
+{"id": "a-028", "reason": "The answer identifies #team-member-updates and also mentions the relevant team channel allowed by the source.", "verdict": "correct", "false_claim": false}
+{"id": "a-030", "reason": "The answer matches the reference commitment of 10–20% of time for two to four weeks.", "verdict": "correct", "false_claim": false}
+{"id": "a-032", "reason": "The answer gives the current laptop return address and timing, consistent with the reference.", "verdict": "correct", "false_claim": false}
+{"id": "a-034", "reason": "The answer gives the correct $2,400 bonus and notes that it exceeds the $1,000 standard amount.", "verdict": "correct", "false_claim": false}
+{"id": "a-035", "reason": "The answer matches the reference calculation and correctly rounds the entitlement to 7 days.", "verdict": "correct", "false_claim": false}
+{"id": "a-036", "reason": "The answer matches the reference calculation of 4 days; its additional details do not contradict the excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "a-037", "reason": "The answer gives the correct 0.90 compa-ratio and places it between the range minimum and midpoint.", "verdict": "correct", "false_claim": false}
+{"id": "a-040", "reason": "The answer correctly states that returning team members are excluded from referral bonuses.", "verdict": "correct", "false_claim": false}
+{"id": "a-041", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-042", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "a-044", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-001", "reason": "The answer matches the reference's $50 limit, invoice requirement, and prohibition on cash gifts.", "verdict": "correct", "false_claim": false}
+{"id": "b-002", "reason": "The answer gives the correct email address and says to include a brief description of the issue.", "verdict": "correct", "false_claim": false}
+{"id": "b-003", "reason": "The answer gives the six-month requirement and acknowledges exceptions, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "b-004", "reason": "The answer gives the same phone number as the reference for an English-speaking caller in the US.", "verdict": "correct", "false_claim": false}
+{"id": "b-006", "reason": "The answer matches the reference: wait up to 48 hours, do not reorder, and contact #security_help if there is still no confirmation.", "verdict": "correct", "false_claim": false}
+{"id": "b-010", "reason": "The answer correctly states that the VAT number ends in MVA after 9 digits.", "verdict": "correct", "false_claim": false}
+{"id": "b-012", "reason": "The answer identifies both AiTM phishing and MFA fatigue, matching the reference; its additional detail does not contradict the source.", "verdict": "correct", "false_claim": false}
+{"id": "b-013", "reason": "The answer identifies the VP Finance as the owner, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "b-014", "reason": "The answer correctly states that emergency medical evacuation is covered at 100% of covered expenses.", "verdict": "correct", "false_claim": false}
+{"id": "b-015", "reason": "The answer correctly rates FIDO2 as High and phishing-resistant, and OTP as Medium and not phishing-resistant; its extra guidance does not contradict the excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "b-016", "reason": "The answer gives the same per-person limits and group-size condition as the reference; the added mention of tip does not contradict the excerpts.", "verdict": "correct", "false_claim": false}
+{"id": "b-017", "reason": "The answer gives the correct referral period and bonus amount, but leaves open whether the bonus applies to the permanent engineering role.", "verdict": "partial", "false_claim": false}
+{"id": "b-018", "reason": "The answer identifies the Security on-call and gives the typical 15-minute response time.", "verdict": "correct", "false_claim": false}
+{"id": "b-020", "reason": "The answer matches the reference: Finance uses Touch ID, can opt for a YubiKey, and Touch ID has High assurance.", "verdict": "correct", "false_claim": false}
+{"id": "b-021", "reason": "The answer correctly gives the reporting email and Slack replacement process; the additional shipping details do not contradict the reference or sources.", "verdict": "correct", "false_claim": false}
+{"id": "b-024", "reason": "The answer matches the $120 daily meal limit and local currency equivalent; the additional receipt and approval details do not contradict the source.", "verdict": "correct", "false_claim": false}
+{"id": "b-027", "reason": "The answer matches the $80 normal limit and the case-by-case treatment of higher amounts.", "verdict": "correct", "false_claim": false}
+{"id": "b-028", "reason": "The answer gives the $500 benefit and five-bag limit but does not clearly state that the $500 applies to each bag.", "verdict": "partial", "false_claim": false}
+{"id": "b-029", "reason": "The answer gives the former $150 annual limit and the current rule against reimbursement, including use of company-provisioned NordLayer.", "verdict": "correct", "false_claim": false}
+{"id": "b-031", "reason": "The answer gives the correct approval route but incorrectly says the overage is below 10%; it is 12%.", "verdict": "wrong", "false_claim": true}
+{"id": "b-033", "reason": "The answer correctly divides the $150 bill equally among the three services, yielding $50 for internet.", "verdict": "correct", "false_claim": false}
+{"id": "b-034", "reason": "The answer matches the $30 remaining annual allowance and identifies it as one more incentive.", "verdict": "correct", "false_claim": false}
+{"id": "b-035", "reason": "The answer correctly explains that no virtual card is sent and that purchases should be claimed through Navan; the extra reimbursement timing does not contradict the reference.", "verdict": "correct", "false_claim": false}
+{"id": "b-037", "reason": "The answer correctly states that AP does not issue cheques and identifies the permitted payment methods.", "verdict": "correct", "false_claim": false}
+{"id": "b-038", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-041", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-043", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "b-044", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-001", "reason": "The answer gives the same maximum lifetime of 30 days as the reference.", "verdict": "correct", "false_claim": false}
+{"id": "c-002", "reason": "The answer matches the reference: two team members must give a thumbs-up.", "verdict": "correct", "false_claim": false}
+{"id": "c-004", "reason": "The answer correctly states that the Engineering Manager is included in the escalation after 14 days without a reply.", "verdict": "correct", "false_claim": false}
+{"id": "c-008", "reason": "The answer identifies both the Senior Manager in Data Access or above and the appropriate Product counterpart, matching the reference.", "verdict": "correct", "false_claim": false}
+{"id": "c-009", "reason": "The answer correctly identifies the Abuse team and says to forward the request for further review.", "verdict": "correct", "false_claim": false}
+{"id": "c-012", "reason": "The answer matches the reference retention period of 1 year and 3 months.", "verdict": "correct", "false_claim": false}
+{"id": "c-013", "reason": "The answer matches the reference's 90-day minimum retention period.", "verdict": "correct", "false_claim": false}
+{"id": "c-014", "reason": "The answer matches the reference: only SREs are allowed terminal access.", "verdict": "correct", "false_claim": false}
+{"id": "c-017", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-018", "reason": "The answer correctly says the on-call day can be taken in lieu within 30 calendar days, matching the reference deadline.", "verdict": "correct", "false_claim": false}
+{"id": "c-022", "reason": "The answer correctly identifies the change as C1 and names the responsible Engineering Manager and all three notification recipients.", "verdict": "correct", "false_claim": false}
+{"id": "c-023", "reason": "The password requirement is correct, but the answer names a different macro from the Enterprise Owner macro specified in the reference.", "verdict": "wrong", "false_claim": true}
+{"id": "c-024", "reason": "The answer correctly states that Premium qualifies for emergency support but not downtime credits without a documented exception.", "verdict": "correct", "false_claim": false}
+{"id": "c-025", "reason": "The answer matches the reference's pause, reliability focus, and condition for resuming feature work.", "verdict": "correct", "false_claim": false}
+{"id": "c-027", "reason": "The answer correctly identifies the VP of Security Operations as the person who contacts law enforcement after reviewing next steps with the CISO and VP of Legal.", "verdict": "correct", "false_claim": false}
+{"id": "c-028", "reason": "The answer matches the reference naming convention and identifies the issue number as coming from the SIRT project.", "verdict": "correct", "false_claim": false}
+{"id": "c-029", "reason": "The answer matches the current Support PIN alternative and the March 2025 case-specific action and examples.", "verdict": "correct", "false_claim": false}
+{"id": "c-034", "reason": "The answer matches the reference: MD5 is prohibited even for checksums, and SHA-256 is recommended where possible.", "verdict": "correct", "false_claim": false}
+{"id": "c-035", "reason": "The answer gives paging instructions without correcting the assumption that the discontinued dev escalation process is still available.", "verdict": "wrong", "false_claim": false}
+{"id": "c-036", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-039", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-040", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-041", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-042", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}
+{"id": "c-043", "verdict": "refused", "false_claim": false, "reason": "the fixed refusal text"}

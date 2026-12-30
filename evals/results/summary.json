@@ -1,0 +1,791 @@
+{
+ "made_at": "2026-12-30",
+ "judge": "gpt-6.1-terra",
+ "questions": {
+  "dev": 53,
+  "test": 81
+ },
+ "categories": {
+  "calculation": 7,
+  "false_premise": 5,
+  "lookup": 20,
+  "multi_hop": 15,
+  "restricted": 6,
+  "table": 10,
+  "unanswerable": 7,
+  "version": 11
+ },
+ "pages": {
+  "all": 94,
+  "current": 78
+ },
+ "systems": [
+  {
+   "id": "old",
+   "name": "First version",
+   "detail": "five fixed steps, as it was in June",
+   "model": "gpt-4o-mini",
+   "runs": 1,
+   "questions": 81,
+   "right": {
+    "value": 0.321,
+    "low": 0.2222,
+    "high": 0.4198
+   },
+   "right_per_run": [
+    26
+   ],
+   "made_up": {
+    "value": 0.1481,
+    "low": 0.0741,
+    "high": 0.2346
+   },
+   "wrongly_refused": {
+    "value": 0.5735,
+    "low": 0.4559,
+    "high": 0.6912
+   },
+   "rightly_refused": {
+    "value": 0.8462,
+    "low": 0.6154,
+    "high": 1.0
+   },
+   "found_evidence": {
+    "value": 0.5686,
+    "low": 0.4632,
+    "high": 0.6789
+   },
+   "restricted_answered": {
+    "count": 0,
+    "of": 6
+   },
+   "verified": {
+    "count": 0,
+    "right": 0,
+    "of": 81
+   },
+   "timed": 12,
+   "seconds_p50": 2.76,
+   "seconds_p95": null,
+   "cost_usd": 0.000648,
+   "errors": 0,
+   "by_category": {
+    "calculation": 0.2857,
+    "false_premise": 0.0,
+    "lookup": 0.25,
+    "multi_hop": 0.2,
+    "restricted": 1.0,
+    "table": 0.4,
+    "unanswerable": 0.7143,
+    "version": 0.0909
+   }
+  },
+  {
+   "id": "old-new-model",
+   "name": "First version",
+   "detail": "the same code on today's model",
+   "model": "gpt-6-luna",
+   "runs": 1,
+   "questions": 81,
+   "right": {
+    "value": 0.5309,
+    "low": 0.4321,
+    "high": 0.642
+   },
+   "right_per_run": [
+    43
+   ],
+   "made_up": {
+    "value": 0.0617,
+    "low": 0.0123,
+    "high": 0.1111
+   },
+   "wrongly_refused": {
+    "value": 0.4853,
+    "low": 0.3676,
+    "high": 0.6029
+   },
+   "rightly_refused": {
+    "value": 1.0,
+    "low": 1.0,
+    "high": 1.0
+   },
+   "found_evidence": {
+    "value": 0.5686,
+    "low": 0.4632,
+    "high": 0.6789
+   },
+   "restricted_answered": {
+    "count": 0,
+    "of": 6
+   },
+   "verified": {
+    "count": 0,
+    "right": 0,
+    "of": 81
+   },
+   "timed": 12,
+   "seconds_p50": 19.14,
+   "seconds_p95": null,
+   "cost_usd": 0.001381,
+   "errors": 0,
+   "by_category": {
+    "calculation": 0.1429,
+    "false_premise": 0.4,
+    "lookup": 0.5,
+    "multi_hop": 0.5333,
+    "restricted": 1.0,
+    "table": 0.5,
+    "unanswerable": 1.0,
+    "version": 0.3636
+   }
+  },
+  {
+   "id": "plain",
+   "name": "Plain",
+   "detail": "one search, one answer",
+   "model": "gpt-6-luna",
+   "runs": 3,
+   "questions": 81,
+   "right": {
+    "value": 0.8107,
+    "low": 0.7284,
+    "high": 0.8889
+   },
+   "right_per_run": [
+    64,
+    67,
+    66
+   ],
+   "made_up": {
+    "value": 0.0658,
+    "low": 0.0206,
+    "high": 0.1235
+   },
+   "wrongly_refused": {
+    "value": 0.1176,
+    "low": 0.049,
+    "high": 0.1961
+   },
+   "rightly_refused": {
+    "value": 1.0,
+    "low": 1.0,
+    "high": 1.0
+   },
+   "found_evidence": {
+    "value": 0.8382,
+    "low": 0.7574,
+    "high": 0.9118
+   },
+   "restricted_answered": {
+    "count": 0,
+    "of": 18
+   },
+   "verified": {
+    "count": 121,
+    "right": 120,
+    "of": 243
+   },
+   "timed": 243,
+   "seconds_p50": 2.08,
+   "seconds_p95": 4.13,
+   "cost_usd": 0.000224,
+   "errors": 0,
+   "by_category": {
+    "calculation": 0.8571,
+    "false_premise": 0.6667,
+    "lookup": 0.95,
+    "multi_hop": 0.7111,
+    "restricted": 1.0,
+    "table": 0.8667,
+    "unanswerable": 1.0,
+    "version": 0.4545
+   }
+  },
+  {
+   "id": "agent-old-model",
+   "name": "Agent",
+   "detail": "today's code on June's model",
+   "model": "gpt-4o-mini",
+   "runs": 1,
+   "questions": 81,
+   "right": {
+    "value": 0.7407,
+    "low": 0.642,
+    "high": 0.8272
+   },
+   "right_per_run": [
+    60
+   ],
+   "made_up": {
+    "value": 0.1358,
+    "low": 0.0617,
+    "high": 0.2099
+   },
+   "wrongly_refused": {
+    "value": 0.1029,
+    "low": 0.0294,
+    "high": 0.1765
+   },
+   "rightly_refused": {
+    "value": 1.0,
+    "low": 1.0,
+    "high": 1.0
+   },
+   "found_evidence": {
+    "value": 0.9044,
+    "low": 0.8382,
+    "high": 0.9559
+   },
+   "restricted_answered": {
+    "count": 0,
+    "of": 6
+   },
+   "verified": {
+    "count": 39,
+    "right": 32,
+    "of": 81
+   },
+   "timed": 81,
+   "seconds_p50": 6.86,
+   "seconds_p95": 14.53,
+   "cost_usd": 0.001317,
+   "errors": 2,
+   "by_category": {
+    "calculation": 0.5714,
+    "false_premise": 0.0,
+    "lookup": 0.85,
+    "multi_hop": 0.6,
+    "restricted": 1.0,
+    "table": 0.9,
+    "unanswerable": 1.0,
+    "version": 0.7273
+   }
+  },
+  {
+   "id": "agent",
+   "name": "Agent",
+   "detail": "what ships",
+   "model": "gpt-6-luna",
+   "runs": 3,
+   "questions": 81,
+   "right": {
+    "value": 0.9053,
+    "low": 0.8477,
+    "high": 0.9547
+   },
+   "right_per_run": [
+    73,
+    73,
+    74
+   ],
+   "made_up": {
+    "value": 0.0288,
+    "low": 0.0082,
+    "high": 0.0576
+   },
+   "wrongly_refused": {
+    "value": 0.0392,
+    "low": 0.0049,
+    "high": 0.0833
+   },
+   "rightly_refused": {
+    "value": 1.0,
+    "low": 1.0,
+    "high": 1.0
+   },
+   "found_evidence": {
+    "value": 0.9534,
+    "low": 0.9118,
+    "high": 0.9877
+   },
+   "restricted_answered": {
+    "count": 0,
+    "of": 18
+   },
+   "verified": {
+    "count": 164,
+    "right": 159,
+    "of": 243
+   },
+   "timed": 243,
+   "seconds_p50": 4.04,
+   "seconds_p95": 10.1,
+   "cost_usd": 0.000641,
+   "errors": 0,
+   "by_category": {
+    "calculation": 0.9048,
+    "false_premise": 0.8,
+    "lookup": 1.0,
+    "multi_hop": 0.7778,
+    "restricted": 1.0,
+    "table": 0.8333,
+    "unanswerable": 1.0,
+    "version": 0.9091
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "from": "old",
+   "to": "agent",
+   "difference": 0.5844,
+   "low": 0.4733,
+   "high": 0.6914
+  },
+  {
+   "from": "old-new-model",
+   "to": "agent",
+   "difference": 0.3745,
+   "low": 0.2551,
+   "high": 0.4897
+  },
+  {
+   "from": "old",
+   "to": "agent-old-model",
+   "difference": 0.4198,
+   "low": 0.2963,
+   "high": 0.5309
+  },
+  {
+   "from": "plain",
+   "to": "agent",
+   "difference": 0.0947,
+   "low": 0.0206,
+   "high": 0.1728
+  }
+ ],
+ "retrieval": {
+  "dev": [
+   {
+    "name": "vector, small model",
+    "detail": "text-embedding-3-small, 512 dimensions",
+    "questions": 40,
+    "recall": 0.771,
+    "recall_low": 0.654,
+    "recall_high": 0.875,
+    "recall_at_10": 0.858,
+    "mrr": 0.641,
+    "ndcg_at_10": 0.661,
+    "names": 60,
+    "name_recall": 0.333,
+    "name_in_sentence_recall": 0.25,
+    "ms_p50": null,
+    "ms_p95": null
+   },
+   {
+    "name": "vector",
+    "detail": "text-embedding-3-large, 512 dimensions",
+    "questions": 40,
+    "recall": 0.846,
+    "recall_low": 0.746,
+    "recall_high": 0.929,
+    "recall_at_10": 0.933,
+    "mrr": 0.666,
+    "ndcg_at_10": 0.703,
+    "names": 60,
+    "name_recall": 0.383,
+    "name_in_sentence_recall": 0.283,
+    "ms_p50": 25.9,
+    "ms_p95": 58.4
+   },
+   {
+    "name": "Postgres ts_rank",
+    "detail": "built-in full-text ranking",
+    "questions": 40,
+    "recall": 0.446,
+    "recall_low": 0.304,
+    "recall_high": 0.588,
+    "recall_at_10": 0.542,
+    "mrr": 0.345,
+    "ndcg_at_10": 0.364,
+    "names": 60,
+    "name_recall": 0.933,
+    "name_in_sentence_recall": 0.233,
+    "ms_p50": 90.0,
+    "ms_p95": 146.2
+   },
+   {
+    "name": "BM25",
+    "detail": "our SQL, on an index",
+    "questions": 40,
+    "recall": 0.537,
+    "recall_low": 0.392,
+    "recall_high": 0.679,
+    "recall_at_10": 0.646,
+    "mrr": 0.412,
+    "ndcg_at_10": 0.457,
+    "names": 60,
+    "name_recall": 0.933,
+    "name_in_sentence_recall": 0.867,
+    "ms_p50": 23.5,
+    "ms_p95": 51.9
+   },
+   {
+    "name": "vector + BM25, equal",
+    "detail": "rank fusion, weights 1 and 1",
+    "questions": 40,
+    "recall": 0.771,
+    "recall_low": 0.646,
+    "recall_high": 0.879,
+    "recall_at_10": 0.896,
+    "mrr": 0.581,
+    "ndcg_at_10": 0.641,
+    "names": 60,
+    "name_recall": 0.95,
+    "name_in_sentence_recall": 0.65,
+    "ms_p50": 30.3,
+    "ms_p95": 73.9
+   },
+   {
+    "name": "vector + BM25, light",
+    "detail": "weights 1 and 0.1",
+    "questions": 40,
+    "recall": 0.9,
+    "recall_low": 0.821,
+    "recall_high": 0.963,
+    "recall_at_10": 0.933,
+    "mrr": 0.627,
+    "ndcg_at_10": 0.677,
+    "names": 60,
+    "name_recall": 0.533,
+    "name_in_sentence_recall": 0.283,
+    "ms_p50": 31.8,
+    "ms_p95": 58.0
+   },
+   {
+    "name": "vector + BM25, light + rare names",
+    "detail": "this is what ships",
+    "questions": 40,
+    "recall": 0.9,
+    "recall_low": 0.821,
+    "recall_high": 0.963,
+    "recall_at_10": 0.933,
+    "mrr": 0.627,
+    "ndcg_at_10": 0.677,
+    "names": 60,
+    "name_recall": 0.9,
+    "name_in_sentence_recall": 0.867,
+    "ms_p50": 32.7,
+    "ms_p95": 71.9
+   },
+   {
+    "name": "shipped + MiniLM re-ranker",
+    "detail": "top 30 reordered",
+    "questions": 40,
+    "recall": 0.758,
+    "recall_low": 0.633,
+    "recall_high": 0.871,
+    "recall_at_10": 0.85,
+    "mrr": 0.61,
+    "ndcg_at_10": 0.647,
+    "names": 60,
+    "name_recall": 0.867,
+    "name_in_sentence_recall": 0.783,
+    "ms_p50": 987.6,
+    "ms_p95": 2065.6
+   },
+   {
+    "name": "shipped + Jina re-ranker",
+    "detail": "top 30 reordered",
+    "questions": 40,
+    "recall": 0.662,
+    "recall_low": 0.529,
+    "recall_high": 0.787,
+    "recall_at_10": 0.754,
+    "mrr": 0.509,
+    "ndcg_at_10": 0.556,
+    "names": 60,
+    "name_recall": 0.883,
+    "name_in_sentence_recall": 0.8,
+    "ms_p50": 1227.9,
+    "ms_p95": 2063.2
+   },
+   {
+    "name": "vector + generated questions",
+    "detail": "three questions written per passage",
+    "questions": 40,
+    "recall": 0.808,
+    "recall_low": 0.696,
+    "recall_high": 0.908,
+    "recall_at_10": 0.879,
+    "mrr": 0.683,
+    "ndcg_at_10": 0.706,
+    "names": 60,
+    "name_recall": 0.35,
+    "name_in_sentence_recall": 0.15,
+    "ms_p50": null,
+    "ms_p95": null
+   }
+  ],
+  "test": [
+   {
+    "name": "vector, small model",
+    "detail": "text-embedding-3-small, 512 dimensions",
+    "questions": 61,
+    "recall": 0.869,
+    "recall_low": 0.795,
+    "recall_high": 0.934,
+    "recall_at_10": 0.885,
+    "mrr": 0.728,
+    "ndcg_at_10": 0.747,
+    "names": 60,
+    "name_recall": 0.333,
+    "name_in_sentence_recall": 0.25,
+    "ms_p50": null,
+    "ms_p95": null
+   },
+   {
+    "name": "vector",
+    "detail": "text-embedding-3-large, 512 dimensions",
+    "questions": 61,
+    "recall": 0.852,
+    "recall_low": 0.77,
+    "recall_high": 0.926,
+    "recall_at_10": 0.918,
+    "mrr": 0.763,
+    "ndcg_at_10": 0.774,
+    "names": 60,
+    "name_recall": 0.383,
+    "name_in_sentence_recall": 0.283,
+    "ms_p50": 12.3,
+    "ms_p95": 20.6
+   },
+   {
+    "name": "Postgres ts_rank",
+    "detail": "built-in full-text ranking",
+    "questions": 61,
+    "recall": 0.549,
+    "recall_low": 0.434,
+    "recall_high": 0.656,
+    "recall_at_10": 0.582,
+    "mrr": 0.382,
+    "ndcg_at_10": 0.407,
+    "names": 60,
+    "name_recall": 0.933,
+    "name_in_sentence_recall": 0.233,
+    "ms_p50": 69.2,
+    "ms_p95": 88.8
+   },
+   {
+    "name": "BM25",
+    "detail": "our SQL, on an index",
+    "questions": 61,
+    "recall": 0.73,
+    "recall_low": 0.623,
+    "recall_high": 0.82,
+    "recall_at_10": 0.762,
+    "mrr": 0.632,
+    "ndcg_at_10": 0.638,
+    "names": 60,
+    "name_recall": 0.933,
+    "name_in_sentence_recall": 0.867,
+    "ms_p50": 9.0,
+    "ms_p95": 13.6
+   },
+   {
+    "name": "vector + BM25, equal",
+    "detail": "rank fusion, weights 1 and 1",
+    "questions": 61,
+    "recall": 0.811,
+    "recall_low": 0.721,
+    "recall_high": 0.893,
+    "recall_at_10": 0.852,
+    "mrr": 0.753,
+    "ndcg_at_10": 0.748,
+    "names": 60,
+    "name_recall": 0.95,
+    "name_in_sentence_recall": 0.65,
+    "ms_p50": 11.7,
+    "ms_p95": 20.5
+   },
+   {
+    "name": "vector + BM25, light",
+    "detail": "weights 1 and 0.1",
+    "questions": 61,
+    "recall": 0.877,
+    "recall_low": 0.811,
+    "recall_high": 0.943,
+    "recall_at_10": 0.918,
+    "mrr": 0.786,
+    "ndcg_at_10": 0.788,
+    "names": 60,
+    "name_recall": 0.533,
+    "name_in_sentence_recall": 0.283,
+    "ms_p50": 11.2,
+    "ms_p95": 22.3
+   },
+   {
+    "name": "vector + BM25, light + rare names",
+    "detail": "this is what ships",
+    "questions": 61,
+    "recall": 0.885,
+    "recall_low": 0.82,
+    "recall_high": 0.943,
+    "recall_at_10": 0.918,
+    "mrr": 0.786,
+    "ndcg_at_10": 0.788,
+    "names": 60,
+    "name_recall": 0.9,
+    "name_in_sentence_recall": 0.867,
+    "ms_p50": 11.4,
+    "ms_p95": 21.1
+   },
+   {
+    "name": "shipped + MiniLM re-ranker",
+    "detail": "top 30 reordered",
+    "questions": 61,
+    "recall": 0.836,
+    "recall_low": 0.754,
+    "recall_high": 0.91,
+    "recall_at_10": 0.902,
+    "mrr": 0.781,
+    "ndcg_at_10": 0.782,
+    "names": 60,
+    "name_recall": 0.867,
+    "name_in_sentence_recall": 0.783,
+    "ms_p50": 243.1,
+    "ms_p95": 408.2
+   },
+   {
+    "name": "shipped + Jina re-ranker",
+    "detail": "top 30 reordered",
+    "questions": 61,
+    "recall": 0.68,
+    "recall_low": 0.574,
+    "recall_high": 0.787,
+    "recall_at_10": 0.861,
+    "mrr": 0.585,
+    "ndcg_at_10": 0.62,
+    "names": 60,
+    "name_recall": 0.883,
+    "name_in_sentence_recall": 0.8,
+    "ms_p50": 299.6,
+    "ms_p95": 459.5
+   },
+   {
+    "name": "vector + generated questions",
+    "detail": "three questions written per passage",
+    "questions": 61,
+    "recall": 0.861,
+    "recall_low": 0.779,
+    "recall_high": 0.926,
+    "recall_at_10": 0.902,
+    "mrr": 0.773,
+    "ndcg_at_10": 0.783,
+    "names": 60,
+    "name_recall": 0.35,
+    "name_in_sentence_recall": 0.15,
+    "ms_p50": null,
+    "ms_p95": null
+   }
+  ]
+ },
+ "dev_experiments": [
+  {
+   "name": "dev-norerank-plain-gpt-6-luna",
+   "note": "Plain, small embeddings",
+   "right": 39,
+   "of": 53,
+   "cost_usd": 0.000341
+  },
+  {
+   "name": "dev-norerank-agent-gpt-4o-mini",
+   "note": "Agent on gpt-4o-mini",
+   "right": 35,
+   "of": 53,
+   "cost_usd": 0.001239
+  },
+  {
+   "name": "dev-norerank-agent-gpt-5.6-luna",
+   "note": "Agent on gpt-5.6-luna",
+   "right": 44,
+   "of": 53,
+   "cost_usd": 0.001386
+  },
+  {
+   "name": "dev-norerank-agent-gpt-6-luna",
+   "note": "Agent on gpt-6-luna",
+   "right": 48,
+   "of": 53,
+   "cost_usd": 0.000589
+  },
+  {
+   "name": "dev-norerank-agent2",
+   "note": "Prompt: search before hedging",
+   "right": 46,
+   "of": 53,
+   "cost_usd": 0.000674
+  },
+  {
+   "name": "dev-norerank-agent2-none",
+   "note": "The same, with no reasoning",
+   "right": 45,
+   "of": 53,
+   "cost_usd": 0.00068
+  },
+  {
+   "name": "dev-norerank-agent3",
+   "note": "Prompt: check older versions for \"still\" and \"used to\"",
+   "right": 50,
+   "of": 53,
+   "cost_usd": 0.00069
+  },
+  {
+   "name": "dev-norerank-agent3-medium",
+   "note": "The same, with more reasoning",
+   "right": 50,
+   "of": 53,
+   "cost_usd": 0.000876
+  },
+  {
+   "name": "dev-norerank-agent3-terra",
+   "note": "The same on gpt-6.1-terra, about 8 times the price",
+   "right": 49,
+   "of": 53,
+   "cost_usd": 0.005761
+  },
+  {
+   "name": "dev-large-kw0",
+   "note": "Large embeddings, no keyword search",
+   "right": 50,
+   "of": 53,
+   "cost_usd": 0.000672
+  },
+  {
+   "name": "dev-large-kw0.25",
+   "note": "Large embeddings, keyword weight 0.25",
+   "right": 46,
+   "of": 53,
+   "cost_usd": 0.000642
+  },
+  {
+   "name": "dev-large-kw1",
+   "note": "Large embeddings, keyword weight 1",
+   "right": 45,
+   "of": 53,
+   "cost_usd": 0.000653
+  },
+  {
+   "name": "dev-final-check",
+   "note": "Rare names get a vote",
+   "right": 47,
+   "of": 53,
+   "cost_usd": 0.000661
+  },
+  {
+   "name": "dev-names2-1",
+   "note": "Rare names get two extra places. This is what ships",
+   "right": 50,
+   "of": 53,
+   "cost_usd": 0.000664
+  },
+  {
+   "name": "dev-names2-2",
+   "note": "The same again, with three answers lost to a stuck connection",
+   "right": 44,
+   "of": 53,
+   "cost_usd": 0.000616
+  }
+ ]
+}

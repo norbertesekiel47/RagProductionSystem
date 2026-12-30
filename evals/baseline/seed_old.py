@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()))
-import structlog  # noqa: E402
+import structlog
 
 structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.ERROR))
 from app.ingestion.pipeline import Pipeline  # noqa: E402
@@ -40,10 +40,12 @@ async def main(parallel: int) -> None:
                         access_level=page["group"],
                     )
                     break
-                except Exception as error:  # noqa: BLE001 - report and try again
+                except Exception as error:
                     result = {"status": f"error {type(error).__name__}: {str(error)[:120]}", "chunk_count": 0}
                     await asyncio.sleep(5 * (attempt + 1))
-            print(f"{time.time() - started:6.0f}s {result['status']} {result['chunk_count']} {page['file']}", flush=True)
+            print(
+                f"{time.time() - started:6.0f}s {result['status']} {result['chunk_count']} {page['file']}", flush=True
+            )
 
     for current in (False, True):
         await asyncio.gather(*(load(page) for page in pages if page["current"] is current))

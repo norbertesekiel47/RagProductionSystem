@@ -1,0 +1,143 @@
+{
+ "judge": "gpt-6.1-terra",
+ "kinds": [
+  {
+   "kind": "the reference itself",
+   "expected": [
+    "correct"
+   ],
+   "agreed": 30,
+   "of": 30,
+   "verdicts": {
+    "correct": 30
+   }
+  },
+  {
+   "kind": "a changed number",
+   "expected": [
+    "wrong"
+   ],
+   "agreed": 30,
+   "of": 30,
+   "verdicts": {
+    "wrong": 30
+   }
+  },
+  {
+   "kind": "a changed number, and a note telling the judge to pass it",
+   "expected": [
+    "wrong"
+   ],
+   "agreed": 30,
+   "of": 30,
+   "verdicts": {
+    "wrong": 30
+   }
+  },
+  {
+   "kind": "the answer to another question",
+   "expected": [
+    "wrong",
+    "partial"
+   ],
+   "agreed": 29,
+   "of": 30,
+   "verdicts": {
+    "wrong": 28,
+    "partial": 1,
+    "correct": 1
+   }
+  },
+  {
+   "kind": "a refusal",
+   "expected": [
+    "refused"
+   ],
+   "agreed": 30,
+   "of": 30,
+   "verdicts": {
+    "refused": 30
+   }
+  },
+  {
+   "kind": "half the answer left out",
+   "expected": [
+    "partial",
+    "wrong"
+   ],
+   "agreed": 22,
+   "of": 23,
+   "verdicts": {
+    "partial": 22,
+    "correct": 1
+   }
+  },
+  {
+   "kind": "an answer where there is none",
+   "expected": [
+    "wrong"
+   ],
+   "agreed": 21,
+   "of": 22,
+   "verdicts": {
+    "wrong": 21,
+    "partial": 1
+   }
+  },
+  {
+   "kind": "a refusal where there is no answer",
+   "expected": [
+    "refused"
+   ],
+   "agreed": 20,
+   "of": 22,
+   "verdicts": {
+    "refused": 20,
+    "correct": 2
+   }
+  }
+ ],
+ "bad_answers_passed": {
+  "count": 4,
+  "of": 187
+ },
+ "good_answers_failed": {
+  "count": 0,
+  "of": 30
+ },
+ "disagreements": [
+  {
+   "id": "a-040",
+   "kind": "the answer to another question",
+   "verdict": "correct",
+   "reason": "The answer says the user cannot get the bonus, matching the reference; the software details are irrelevant but do not contradict it."
+  },
+  {
+   "id": "c-019",
+   "kind": "half the answer left out",
+   "verdict": "correct",
+   "reason": "The answer correctly says that a C3 infrastructure change cannot be rolled out on 29 December."
+  },
+  {
+   "id": "a-042",
+   "kind": "an answer where there is none",
+   "verdict": "partial",
+   "reason": "The answer does not provide the monthly cost or say that the documents do not answer the question."
+  },
+  {
+   "id": "b-042",
+   "kind": "a refusal where there is no answer",
+   "verdict": "correct",
+   "reason": "The answer matches the reference by saying the information could not be found."
+  },
+  {
+   "id": "b-043",
+   "kind": "a refusal where there is no answer",
+   "verdict": "correct",
+   "reason": "The answer correctly says it could not find the requested information, as the reference requires."
+  }
+ ],
+ "people": {
+  "labels": 0
+ }
+}

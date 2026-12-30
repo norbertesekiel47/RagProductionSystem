@@ -1,0 +1,31 @@
+{
+  "new_hire": [
+    "How do I claim back a Grammarly subscription I bought on my own card?",
+    "My teammate is covering for our manager during a 4 month parental leave. Can they get anything extra for it, and how is it worked out?",
+    "How big is the budget for pay rises this year?"
+  ],
+  "support_engineer": [
+    "In a 30-day month, how many minutes of downtime does it take before a customer can claim credits?",
+    "How do I get a customer's deleted user account back for them?",
+    "If I was let go, would I get more severance for having been here longer?"
+  ],
+  "infra_engineer": [
+    "Our group was at 99.97% availability over the last 28 days. How many minutes of error budget did we use, and are we over?",
+    "Who has to keep a team's error budget in check now, and who was it in May 2024?",
+    "Can I roll out a C3 infra change on 29 December?"
+  ],
+  "security_engineer": [
+    "I'm making a project token that can read customers' private repos. How sensitive is it, and what's the longest it can live?",
+    "How often do we need an outside pen test, and how long do we keep the report?"
+  ],
+  "people_partner": [
+    "Back in May 2024, how many days did everyone get to sign the annual code of conduct?",
+    "How big is the budget for pay rises this year?"
+  ],
+  "finance_analyst": [
+    "Who gives the final OK on a new Navan card these days, and who was it in March 2024?",
+    "Engineering wants to spend about $60k a year on a brand new tool. How many vendor quotes do we need?"
+  ],
+  "admin": ["Who has to keep a team's error budget in check now, and who was it in May 2024?"],
+  "everyone": ["Is TLS 1.2 still OK for a new internal service?"]
+}
