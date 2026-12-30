@@ -207,6 +207,7 @@ describe("the evaluation", () => {
     const [first] = screen.getAllByText(/^Against/);
     expect(first).toHaveTextContent("Against one plain search:");
     expect(screen.getAllByText("1 run")).toHaveLength(4);
+    expect(screen.queryByText(/before rounding/)).not.toBeInTheDocument();
   });
 
   it("says when a difference could be luck", async () => {

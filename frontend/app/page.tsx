@@ -7,6 +7,7 @@ import { Library } from "./components/Library";
 import { Reader } from "./components/Reader";
 import { Steps, stepSummary } from "./components/Steps";
 import { api, pagePath } from "./lib/api";
+import { reach } from "./lib/format";
 import { openFromShelf, returnToShelf } from "./lib/pageMorph";
 import { useSession } from "./lib/session";
 import type { Citation, HandbookPage, Mode, PageSummary, Person } from "./lib/types";
@@ -22,7 +23,7 @@ interface Opened {
 
 const NOBODY = new Set<string>();
 /** How long the quoted page stays lit on the shelf before it opens. */
-const SHELF_MS = 550;
+const SHELF_MS = 900;
 
 export default function AskPage() {
   const { session, problem, signIn, refresh } = useSession();
@@ -124,10 +125,8 @@ export default function AskPage() {
           <h1>Ask the handbook</h1>
           {turns.length === 0 && (
             <p>
-              Every answer points to the exact words it rests on.{" "}
-              <span className="wide-only">
-                People get answers only from pages they can open, so the same question can have two answers.
-              </span>
+              Every answer points to the exact words it rests on. People get answers only from pages they can open, so
+              the same question can have two answers.
             </p>
           )}
         </header>
@@ -213,6 +212,7 @@ export default function AskPage() {
             <TurnView
               key={turn.key}
               turn={turn}
+              reach={reach(turn.person.groups, session?.library ?? [])}
               repeated={turns[n - 1]?.question === turn.question}
               others={n === 0 ? (session?.people ?? []).filter((person) => person.id !== turn.person.id) : []}
               open={opened?.turn === turn.key ? opened.key : null}
@@ -242,6 +242,8 @@ export default function AskPage() {
 
 interface TurnProps {
   turn: Turn;
+  /** How many pages this person can open, in words. */
+  reach: string;
   /** The turn above asked the same thing as someone else, so the question is not repeated. */
   repeated: boolean;
   others: Person[];
@@ -250,7 +252,7 @@ interface TurnProps {
   onAskAs: (person: Person) => void;
 }
 
-function TurnView({ turn, repeated, others, open, onOpen, onAskAs }: TurnProps) {
+function TurnView({ turn, reach, repeated, others, open, onOpen, onAskAs }: TurnProps) {
   return (
     <article className={`turn${repeated ? " repeated" : ""}`}>
       {!repeated && <h2>{turn.question}</h2>}
@@ -258,7 +260,9 @@ function TurnView({ turn, repeated, others, open, onOpen, onAskAs }: TurnProps) 
         <span className="badge on" aria-hidden="true">
           {turn.person.name[0]}
         </span>
-        {turn.person.name}, {turn.person.title.toLowerCase()}
+        <span>
+          {turn.person.name}, {turn.person.title.toLowerCase()}. Can open {reach}.
+        </span>
       </p>
       {turn.state === "running" && <Steps steps={turn.steps} />}
       {turn.state === "failed" && <p className="notice warn">{turn.error}</p>}

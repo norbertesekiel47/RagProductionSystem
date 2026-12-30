@@ -25,6 +25,14 @@ function verdict(summary: Summary, from: string): string {
   return found.low > 0 || found.high < 0 ? range : `${range}, so it could be luck`;
 }
 
+/** True when a gain differs from what a reader gets by subtracting the rounded shares on the chart. */
+function looksOff({ comparisons, systems }: Summary): boolean {
+  const shown = (id: string) => Math.round((systems.find((system) => system.id === id)?.right.value ?? 0) * 100);
+  return comparisons.some(
+    ({ from, to, difference }) => to === MAIN && from in RIVALS && Math.round(difference * 100) !== shown(to) - shown(from),
+  );
+}
+
 /** Wrong grades in the judge's table that let no bad answer pass and failed no good one. */
 function slipsThatChangedNothing({ kinds, bad_answers_passed: bad, good_answers_failed: good }: Calibration): number {
   return kinds.reduce((sum, row) => sum + row.of - row.agreed, 0) - bad.count - good.count;
@@ -82,8 +90,8 @@ export default function EvaluationPage() {
               })}
             </ul>
             <p className="note">
-              All three use the same model. The gains are worked out before rounding, so they can be a point off from the
-              chart.
+              All three use the same model.
+              {looksOff(summary) && " The gains are worked out before rounding, so they can be a point off from the chart."}
             </p>
           </section>
           <section>

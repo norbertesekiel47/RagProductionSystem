@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
-import { groupName } from "../lib/format";
+import { groupName, reach } from "../lib/format";
 import { useSession } from "../lib/session";
 import type { PageSummary } from "../lib/types";
 import { LockIcon } from "./icons";
@@ -54,14 +54,12 @@ export function Library({ read, cited, onOpen }: Props) {
   }, [loaded, session, user]);
 
   if (!session || !user) return null;
-  const all = session.library.reduce((sum, group) => sum + group.pages, 0);
-  const open = shelves.reduce((sum, shelf) => sum + (shelf.open ? shelf.pages : 0), 0);
 
   return (
     <section className={`library${loaded?.fresh ? " dealing" : ""}`} aria-label="The library">
       <header>
         <h2>
-          {user.name} can open {open} of {all} pages
+          {user.name} can open {reach(user.groups, session.library)}
         </h2>
         <p className="note">
           {named ? named.title : "The database hides the rest, so the agent never sees them either."}

@@ -9,6 +9,12 @@ const GROUP_NAMES: Record<string, string> = {
 
 export const groupName = (group: string) => GROUP_NAMES[group] ?? group;
 
+/** "37 of 78 pages": how much of the library someone in these groups can open. */
+export function reach(groups: string[], library: { name: string; pages: number }[]): string {
+  const count = (shelves: typeof library) => shelves.reduce((sum, shelf) => sum + shelf.pages, 0);
+  return `${count(library.filter((shelf) => groups.includes(shelf.name)))} of ${count(library)} pages`;
+}
+
 export const seconds = (ms: number) => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 
 /** Small amounts need more digits: $0.0007 says something and $0.00 does not. */

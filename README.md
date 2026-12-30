@@ -163,7 +163,7 @@ Things to try:
 1. Ask one of the suggested questions as Noor, a new hire. Then ask it again as Seo, a security engineer.
 2. Click a number in an answer. The page opens with the quoted words lit up.
 3. Open Runs, to see each step the agent took, with its time and cost.
-4. As Ada, the admin, add a page and ask about it.
+4. As Ada, the admin, add a page and ask about it. This one needs an API key.
 
 To work on it, run `make` for the list of commands. To use it from an MCP client, see the top of
 [`mcp_server.py`](backend/app/mcp_server.py). To put it online, see [`docs/deploy.md`](docs/deploy.md).

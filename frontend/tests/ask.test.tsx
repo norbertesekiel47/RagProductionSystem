@@ -138,6 +138,8 @@ describe("asking", () => {
     expect(await screen.findByText("I can't find this in the documents you can open.")).toBeInTheDocument();
     expect(screen.getByText(/Use TLS 1.3/)).toBeInTheDocument();
     expect(asked).toEqual(["security_engineer", "new_hire"]);
+    expect(screen.getByText("Seo, security engineer. Can open 2 of 2 pages.")).toBeInTheDocument();
+    expect(screen.getByText("Noor, new hire. Can open 1 of 2 pages.")).toBeInTheDocument();
   });
 
   it("clears the last person's answers when someone else signs in", async () => {
