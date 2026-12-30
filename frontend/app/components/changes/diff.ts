@@ -102,7 +102,7 @@ function joinGaps(pieces: Piece[]): Piece[] {
     let added = "";
     for (; n < pieces.length; n += 1) {
       const { kind, text } = pieces[n];
-      const gap = kind === "same" && !readable(text) && pieces[n + 1] && pieces[n + 1].kind !== "same";
+      const gap = kind === "same" && !readable(text) && n + 1 < pieces.length;
       if (kind === "same" && !gap) break;
       if (kind !== "new") gone += text;
       if (kind !== "gone") added += text;

@@ -88,6 +88,7 @@ export function useAsk() {
           else if (event.type === "answer") {
             const answer = event.data;
             const pages = await citedPages(answer);
+            control.signal.throwIfAborted(); // stopped, or left, while the pages were read
             change(key, () => ({ answer, pages, state: "done" }));
           } else if (event.type === "error") {
             const { message } = event.data;

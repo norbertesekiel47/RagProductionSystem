@@ -1,0 +1,19 @@
+$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_store.py tests/test_access_changes.py
+mutate pages
+files backend/app/ingest/store.py, backend/migrations/versions/0001_init.sql
+planted 4 edits from the list you wrote.
+killed    4. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     4 of 4 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    backend/app/ingest/store.py:122  edit: the older version is never closed. exit 1
+  killed    backend/app/ingest/store.py:136  edit: an older version added late becomes a second current one. exit 1
+  killed    backend/app/ingest/store.py:110  edit: a change of access is ignored when the text is the same. exit 1
+  killed    backend/migrations/versions/0001_init.sql:77  edit: keyword rows get their own groups, not those of the page. exit 1

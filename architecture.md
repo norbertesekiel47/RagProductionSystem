@@ -177,6 +177,7 @@ Format: date, what failed → why → what to do.
 | `frontend/app` | the web app |
 | `corpus` | 78 handbook pages and 16 older versions, where each came from, and their embeddings |
 | `evals` | questions, attacks, results |
+| `verify` | 16 rules the code must keep, the test behind each, and the faults planted to see that test fail |
 
 ## Known limits
 

@@ -1,0 +1,23 @@
+$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider -n 4 tests/test_access.py tests/test_access_changes.py tests/test_mcp.py
+mutate reads
+files backend/migrations/versions/0001_init.sql, backend/app/core/db.py
+planted 8 edits from the list you wrote.
+killed    8. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     8 of 8 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    backend/migrations/versions/0001_init.sql:188  edit: the page policy lets everyone through. exit 1
+  killed    backend/migrations/versions/0001_init.sql:189  edit: the passage policy lets everyone through. exit 1
+  killed    backend/migrations/versions/0001_init.sql:199  edit: anyone can read the steps of any run. exit 1
+  killed    backend/migrations/versions/0001_init.sql:197  edit: a saved run stays readable after access is taken away. exit 1
+  killed    backend/migrations/versions/0001_init.sql:195  edit: anyone can open anyone's runs. exit 1
+  killed    backend/app/core/db.py:62  edit: the person stays set on the connection after their request. exit 1
+  killed    backend/migrations/versions/0001_init.sql:173  edit: with nobody signed in, the open pages are visible. exit 1
+  killed    backend/migrations/versions/0001_init.sql:86  edit: closing a page leaves its passages open. exit 1

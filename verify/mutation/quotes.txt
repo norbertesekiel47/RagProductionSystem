@@ -1,0 +1,20 @@
+$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_quotes.py tests/test_verifier.py
+mutate quotes
+files backend/app/agent/verify.py, backend/app/agent/quotes.py
+planted 5 edits from the list you wrote.
+killed    5. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     5 of 5 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    backend/app/agent/verify.py:69  edit: a quote that is not in the passage is accepted. exit 1
+  killed    backend/app/agent/verify.py:65  edit: a passage that was never read is passed over in silence. exit 1
+  killed    backend/app/agent/quotes.py:45  edit: one shared word is enough to count as a quote. exit 1
+  killed    backend/app/agent/verify.py:75  edit: the answer shows the model's words, not the page's. exit 1
+  killed    backend/app/agent/verify.py:93  edit: a number the source doesn't have is accepted. exit 1

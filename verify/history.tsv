@@ -1,0 +1,168 @@
+ts	id	event	commit	hash	note	result
+2026-12-30T09:23:05Z	reads	add	537e4a5	8377f9f87dc3bd59	Nobody receives text from a page outside their groups, by any way to read, and with nobody signed in no row is visible.	unchecked
+2026-12-30T09:23:06Z	pages	add	537e4a5	b4646ff555b41c38	Each source has exactly one version in force, and every passage and keyword row carries the groups of its page.	unchecked
+2026-12-30T09:23:06Z	jobs	add	537e4a5	8c013b198dcbe420	A job goes from queued to running to done or failed. One worker holds it at a time, and a job whose worker died is finished once by another.	unchecked
+2026-12-30T09:23:06Z	spend	add	537e4a5	43c3ef188d30055e	A model call is made only when its highest cost still fits today's budget, counting calls in flight, and the books are closed after it.	unchecked
+2026-12-30T09:23:06Z	quotes	add	537e4a5	acf01f0f27a15ae6	Every quote shown is the page's own text from a passage this run read, and every number in the sentence comes from its quotes.	unchecked
+2026-12-30T09:23:06Z	verified	add	537e4a5	878afe840f8e2517	An answer is called verified only when every check ran and passed.	unchecked
+2026-12-30T09:23:06Z	ends	add	537e4a5	1d2bfb9b6309988a	Every run ends within its limits on steps, tokens and time, if each model call returns or times out.	unchecked
+2026-12-30T09:23:06Z	reads	run	537e4a5	8377f9f87dc3bd59	exit 0, 23.8 s	holds
+2026-12-30T09:23:30Z	pages	run	537e4a5	b4646ff555b41c38	exit 0, 9.7 s	holds
+2026-12-30T09:23:40Z	jobs	run	537e4a5	8c013b198dcbe420	exit 0, 7.4 s	holds
+2026-12-30T09:23:47Z	spend	run	537e4a5	43c3ef188d30055e	exit 0, 2.4 s	holds
+2026-12-30T09:23:49Z	quotes	run	537e4a5	acf01f0f27a15ae6	exit 0, 1.7 s	holds
+2026-12-30T09:23:51Z	verified	run	537e4a5	878afe840f8e2517	exit 0, 1.6 s	holds
+2026-12-30T09:23:53Z	ends	run	537e4a5	1d2bfb9b6309988a	exit 0, 6.3 s	holds
+2026-12-30T09:24:11Z	verified	mutate	537e4a5	878afe840f8e2517	killed 4, survived 1, invalid 0. 5 planted. Report in verify/mutation/verified.txt	killed 4 of 5
+2026-12-30T09:24:17Z	quotes	mutate	537e4a5	acf01f0f27a15ae6	killed 4, survived 1, invalid 0. 5 planted. Report in verify/mutation/quotes.txt	killed 4 of 5
+2026-12-30T09:24:32Z	spend	mutate	537e4a5	43c3ef188d30055e	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/spend.txt	killed 4 of 4
+2026-12-30T09:24:53Z	ends	mutate	537e4a5	1d2bfb9b6309988a	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/ends.txt	killed 5 of 5
+2026-12-30T09:28:25Z	waived-backend-app-evals	waive	537e4a5		screens, evaluation tools, settings and prices. Their own tests cover them, and they decide nothing about access, money or trust	waived
+2026-12-30T09:28:25Z	waived-backend-app-core-settings-py	waive	537e4a5		screens, evaluation tools, settings and prices. Their own tests cover them, and they decide nothing about access, money or trust	waived
+2026-12-30T09:29:09Z	jobs	mutate	537e4a5	8c013b198dcbe420	killed 4 (1 by a timeout), survived 1, invalid 0. 5 planted. Report in verify/mutation/jobs.txt	killed 4 of 5
+2026-12-30T09:30:44Z	pages	mutate	537e4a5	b4646ff555b41c38	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/pages.txt	killed 4 of 4
+2026-12-30T09:34:36Z	reads	mutate	537e4a5	267549aa1aafd8d1	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/reads.txt	killed 8 of 8
+2026-12-30T09:43:20Z	signin	add	537e4a5	c2c471e3dcda58f8	A request acts as a person only with a token this server signed and that has not run out, and only the admin can add pages, see jobs or read graded answers.	unchecked
+2026-12-30T09:43:20Z	limits	add	537e4a5	119f57e8d76334c9	One caller's questions are answered only within their own limit, and a caller cannot get a new limit by making up an address.	unchecked
+2026-12-30T09:43:20Z	sums	add	537e4a5	0a1c234c1fb97d80	The calculator returns the exact result of + - * / on numbers and percentages, or an error, and never runs anything else.	unchecked
+2026-12-30T09:43:21Z	slices	add	537e4a5	19b50570ab29a4b2	Every passage is an exact slice of its page under the right headings, no text is lost, and each part of a cut table keeps its header row.	unchecked
+2026-12-30T09:43:21Z	places	add	537e4a5	889f49366262267f	Every piece of text on the screen is the page's own text at its own place, and a comparison of two versions leaves out no changed block and no word of it.	unchecked
+2026-12-30T10:12:26Z	reads	run	f64b440	267549aa1aafd8d1	exit 0, 57.2 s	holds
+2026-12-30T10:13:23Z	pages	run	f64b440	b4646ff555b41c38	exit 0, 15.4 s	holds
+2026-12-30T10:13:38Z	jobs	run	f64b440	8c013b198dcbe420	exit 0, 10.3 s	holds
+2026-12-30T10:13:49Z	spend	run	f64b440	43c3ef188d30055e	exit 0, 3.7 s	holds
+2026-12-30T10:13:52Z	quotes	run	f64b440	acf62ffdf6a4b8fa	exit 0, 1.8 s	holds
+2026-12-30T10:13:54Z	verified	run	f64b440	264757d720dccf5d	exit 0, 2.8 s	holds
+2026-12-30T10:13:57Z	ends	run	f64b440	1d2bfb9b6309988a	exit 0, 7.3 s	holds
+2026-12-30T10:14:04Z	signin	run	f64b440	c2c471e3dcda58f8	exit 0, 84.4 s	holds
+2026-12-30T10:15:28Z	limits	run	f64b440	119f57e8d76334c9	exit 0, 7.2 s	holds
+2026-12-30T10:15:36Z	sums	run	f64b440	0a1c234c1fb97d80	exit 0, 2.2 s	holds
+2026-12-30T10:15:38Z	slices	run	f64b440	19b50570ab29a4b2	exit 0, 2.2 s	holds
+2026-12-30T10:15:40Z	places	run	f64b440	1b66d29c3af10ae3	exit 0, 3 s	holds
+2026-12-30T10:18:45Z	signin	mutate	f64b440	c2c471e3dcda58f8	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/signin.txt	killed 4 of 4
+2026-12-30T10:19:20Z	limits	mutate	f64b440	119f57e8d76334c9	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/limits.txt	killed 4 of 4
+2026-12-30T10:19:46Z	sums	mutate	f64b440	0a1c234c1fb97d80	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/sums.txt	killed 4 of 4
+2026-12-30T10:20:13Z	slices	mutate	f64b440	19b50570ab29a4b2	killed 4, survived 0, invalid 0. 4 planted. Report in verify/mutation/slices.txt	killed 4 of 4
+2026-12-30T10:20:35Z	verified	mutate	f64b440	264757d720dccf5d	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/verified.txt	killed 5 of 5
+2026-12-30T10:20:58Z	quotes	mutate	f64b440	acf62ffdf6a4b8fa	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/quotes.txt	killed 5 of 5
+2026-12-30T10:25:34Z	jobs	mutate	592c0ad	8c013b198dcbe420	killed 5 (1 by a timeout), survived 0, invalid 0. 5 planted. Report in verify/mutation/jobs.txt	killed 5 of 5
+2026-12-30T10:31:17Z	places	amend	592c0ad	1b66d29c3af10ae3	was {"property":"Every piece of text on the screen is the page's own text at its own place, and a comparison of two versions leaves out no changed block and no word of it.","covers":"frontend/app/lib/markdown.ts,frontend/app/components/changes/diff.ts","command":"cd frontend && npx vitest run tests/markdown.test.ts tests/changes.test.ts","level":"sampled"} evidence: the promise is the same; the command now links node_modules when it runs in a copy without one	unchecked
+2026-12-30T10:31:17Z	places	run	592c0ad	1b66d29c3af10ae3	exit 0, 3.8 s	holds
+2026-12-30T10:32:34Z	places	mutate	592c0ad	1b66d29c3af10ae3	killed 27 (2 by a timeout), survived 13, invalid 0. 40 planted of 585 possible, seed 1. Report in verify/mutation/places.txt	killed 27 of 40
+2026-12-30T10:33:11Z	reads	sync	592c0ad	267549aa1aafd8d1	documents.py: refuses a new page with 503 when there is no key, after the page is checked; admin-only as before. No change to what a person can read	holds
+2026-12-30T10:33:11Z	quotes	sync	592c0ad	acf62ffdf6a4b8fa	verify.py: evidence now carries today's date and the instructions say when a passage counts. Quote finding and cutting are unchanged	holds
+2026-12-30T10:33:11Z	verified	sync	592c0ad	264757d720dccf5d	verify.py: the checker is told today's date. Verified still needs every claim supported and every quote found; new test holds the date	holds
+2026-12-30T10:37:17Z	places	mutate	592c0ad	60212b72ce6569f1	killed 93 (9 by a timeout), survived 27, invalid 0. 120 planted of 567 possible, seed 1. Report in verify/mutation/places.txt	killed 93 of 120
+2026-12-30T10:38:06Z	places	run	592c0ad	60212b72ce6569f1	exit 0, 6.1 s	holds
+2026-12-30T10:38:12Z	places	sync	592c0ad	60212b72ce6569f1	read both files again: two conditions that could never matter removed; test cases added for tables, list depth, code blocks, long quotes and the fewest-changes rule	holds
+2026-12-30T10:41:32Z	places	mutate	592c0ad	60212b72ce6569f1	killed 93 (5 by a timeout), survived 27, invalid 0. 120 planted of 567 possible, seed 2. Report in verify/mutation/places.txt	killed 93 of 120
+2026-12-30T10:42:08Z	scores	add	592c0ad	cc95a8260f0b7565	A question counts as right only by the written rule, three runs of it count once, and a score, an attack or a grade that is missing never counts as a pass.	unchecked
+2026-12-30T10:42:09Z	fallback	add	592c0ad	966bbd146682565c	A question goes to the model only when there is a key and money for it. Otherwise the person gets a recording made for them, marked as one, or search results with the true reason.	unchecked
+2026-12-30T10:42:09Z	replies	add	592c0ad	1d7d7a67e5ec5024	A model's reply is used only when it finished, can be read as what was asked for and has a known price. Anything else is an error, never a pass.	unchecked
+2026-12-30T10:42:09Z	places	run	592c0ad	60212b72ce6569f1	exit 0, 4.1 s	holds
+2026-12-30T10:42:13Z	scores	run	592c0ad	cc95a8260f0b7565	exit 0, 13.7 s	holds
+2026-12-30T10:42:27Z	fallback	run	592c0ad	966bbd146682565c	exit 0, 8.6 s	holds
+2026-12-30T10:42:36Z	replies	run	592c0ad	1d7d7a67e5ec5024	exit 0, 3.3 s	holds
+2026-12-30T10:42:39Z	places	sync	592c0ad	60212b72ce6569f1	read both files; only the tests changed since	holds
+2026-12-30T10:44:45Z	scores	mutate	592c0ad	cc95a8260f0b7565	killed 8, survived 0, invalid 0. 8 planted. Report in verify/mutation/scores.txt	killed 8 of 8
+2026-12-30T10:46:30Z	fallback	mutate	592c0ad	966bbd146682565c	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/fallback.txt	killed 5 of 5
+2026-12-30T10:47:32Z	replies	mutate	592c0ad	1d7d7a67e5ec5024	killed 5, survived 0, invalid 0. 5 planted. Report in verify/mutation/replies.txt	killed 5 of 5
+2026-12-30T10:51:22Z	places	mutate	592c0ad	60212b72ce6569f1	killed 97 (4 by a timeout), survived 23, invalid 0. 120 planted of 567 possible, seed 3. Report in verify/mutation/places.txt	killed 97 of 120
+2026-12-30T10:51:42Z	onscreen	add	592c0ad	f7b68752e19e345e	What is on the screen was read for the person signed in now, except two answers put side by side on purpose, and a reply that comes late or is refused changes nothing.	unchecked
+2026-12-30T10:51:42Z	onscreen	run	592c0ad	f7b68752e19e345e	exit 0, 3.2 s	holds
+2026-12-30T10:52:42Z	onscreen	mutate	592c0ad	f7b68752e19e345e	killed 7, survived 2, invalid 0. 9 planted. Report in verify/mutation/onscreen.txt	killed 7 of 9
+2026-12-30T10:54:42Z	onscreen	mutate	592c0ad	1610ad0aca6ad3f1	killed 9, survived 0, invalid 0. 9 planted. Report in verify/mutation/onscreen.txt	killed 9 of 9
+2026-12-30T10:54:48Z	waived-backend-app-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-agent-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-api-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-evals-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-ingest-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-llm-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-retrieval-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-runs-init-py	waive	592c0ad		empty package files	waived
+2026-12-30T10:54:48Z	waived-backend-app-agent-answer-py	waive	592c0ad		records and fixed text, with no decision of their own; the rules verified, quotes, ends and reads use them	waived
+2026-12-30T10:54:48Z	waived-backend-app-agent-events-py	waive	592c0ad		records and fixed text, with no decision of their own; the rules verified, quotes, ends and reads use them	waived
+2026-12-30T10:54:48Z	waived-backend-app-agent-prompts-py	waive	592c0ad		records and fixed text, with no decision of their own; the rules verified, quotes, ends and reads use them	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-users-py	waive	592c0ad		records and fixed text, with no decision of their own; the rules verified, quotes, ends and reads use them	waived
+2026-12-30T10:54:48Z	waived-backend-app-services-py	waive	592c0ad		records and fixed text, with no decision of their own; the rules verified, quotes, ends and reads use them	waived
+2026-12-30T10:54:48Z	waived-backend-app-agent-plain-py	waive	592c0ad		one search and one model call in a row; its answer goes through the checks that quotes and verified cover	waived
+2026-12-30T10:54:48Z	waived-backend-app-main-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-cli-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-bootstrap-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-seed-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-settings-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-core-telemetry-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:48Z	waived-backend-app-api-results-py	waive	592c0ad		wiring and start-up: a wrong step stops the app from starting, and the clean docker compose run and test_api, test_tracing and test_scoring go through them	waived
+2026-12-30T10:54:49Z	waived-backend-app-llm-vectors-py	waive	592c0ad		looks a text up in a file of vectors and asks the model for the rest, under the spend and replies rules	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-main-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-commands-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-ablation-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-dataset-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-judge-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-label-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-label-check-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-probes-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-record-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-rerank-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-run-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-scale-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-write-questions-py	waive	592c0ad		evaluation commands that ask, search and write files; the arithmetic they report is in the files the scores rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-app-evals-readme-py	waive	592c0ad		writes the README tables; tests/test_readme.py fails when a table differs from the result files or a number is changed by hand	waived
+2026-12-30T10:54:49Z	waived-backend-migrations-env-py	waive	592c0ad		runs 0001_init.sql, which the reads rule covers	waived
+2026-12-30T10:54:49Z	waived-backend-migrations-versions-0001-init-py	waive	592c0ad		runs 0001_init.sql, which the reads rule covers	waived
+2026-12-30T10:54:49Z	waived-corpus-build-py	waive	592c0ad		build and check scripts: the first two compare hashes and quotes with the files themselves, the others drive the June code and are not part of the app	waived
+2026-12-30T10:54:49Z	waived-evals-validate-py	waive	592c0ad		build and check scripts: the first two compare hashes and quotes with the files themselves, the others drive the June code and are not part of the app	waived
+2026-12-30T10:54:49Z	waived-evals-baseline-run-old-py	waive	592c0ad		build and check scripts: the first two compare hashes and quotes with the files themselves, the others drive the June code and are not part of the app	waived
+2026-12-30T10:54:49Z	waived-evals-baseline-seed-old-py	waive	592c0ad		build and check scripts: the first two compare hashes and quotes with the files themselves, the others drive the June code and are not part of the app	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-addpage-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-answerview-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-library-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-nav-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-pagetext-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-reader-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-statusmark-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-steps-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-themetoggle-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-changes-changes-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-evaluation-questionbrowser-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-evaluation-rangeplot-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-evaluation-tables-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:49Z	waived-frontend-app-components-icons-tsx	waive	592c0ad		drawing: what they show comes from the places and onscreen rules, the web tests read the result, and 66 pictures show the look	waived
+2026-12-30T10:54:50Z	waived-frontend-app-layout-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-evaluation-layout-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-evaluation-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-pages-id-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-pages-layout-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-pages-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-red-team-layout-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-red-team-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-runs-id-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-runs-layout-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-runs-page-tsx	waive	592c0ad		screens that draw one reply of the API; web tests cover what each must say	waived
+2026-12-30T10:54:50Z	waived-frontend-app-lib-format-ts	waive	592c0ad		number formats, types and motion, with nothing that can be wrong for a person beyond how it looks	waived
+2026-12-30T10:54:50Z	waived-frontend-app-lib-results-ts	waive	592c0ad		number formats, types and motion, with nothing that can be wrong for a person beyond how it looks	waived
+2026-12-30T10:54:50Z	waived-frontend-app-lib-types-ts	waive	592c0ad		number formats, types and motion, with nothing that can be wrong for a person beyond how it looks	waived
+2026-12-30T10:54:50Z	waived-frontend-app-lib-pagemorph-ts	waive	592c0ad		number formats, types and motion, with nothing that can be wrong for a person beyond how it looks	waived
+2026-12-30T10:54:50Z	waived-frontend-app-lib-usestartattop-ts	waive	592c0ad		number formats, types and motion, with nothing that can be wrong for a person beyond how it looks	waived
+2026-12-30T10:54:50Z	waived-frontend-app-api-path-route-ts	waive	592c0ad		passes a request on with a fixed list of headers; the limits rule covers the only decision, whose address it is, on the server	waived
+2026-12-30T10:54:50Z	places	run	592c0ad	60212b72ce6569f1	exit 0, 1.2 s	holds
+2026-12-30T10:54:52Z	places	sync	592c0ad	60212b72ce6569f1	read the code again: late replies are dropped, tests added for each fault that got through	holds
+2026-12-30T10:54:52Z	onscreen	run	592c0ad	1610ad0aca6ad3f1	exit 0, 3.2 s	holds
+2026-12-30T10:54:55Z	onscreen	sync	592c0ad	1610ad0aca6ad3f1	read the code again: late replies are dropped, tests added for each fault that got through	holds
+2026-12-30T10:54:55Z	reads	run	592c0ad	267549aa1aafd8d1	exit 0, 55 s	holds
+2026-12-30T10:55:50Z	pages	run	592c0ad	b4646ff555b41c38	exit 0, 26.1 s	holds
+2026-12-30T10:56:16Z	jobs	run	592c0ad	8c013b198dcbe420	exit 0, 13.9 s	holds
+2026-12-30T10:56:30Z	spend	run	592c0ad	43c3ef188d30055e	exit 0, 9 s	holds
+2026-12-30T10:56:39Z	quotes	run	592c0ad	acf62ffdf6a4b8fa	exit 0, 6.3 s	holds
+2026-12-30T10:56:46Z	verified	run	592c0ad	264757d720dccf5d	exit 0, 5.9 s	holds
+2026-12-30T10:56:51Z	ends	run	592c0ad	1d2bfb9b6309988a	exit 0, 16.5 s	holds
+2026-12-30T10:57:08Z	signin	run	592c0ad	c2c471e3dcda58f8	exit 0, 105.3 s	holds
+2026-12-30T10:58:53Z	limits	run	592c0ad	119f57e8d76334c9	exit 0, 11.6 s	holds
+2026-12-30T10:59:05Z	sums	run	592c0ad	0a1c234c1fb97d80	exit 0, 6.3 s	holds
+2026-12-30T10:59:11Z	slices	run	592c0ad	19b50570ab29a4b2	exit 0, 6.9 s	holds
+2026-12-30T10:59:18Z	places	run	592c0ad	60212b72ce6569f1	exit 0, 3.7 s	holds
+2026-12-30T10:59:22Z	scores	run	592c0ad	cc95a8260f0b7565	exit 0, 19.8 s	holds
+2026-12-30T10:59:42Z	fallback	run	592c0ad	966bbd146682565c	exit 0, 19.7 s	holds
+2026-12-30T11:00:01Z	replies	run	592c0ad	1d7d7a67e5ec5024	exit 0, 4.9 s	holds
+2026-12-30T11:00:06Z	onscreen	run	592c0ad	1610ad0aca6ad3f1	exit 0, 5.2 s	holds

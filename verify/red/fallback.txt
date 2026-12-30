@@ -1,0 +1,113 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_recorded.py
+# defect: backend/app/runs/answer.py:42 edit: questions are asked with no money left
+# exit: 1
+# digest: a574572b6970ec1b
+FAIL  fallback. a planted defect made the check fail at backend/app/runs/answer.py:42: edit: questions are asked with no money left (exit 1)
+....FF...                                                                [100%]
+=================================== FAILURES ===================================
+_ test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked __
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798627493_98101_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111931a60>, embedder=<tests.fakes.WordEmbedder object at 0x11189e900>)
+install = <function install.<locals>.write at 0x1119077e0>
+
+    async def test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked(
+        small: World, install: Install
+    ) -> None:
+        install(await record(small))
+        small.sql("INSERT INTO spend (day, spent_usd) VALUES (current_date, 4.995)")  # of 5 dollars, half a cent is left
+        model = ScriptedModel()
+        async with small.client("new_hire", model) as client:
+            events = await ask(client, QUESTION)
+>       assert events[0][1]["recorded"] is True
+E       assert False is True
+
+tests/test_recorded.py:100: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-12-30 02:44:55 [error    ] ask_failed
+Traceback (most recent call last):
+  File "<project>/backend/app/api/ask.py", line 42, in stream
+    async for name, data in answer(services, user, body.question, body.mode):
+  File "<project>/backend/app/runs/answer.py", line 58, in answer
+    async for event in events:
+  File "<project>/backend/app/agent/graph.py", line 210, in run_agent
+    async for kind, value in _GRAPH.astream(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/main.py", line 3597, in astream
+    async for _ in runner.atick(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py", line 571, in atick
+    _panic_or_proceed(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py", line 713, in _panic_or_proceed
+    raise exc
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py", line 746, in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py", line 829, in ainvoke
+    input = await asyncio.create_task(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py", line 548, in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/app/agent/graph.py", line 78, in decide
+    reply = await context.model.respond(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/tests/fakes.py", line 71, in respond
+    step = script[min(len(seen), len(script) - 1)]
+           ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: list index out of range
+During task with name 'decide' and id 'd115f854-b424-1d81-a95b-36694f0c2866'
+___ test_with_the_budget_spent_and_no_recording_the_search_results_are_shown ___
+
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798627493_98101_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111931a60>, embedder=<tests.fakes.WordEmbedder object at 0x11189e900>)
+install = <function install.<locals>.write at 0x111953d80>
+
+    async def test_with_the_budget_spent_and_no_recording_the_search_results_are_shown(
+        small: World, install: Install
+    ) -> None:
+        small.sql("INSERT INTO spend (day, spent_usd) VALUES (current_date, 4.995)")
+        model = ScriptedModel()
+        async with small.client("new_hire", model) as client:
+            events = await ask(client, QUESTION)
+>       assert [name for name, _ in events] == ["run", "step_done", "answer"]
+E       AssertionError: assert ['run', 'step...one', 'error'] == ['run', 'step_done', 'answer']
+E         
+E         At index 1 diff: 'step' != 'step_done'
+E         Left contains one more item: 'error'
+E         Use -v to get more diff
+
+tests/test_recorded.py:112: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-12-30 02:44:55 [error    ] ask_failed
+Traceback (most recent call last):
+  File "<project>/backend/app/api/ask.py", line 42, in stream
+    async for name, data in answer(services, user, body.question, body.mode):
+  File "<project>/backend/app/runs/answer.py", line 58, in answer
+    async for event in events:
+  File "<project>/backend/app/agent/graph.py", line 210, in run_agent
+    async for kind, value in _GRAPH.astream(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/main.py", line 3597, in astream
+    async for _ in runner.atick(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py", line 571, in atick
+    _panic_or_proceed(
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_runner.py", line 713, in _panic_or_proceed
+    raise exc
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/pregel/_retry.py", line 746, in arun_with_retry
+    return await task.proc.ainvoke(task.input, config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py", line 829, in ainvoke
+    input = await asyncio.create_task(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/.venv/lib/python3.12/site-packages/langgraph/_internal/_runnable.py", line 548, in ainvoke
+    ret = await self.afunc(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/app/agent/graph.py", line 78, in decide
+    reply = await context.model.respond(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<project>/backend/tests/fakes.py", line 71, in respond
+    step = script[min(len(seen), len(script) - 1)]
+           ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: list index out of range
+During task with name 'decide' and id '46aa96e4-6957-b6a2-c010-d005ce2bdc45'
+=========================== short test summary info ============================
+FAILED tests/test_recorded.py::test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked
+FAILED tests/test_recorded.py::test_with_the_budget_spent_and_no_recording_the_search_results_are_shown
+2 failed, 7 passed in 11.77s

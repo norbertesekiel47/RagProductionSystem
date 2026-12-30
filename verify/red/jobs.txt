@@ -1,0 +1,206 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_queue.py
+# defect: backend/app/ingest/queue.py:51 edit: a dead worker's job is never picked up
+# exit: 1
+# digest: b59f2783993e8c1d
+FAIL  jobs. a planted defect made the check fail at backend/app/ingest/queue.py:51: edit: a dead worker's job is never picked up (exit 1)
+            while not await second.run_one():  # noqa: ASYNC110 - the lease ends in the database, which sends no event
+>               await asyncio.sleep(0.1)
+
+tests/test_ingest_queue.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+delay = 0.1, result = None
+
+    async def sleep(delay, result=None):
+        """Coroutine that completes after a given time (in seconds)."""
+        if delay <= 0:
+            await __sleep0()
+            return result
+    
+        loop = events.get_running_loop()
+        future = loop.create_future()
+        h = loop.call_later(delay,
+                            futures._set_result_unless_cancelled,
+                            future, result)
+        try:
+>           return await future
+                   ^^^^^^^^^^^^
+E           asyncio.exceptions.CancelledError
+
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/tasks.py:665: CancelledError
+
+The above exception was the direct cause of the following exception:
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+
+    async def test_a_killed_worker_is_replaced_and_the_job_is_done_once(empty: World) -> None:
+        job = await submit(empty, LEAVE_2025)
+        process = subprocess.Popen(  # noqa: ASYNC220, S603 - our own code, in a process we can really kill
+            [sys.executable, "-c", _WORKER_THAT_HANGS],
+            cwd=BACKEND,
+            env={**os.environ, "OWNER_DATABASE_URL": empty.url},
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        assert process.stdout is not None
+        assert (await asyncio.to_thread(process.stdout.readline)).strip() == "claimed"
+    
+        second = Worker(empty.workers, empty.embedder)
+        await asyncio.sleep(1.8)
+        assert await second.run_one() is False, "the first worker is alive, so it has renewed its lease of 1.5 seconds"
+    
+        process.send_signal(signal.SIGKILL)
+        await asyncio.to_thread(process.wait)
+        assert (job_row(empty, job)["status"], stored(empty)) == ("running", [])
+    
+>       async with asyncio.timeout(15):
+                   ^^^^^^^^^^^^^^^^^^^
+
+tests/test_ingest_queue.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Timeout [expired]>
+exc_type = <class 'asyncio.exceptions.CancelledError'>
+exc_val = CancelledError(), exc_tb = <traceback object at 0x1100b2400>
+
+    async def __aexit__(
+        self,
+        exc_type: Optional[Type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[TracebackType],
+    ) -> Optional[bool]:
+        assert self._state in (_State.ENTERED, _State.EXPIRING)
+    
+        if self._timeout_handler is not None:
+            self._timeout_handler.cancel()
+            self._timeout_handler = None
+    
+        if self._state is _State.EXPIRING:
+            self._state = _State.EXPIRED
+    
+            if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
+                # Since there are no new cancel requests, we're
+                # handling this.
+>               raise TimeoutError from exc_val
+E               TimeoutError
+
+/opt/homebrew/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/timeouts.py:115: TimeoutError
+_____________ test_a_late_worker_whose_job_was_taken_cannot_write ______________
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x110048ce0>
+
+    async def test_a_late_worker_whose_job_was_taken_cannot_write(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The late worker holds an older reading of the job, so if it could write, the wrong text would win."""
+    
+        async def frozen(worker: Worker, job: queue.Job) -> None:
+            await asyncio.Event().wait()
+    
+        job = await submit(empty, page("leave", "OLD TEXT from the late worker.", day="2025-06-01"))
+        slow = Slow()
+        late = Worker(empty.workers, slow, lease_seconds=0.2)
+        monkeypatch.setattr(late, "_keep_lease", lambda job: frozen(late, job))  # as if its machine was paused
+        running = asyncio.create_task(late.run_one())
+        await slow.reached.wait()
+        empty.sql("UPDATE jobs SET payload = jsonb_set(payload, '{body}', '\"NEW TEXT from the second worker.\"')")
+        await asyncio.sleep(0.3)
+    
+>       assert await Worker(empty.workers, empty.embedder).run_one() is True
+E       assert False is True
+
+tests/test_ingest_queue.py:156: AssertionError
+____ test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind _____
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+
+    async def test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind(empty: World) -> None:
+        await submit(empty, LEAVE_2025)
+        async with empty.workers.connection() as connection:
+            late = await queue.claim(connection, "late", lease_seconds=0)
+        async with empty.workers.connection() as connection:
+>           assert await queue.claim(connection, "second") is not None
+E           assert None is not None
+
+tests/test_ingest_queue.py:171: AssertionError
+______ test_the_same_worker_on_an_older_attempt_is_also_locked_out[renew] ______
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+action = 'renew'
+
+    @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
+    async def test_the_same_worker_on_an_older_attempt_is_also_locked_out(empty: World, action: str) -> None:
+        """A worker can lose a job and claim it again. What its first try left behind must not count for the second."""
+        job = await submit(empty, LEAVE_2025)
+        async with empty.workers.connection() as connection:
+            first = await queue.claim(connection, "same", lease_seconds=0)
+        async with empty.workers.connection() as connection:
+            await queue.claim(connection, "same")
+        assert first is not None
+        before = job_row(empty, job)
+>       with pytest.raises(LeaseLostError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE LeaseLostError
+
+tests/test_ingest_queue.py:208: Failed
+_____ test_the_same_worker_on_an_older_attempt_is_also_locked_out[finish] ______
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+action = 'finish'
+
+    @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
+    async def test_the_same_worker_on_an_older_attempt_is_also_locked_out(empty: World, action: str) -> None:
+        """A worker can lose a job and claim it again. What its first try left behind must not count for the second."""
+        job = await submit(empty, LEAVE_2025)
+        async with empty.workers.connection() as connection:
+            first = await queue.claim(connection, "same", lease_seconds=0)
+        async with empty.workers.connection() as connection:
+            await queue.claim(connection, "same")
+        assert first is not None
+        before = job_row(empty, job)
+>       with pytest.raises(LeaseLostError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE LeaseLostError
+
+tests/test_ingest_queue.py:208: Failed
+______ test_the_same_worker_on_an_older_attempt_is_also_locked_out[fail] _______
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+action = 'fail'
+
+    @pytest.mark.parametrize("action", ["renew", "finish", "fail"])
+    async def test_the_same_worker_on_an_older_attempt_is_also_locked_out(empty: World, action: str) -> None:
+        """A worker can lose a job and claim it again. What its first try left behind must not count for the second."""
+        job = await submit(empty, LEAVE_2025)
+        async with empty.workers.connection() as connection:
+            first = await queue.claim(connection, "same", lease_seconds=0)
+        async with empty.workers.connection() as connection:
+            await queue.claim(connection, "same")
+        assert first is not None
+        before = job_row(empty, job)
+>       with pytest.raises(LeaseLostError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE LeaseLostError
+
+tests/test_ingest_queue.py:208: Failed
+______________ test_a_job_that_kills_every_worker_ends_as_failed _______________
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798626076_34010_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x110082390>, embedder=<tests.fakes.WordEmbedder object at 0x10e2701a0>)
+
+    async def test_a_job_that_kills_every_worker_ends_as_failed(empty: World) -> None:
+        job = await submit(empty, LEAVE_2025, max_attempts=2)
+        for _ in range(2):
+            async with empty.workers.connection() as connection:
+>               assert await queue.claim(connection, "doomed", lease_seconds=0) is not None
+E               assert None is not None
+
+tests/test_ingest_queue.py:243: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ingest_queue.py::test_a_killed_worker_is_replaced_and_the_job_is_done_once
+FAILED tests/test_ingest_queue.py::test_a_late_worker_whose_job_was_taken_cannot_write
+FAILED tests/test_ingest_queue.py::test_a_worker_that_lost_its_lease_while_writing_leaves_nothing_behind
+FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_also_locked_out[renew]
+FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_also_locked_out[finish]
+FAILED tests/test_ingest_queue.py::test_the_same_worker_on_an_older_attempt_is_also_locked_out[fail]
+FAILED tests/test_ingest_queue.py::test_a_job_that_kills_every_worker_ends_as_failed
+7 failed, 9 passed in 30.36s

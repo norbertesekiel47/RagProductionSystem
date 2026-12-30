@@ -1,0 +1,24 @@
+$ cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/api.test.ts
+mutate onscreen
+files frontend/app/page.tsx, frontend/app/lib/useApi.ts, frontend/app/lib/useAsk.ts, frontend/app/lib/api.ts
+planted 9 edits from the list you wrote.
+killed    9. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     9 of 9 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    frontend/app/page.tsx:101  edit: a page still loading opens for the next person. exit 1
+  killed    frontend/app/page.tsx:69  edit: the last person's suggested questions come back. exit 1
+  killed    frontend/app/page.tsx:64  edit: the last person's answers stay on the screen. exit 1
+  killed    frontend/app/lib/useApi.ts:25  edit: a late reply for the last person replaces the next one's. exit 1
+  killed    frontend/app/lib/useApi.ts:36  edit: what was read for someone else shows while the next copy loads. exit 1
+  killed    frontend/app/lib/useAsk.ts:91  edit: an answer that was stopped finishes anyway. exit 1
+  killed    frontend/app/lib/useAsk.ts:30  edit: the wrong one of two searches is shown as finished. exit 1
+  killed    frontend/app/lib/api.ts:60  edit: an event that came with another is lost. exit 1
+  killed    frontend/app/lib/api.ts:34  edit: a refused read is used as if it were the page. exit 1

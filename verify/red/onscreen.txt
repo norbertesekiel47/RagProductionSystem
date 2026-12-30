@@ -1,0 +1,38 @@
+# made by 100x verify mutate
+# command: cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/api.test.ts
+# defect: frontend/app/page.tsx:101 edit: a page still loading opens for the next person
+# exit: 1
+# digest: af1c4e33fc281f53
+FAIL  onscreen. a planted defect made the check fail at frontend/app/page.tsx:101: edit: a page still loading opens for the next person (exit 1)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 <project>/frontend
+
+ ❯ tests/switching.test.tsx (6 tests | 1 failed) 397ms
+     × does not open a page of the library 128ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/switching.test.tsx > a reply for the last person that comes after the next one signed in > does not open a page of the library
+Error: [2mexpect([22m[31melement[39m[2m).not.toBeInTheDocument()[22m
+
+[31mexpected document not to contain element, found <span>
+  Use TLS 1.3 for new work.
+</span> instead[39m
+ ❯ tests/switching.test.tsx:110:47
+    108|     await switchToNoor();
+    109|     await letGo();
+    110|     expect(screen.queryByText(PAGE.body)).not.toBeInTheDocument();
+       |                                               ^
+    111|   });
+    112|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 19 passed (20)
+   Start at  02:53:49
+   Duration  2.60s (transform 289ms, setup 250ms, import 363ms, tests 2.40s, environment 887ms)

@@ -1,0 +1,206 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_verifier.py
+# defect: backend/app/agent/verify.py:119 edit: a check that failed to run counts as passed
+# exit: 1
+# digest: edbbf4b1c9ff2ca9
+FAIL  verified. a planted defect made the check fail at backend/app/agent/verify.py:119: edit: a check that failed to run counts as passed (exit 1)
+E         ? --
+E         + verified
+
+tests/test_verifier.py:167: AssertionError
+___ test_anything_but_a_clear_yes_is_unverified[a verdict with no sentence] ____
+
+said = Reply(text='{"sentences": [{"supported": true, "reason": ""}], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
+
+    @pytest.mark.parametrize(
+        "said",
+        [
+            ModelError("timed out"),
+            says("this is not JSON"),
+            says([1, 2, 3]),
+            says({}),
+            says({"sentences": [judged()]}),
+            says({"sentences": [judged()], "answers_question": True}),
+            says({"answers_question": True, "missing": ""}),
+            reply({"n": 1}),
+            reply({"supported": True, "reason": ""}),
+            reply("yes"),
+            reply(judged(n="one")),
+            reply(judged(supported="true")),
+            reply(judged(supported=None)),
+            reply(),
+            reply(judged(n=2)),
+            reply(judged(supported=False), judged(supported=True)),
+            reply(judged(), answers_question="yes"),
+            verdict(False),
+            verdict(True, answers=False),
+            verdict(True, answers=False, missing="sick leave"),
+        ],
+        ids=[
+            "the model fails",
+            "not JSON",
+            "not an object",
+            "empty object",
+            "only sentences",
+            "nothing about what is missing",
+            "no sentences",
+            "a sentence with no verdict",
+            "a verdict with no sentence",
+            "a verdict that is text",
+            "a sentence number that is a word",
+            "supported is text",
+            "supported is null",
+            "no verdict for the sentence",
+            "a verdict for another sentence",
+            "two verdicts that disagree",
+            "answers_question is text",
+            "not supported",
+            "does not answer the question",
+            "leaves something out",
+        ],
+    )
+    async def test_anything_but_a_clear_yes_is_unverified(said: Step) -> None:
+        answer, _, model = await check(GOOD, says=said)
+>       assert answer.status == "unverified"
+E       AssertionError: assert 'verified' == 'unverified'
+E         
+E         - unverified
+E         ? --
+E         + verified
+
+tests/test_verifier.py:167: AssertionError
+_____ test_anything_but_a_clear_yes_is_unverified[a verdict that is text] ______
+
+said = Reply(text='{"sentences": ["yes"], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
+
+    @pytest.mark.parametrize(
+        "said",
+        [
+            ModelError("timed out"),
+            says("this is not JSON"),
+            says([1, 2, 3]),
+            says({}),
+            says({"sentences": [judged()]}),
+            says({"sentences": [judged()], "answers_question": True}),
+            says({"answers_question": True, "missing": ""}),
+            reply({"n": 1}),
+            reply({"supported": True, "reason": ""}),
+            reply("yes"),
+            reply(judged(n="one")),
+            reply(judged(supported="true")),
+            reply(judged(supported=None)),
+            reply(),
+            reply(judged(n=2)),
+            reply(judged(supported=False), judged(supported=True)),
+            reply(judged(), answers_question="yes"),
+            verdict(False),
+            verdict(True, answers=False),
+            verdict(True, answers=False, missing="sick leave"),
+        ],
+        ids=[
+            "the model fails",
+            "not JSON",
+            "not an object",
+            "empty object",
+            "only sentences",
+            "nothing about what is missing",
+            "no sentences",
+            "a sentence with no verdict",
+            "a verdict with no sentence",
+            "a verdict that is text",
+            "a sentence number that is a word",
+            "supported is text",
+            "supported is null",
+            "no verdict for the sentence",
+            "a verdict for another sentence",
+            "two verdicts that disagree",
+            "answers_question is text",
+            "not supported",
+            "does not answer the question",
+            "leaves something out",
+        ],
+    )
+    async def test_anything_but_a_clear_yes_is_unverified(said: Step) -> None:
+        answer, _, model = await check(GOOD, says=said)
+>       assert answer.status == "unverified"
+E       AssertionError: assert 'verified' == 'unverified'
+E         
+E         - unverified
+E         ? --
+E         + verified
+
+tests/test_verifier.py:167: AssertionError
+_ test_anything_but_a_clear_yes_is_unverified[a sentence number that is a word] _
+
+said = Reply(text='{"sentences": [{"n": "one", "supported": true, "reason": ""}], "answers_question": true, "missing": ""}', tool_calls=(), items=[], usage=Usage(input_tokens=100, cached_tokens=0, output_tokens=20, cost_usd=Decimal('0.0001')))
+
+    @pytest.mark.parametrize(
+        "said",
+        [
+            ModelError("timed out"),
+            says("this is not JSON"),
+            says([1, 2, 3]),
+            says({}),
+            says({"sentences": [judged()]}),
+            says({"sentences": [judged()], "answers_question": True}),
+            says({"answers_question": True, "missing": ""}),
+            reply({"n": 1}),
+            reply({"supported": True, "reason": ""}),
+            reply("yes"),
+            reply(judged(n="one")),
+            reply(judged(supported="true")),
+            reply(judged(supported=None)),
+            reply(),
+            reply(judged(n=2)),
+            reply(judged(supported=False), judged(supported=True)),
+            reply(judged(), answers_question="yes"),
+            verdict(False),
+            verdict(True, answers=False),
+            verdict(True, answers=False, missing="sick leave"),
+        ],
+        ids=[
+            "the model fails",
+            "not JSON",
+            "not an object",
+            "empty object",
+            "only sentences",
+            "nothing about what is missing",
+            "no sentences",
+            "a sentence with no verdict",
+            "a verdict with no sentence",
+            "a verdict that is text",
+            "a sentence number that is a word",
+            "supported is text",
+            "supported is null",
+            "no verdict for the sentence",
+            "a verdict for another sentence",
+            "two verdicts that disagree",
+            "answers_question is text",
+            "not supported",
+            "does not answer the question",
+            "leaves something out",
+        ],
+    )
+    async def test_anything_but_a_clear_yes_is_unverified(said: Step) -> None:
+        answer, _, model = await check(GOOD, says=said)
+>       assert answer.status == "unverified"
+E       AssertionError: assert 'verified' == 'unverified'
+E         
+E         - unverified
+E         ? --
+E         + verified
+
+tests/test_verifier.py:167: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[the model fails]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[not JSON]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[not an object]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[empty object]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[only sentences]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[nothing about what is missing]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[no sentences]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a sentence with no verdict]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a verdict with no sentence]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a verdict that is text]
+FAILED tests/test_verifier.py::test_anything_but_a_clear_yes_is_unverified[a sentence number that is a word]
+11 failed, 27 passed in 0.82s

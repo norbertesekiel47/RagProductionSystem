@@ -1,0 +1,36 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_model.py tests/test_tracing.py
+# defect: backend/app/llm/model.py:122 edit: an answer that was cut off is used
+# exit: 1
+# digest: e4238bdd02acb7c0
+FAIL  replies. a planted defect made the check fail at backend/app/llm/model.py:122: edit: an answer that was cut off is used (exit 1)
+..F.F..............                                                      [100%]
+=================================== FAILURES ===================================
+_________ test_a_reply_that_was_cut_short_is_a_model_error[incomplete] _________
+
+status = 'incomplete'
+
+    @pytest.mark.parametrize("status", ["incomplete", "failed", "cancelled"])
+    async def test_a_reply_that_was_cut_short_is_a_model_error(status: str) -> None:
+        model, _ = model_that_gets(status=status, text='{"answers_question": true')
+>       with pytest.raises(ModelError, match=status):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ModelError
+
+tests/test_model.py:59: Failed
+_________ test_a_reply_that_was_cut_short_is_a_model_error[cancelled] __________
+
+status = 'cancelled'
+
+    @pytest.mark.parametrize("status", ["incomplete", "failed", "cancelled"])
+    async def test_a_reply_that_was_cut_short_is_a_model_error(status: str) -> None:
+        model, _ = model_that_gets(status=status, text='{"answers_question": true')
+>       with pytest.raises(ModelError, match=status):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ModelError
+
+tests/test_model.py:59: Failed
+=========================== short test summary info ============================
+FAILED tests/test_model.py::test_a_reply_that_was_cut_short_is_a_model_error[incomplete]
+FAILED tests/test_model.py::test_a_reply_that_was_cut_short_is_a_model_error[cancelled]
+2 failed, 17 passed in 3.73s

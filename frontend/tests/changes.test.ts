@@ -27,6 +27,23 @@ describe("what changed between two versions", () => {
       { kind: "same", text: "." },
     ]);
     expect(diffWords("Up to 1,500.", "Up to 1,000.")[1]).toEqual({ kind: "gone", text: "1,500" });
+    expect(diffWords("Pay it : now", "Pay it: now").every((piece) => piece.kind === "same")).toBe(true);
+  });
+
+  it("reports as few changes as possible, for every pair of short pages", () => {
+    const pages: string[][] = [[]];
+    for (const page of pages) if (page.length < 4) pages.push(...["ask", "pay", "leave"].map((block) => [...page, block]));
+    const longest = (a: string[], b: string[]): number => {
+      if (!a.length || !b.length) return 0;
+      if (a[0] === b[0]) return 1 + longest(a.slice(1), b.slice(1));
+      return Math.max(longest(a.slice(1), b), longest(a, b.slice(1)));
+    };
+    for (const before of pages)
+      for (const after of pages) {
+        const changes = changesBetween(before.join("\n\n"), after.join("\n\n")).flatMap((section) => section.changes);
+        const fewest = before.length + after.length - 2 * longest(before, after);
+        if (changes.length !== fewest) throw new Error(`${before} to ${after}: ${changes.length} changes, not ${fewest}`);
+      }
   });
 
   it("does not list the addresses of links", () => {
@@ -51,6 +68,13 @@ describe("what changed between two versions", () => {
       },
       { heading: "Pay", changes: [[{ kind: "new", text: "Pay is full." }]] },
     ]);
+  });
+
+  it("shows a block as edited when two words in five stayed, and as swapped when fewer did", () => {
+    const kinds = (before: string, after: string) =>
+      changesBetween(before, after)[0].changes.map((change) => change.map((piece) => piece.kind));
+    expect(kinds("one two three four five", "one two six seven eight")).toEqual([["same", "gone", "new"]]);
+    expect(kinds("one two three four five", "one six seven eight nine")).toEqual([["gone"], ["new"]]);
   });
 
   it("compares a table row by row", () => {

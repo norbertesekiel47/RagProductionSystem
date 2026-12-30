@@ -1,0 +1,19 @@
+$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_sessions.py tests/test_access.py tests/test_api.py
+mutate signin
+files backend/app/core/session.py, backend/app/api/deps.py
+planted 4 edits from the list you wrote.
+killed    4. The check failed on a planted defect.
+survived  0. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     4 of 4 caught of the defects that ran, 100%.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  killed    backend/app/core/session.py:31  edit: a token signed by anyone is accepted. exit 1
+  killed    backend/app/core/session.py:31  edit: an expired token still works. exit 1
+  killed    backend/app/api/deps.py:38  edit: anyone can do what only the admin may. exit 1
+  killed    backend/app/api/deps.py:25  edit: a visitor with no token is the admin. exit 1

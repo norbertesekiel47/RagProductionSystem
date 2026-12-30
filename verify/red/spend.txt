@@ -1,0 +1,79 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_budget.py tests/test_model.py
+# defect: backend/app/llm/budget.py:69 edit: the cap is never checked
+# exit: 1
+# digest: aec486a88d565761
+FAIL  spend. a planted defect made the check fail at backend/app/llm/budget.py:69: edit: the cap is never checked (exit 1)
+.FF...............                                                       [100%]
+=================================== FAILURES ===================================
+________ test_calls_that_race_cannot_reserve_more_than_the_cap_together ________
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622660_68779_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f9027b0>, embedder=<tests.fakes.WordEmbedder object at 0x10f748b90>)
+
+    async def test_calls_that_race_cannot_reserve_more_than_the_cap_together(empty: World) -> None:
+        budget = DailyBudget(empty.database.pool, Decimal("1.00"))
+        decided, everyone_decided = 0, asyncio.Event()
+    
+        async def spend() -> bool:
+            nonlocal decided
+            admitted = False
+            try:
+                async with budget.reserve(Decimal("0.30")) as reservation:
+                    admitted, decided = True, decided + 1
+                    await everyone_decided.wait()  # hold the money while the others try
+                    reservation.settle(Decimal("0.10"))
+            except BudgetSpentError:
+                decided += 1
+            return admitted
+    
+        waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        empty.sql("INSERT INTO spend (day) VALUES (current_date)")
+        async with asyncio.timeout(20):
+            with psycopg.connect(empty.url) as other:
+                # Someone else holds today's row until four calls, all the pool allows, are waiting to change it.
+                other.execute("SELECT 1 FROM spend FOR UPDATE")
+                calls = [asyncio.create_task(spend()) for _ in range(20)]
+                while empty.sql(waiting) != [(4,)]:  # noqa: ASYNC110 - the database sends no event for this
+                    await asyncio.sleep(0.01)
+            while decided < 20:  # noqa: ASYNC110 - counting, not waiting for one thing
+                await asyncio.sleep(0.01)
+        held = books(empty)
+        everyone_decided.set()  # before any check, so a failure leaves no half-finished call to disturb the next test
+>       assert sum(await asyncio.gather(*calls)) == 3
+E       assert 20 == 3
+E        +  where 20 = sum([True, True, True, True, True, True, ...])
+
+tests/test_budget.py:81: AssertionError
+_______________ test_nothing_is_sent_once_the_budget_has_no_room _______________
+
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622660_68779_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f9027b0>, embedder=<tests.fakes.WordEmbedder object at 0x10f748b90>)
+
+    async def test_nothing_is_sent_once_the_budget_has_no_room(empty: World) -> None:
+        sent, everyone_decided = 0, asyncio.Event()
+    
+        async def count(**request: Any) -> Any:
+            nonlocal sent
+            sent += 1
+            await everyone_decided.wait()  # a call that ends early would make room for another
+            return await replies()
+    
+        # One call could cost at most 0.003 dollars and a little, so 0.01 has room for three at a time.
+        model = openai_model(empty, "0.01", count)
+        calls = [asyncio.create_task(respond(model)) for _ in range(12)]
+        async with asyncio.timeout(20):
+            while sent + sum(call.done() for call in calls) < 12:  # noqa: ASYNC110 - counting, as above
+                await asyncio.sleep(0.01)
+        everyone_decided.set()
+        results = await asyncio.gather(*calls, return_exceptions=True)
+        refused = [result for result in results if isinstance(result, BudgetSpentError)]
+>       assert (sent, len(refused)) == (3, 9)
+E       assert (12, 0) == (3, 9)
+E         
+E         At index 0 diff: 12 != 3
+E         Use -v to get more diff
+
+tests/test_budget.py:104: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_budget.py::test_calls_that_race_cannot_reserve_more_than_the_cap_together
+FAILED tests/test_budget.py::test_nothing_is_sent_once_the_budget_has_no_room
+2 failed, 16 passed in 1.81s

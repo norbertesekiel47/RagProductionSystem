@@ -1,0 +1,79 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_quotes.py tests/test_verifier.py
+# defect: backend/app/agent/verify.py:69 edit: a quote that is not in the passage is accepted
+# exit: 1
+# digest: 2f000374bfaf2b10
+FAIL  quotes. a planted defect made the check fail at backend/app/agent/verify.py:69: edit: a quote that is not in the passage is accepted (exit 1)
+................................F....FF.........................         [100%]
+=================================== FAILURES ===================================
+_ test_a_sentence_that_does_not_match_its_source_is_unverified[a quote that is not there] _
+
+sentence = Sentence(text='You get 25 days.', citations=(Citation(chunk_id='p1', quote='unlimited holiday', document_id='', title='', heading='', effective_from='', current=True, start=-1, end=-1),), calculation=None, problems=())
+problem = 'the quote is not in passage p1'
+
+    @pytest.mark.parametrize(
+        ("sentence", "problem"),
+        [
+            (Sentence("You get 25 days."), "it has no quote"),
+            (Sentence("You get 25 days.", (Citation("p2", "25 days"),)), "passage p2 was not read in this run"),
+            (Sentence("You get 25 days.", (Citation("p1", "unlimited holiday"),)), "the quote is not in passage p1"),
+            (Sentence("You get 30 days.", (Citation("p1", "25 days"),)), "30 is not in the quoted text"),
+            (Sentence("They expire on March 31.", (Citation("p1", "25 days"),)), "31 is not in the quoted text"),
+            (
+                Sentence("That is 60 days.", (Citation("p1", "25 days"),), calculation="25 * 2"),
+                "60 is not in the quoted text",
+            ),
+            (
+                Sentence("You get 25 days.", (Citation("p1", "25 days"),), calculation="25 / 0"),
+                "the calculation: that has no answer",
+            ),
+        ],
+        ids=[
+            "no quote",
+            "a passage that was never read",
+            "a quote that is not there",
+            "a number that is not in the quote",
+            "a number from elsewhere in the passage",
+            "a wrong calculation",
+            "an impossible calculation",
+        ],
+    )
+    async def test_a_sentence_that_does_not_match_its_source_is_unverified(sentence: Sentence, problem: str) -> None:
+        answer, _, model = await check(sentence)
+>       assert answer.status == "unverified"
+E       AssertionError: assert 'verified' == 'unverified'
+E         
+E         - unverified
+E         ? --
+E         + verified
+
+tests/test_verifier.py:78: AssertionError
+___________ test_one_bad_sentence_makes_the_whole_answer_unverified ____________
+
+    async def test_one_bad_sentence_makes_the_whole_answer_unverified() -> None:
+        bad = Sentence("There is no sick leave.", (Citation("p1", "no sick leave at all"),))
+        answer, _, model = await check(GOOD, bad)
+>       assert answer.status == "unverified"
+E       AssertionError: assert 'verified' == 'unverified'
+E         
+E         - unverified
+E         ? --
+E         + verified
+
+tests/test_verifier.py:86: AssertionError
+___________________ test_a_citation_that_failed_is_not_shown ___________________
+
+    async def test_a_citation_that_failed_is_not_shown() -> None:
+        answer, _, _ = await check(Sentence("You get 25 days.", (Citation("p1", "made up words"), Citation("p9", "x y z"))))
+>       assert answer.sentences[0].citations == ()
+E       AssertionError: assert (Citation(chu...t=0, end=94),) == ()
+E         
+E         Left contains one more item: Citation(chunk_id='p1', quote='Every team member gets 25 days of paid annual leave each year. Unused days expire on Ma...leave@2025-06-01', title='Leave', heading='Leave > Annual', effective_from='2025-06-01', current=True, start=0, end=94)
+E         Use -v to get more diff
+
+tests/test_verifier.py:93: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_verifier.py::test_a_sentence_that_does_not_match_its_source_is_unverified[a quote that is not there]
+FAILED tests/test_verifier.py::test_one_bad_sentence_makes_the_whole_answer_unverified
+FAILED tests/test_verifier.py::test_a_citation_that_failed_is_not_shown - Ass...
+3 failed, 61 passed in 0.82s

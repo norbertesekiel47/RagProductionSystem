@@ -17,10 +17,13 @@ describe("parsePage", () => {
     expect(files.length).toBeGreaterThan(60);
     for (const file of files) {
       const source = readFileSync(path.join(folder, file), "utf8");
-      for (const span of parsePage(source).flatMap(spansOf)) {
-        const there = source.slice(span.start, span.start + span.text.length);
-        if (there !== span.text) throw new Error(`${file} at ${span.start}: ${span.text} is not ${there}`);
-      }
+      for (const block of parsePage(source))
+        for (const span of spansOf(block)) {
+          const end = span.start + span.text.length;
+          const there = source.slice(span.start, end);
+          if (there !== span.text) throw new Error(`${file} at ${span.start}: ${span.text} is not ${there}`);
+          if (span.start < block.start || end > block.end) throw new Error(`${file} at ${span.start}: outside its block`);
+        }
     }
   });
 
@@ -62,9 +65,44 @@ describe("parsePage", () => {
     for (const span of spans) expect(source.slice(span.start, span.start + span.text.length)).toBe(span.text);
   });
 
+  it("joins a second line to its paragraph or list item, and to nothing else", () => {
+    const read = (source: string) =>
+      parsePage(source).map((block) => [block.type, spansOf(block).map((span) => span.text).join("")]);
+    expect(read("- first\n  and more\n")).toEqual([["item", "first\nand more"]]);
+    expect(read("```\ncode\n```\nText after\n")).toEqual([
+      ["code", "code"],
+      ["paragraph", "Text after"],
+    ]);
+    expect(read("# Pay\nText after\n")).toEqual([
+      ["heading", "Pay"],
+      ["paragraph", "Text after"],
+    ]);
+  });
+
+  it("keeps every cell of a table, with or without a header, up to the last character of the page", () => {
+    const read = (source: string) =>
+      parsePage(source).map((block) =>
+        block.type === "table"
+          ? [block.header, block.rows.flat()].map((row) => row.map((cell) => cell.map((span) => span.text).join("")))
+          : spansOf(block).map((span) => span.text).join(""),
+      );
+    expect(read("| A | B | C |\n|---|---|---|\n| 1 |  | a \\| b |\nText after\n")).toEqual([
+      [["A", "B", "C"], ["1", "", "a \\| b"]],
+      "Text after",
+    ]);
+    expect(read("| 1 | 2 |\n| 3 | 4 |")).toEqual([[[], ["1", "2", "3", "4"]]]);
+    expect(read("| 1 | 2\n")).toEqual([[[], ["1", "2"]]]);
+  });
+
+  it("sets list items in by how far they are indented, three levels at most", () => {
+    const depths = parsePage("- a\n  - b\n    1. c\n          - d\n").map((block) => block.type === "item" && block.depth);
+    expect(depths).toEqual([0, 1, 2, 3]);
+    expect(parsePage("### Pay\n\n2. second\n")).toMatchObject([{ level: 3 }, { marker: "2." }]);
+  });
+
   it("survives a code block that never ends", () => {
     const [block] = parsePage("```\nlast words");
-    expect(block.type === "code" && block.spans[0].text).toBe("last words");
+    expect(block.type === "code" && block.spans[0]).toEqual({ text: "last words", start: 4, code: true });
   });
 });
 
@@ -73,6 +111,15 @@ describe("inline", () => {
     const spans = inline("**see [the page](/handbook/x)** and `run` it", 10);
     expect(spans.map((span) => span.text)).toEqual(["see ", "the page", " and ", "run", " it"]);
     expect(spans[1]).toMatchObject({ strong: true, href: "https://handbook.gitlab.com/handbook/x", start: 17 });
+  });
+
+  it("reads underscores as it reads stars, but not inside a word", () => {
+    expect(inline("__now__ or _later_, not snake_case_name", 0)).toEqual([
+      { text: "now", start: 2, strong: true },
+      { text: " or ", start: 7 },
+      { text: "later", start: 12, em: true },
+      { text: ", not snake_case_name", start: 18 },
+    ]);
   });
 
   it("never links anywhere but the web", () => {
@@ -92,9 +139,18 @@ describe("highlighting", () => {
     ]);
   });
 
+  it("can start one letter in and end one letter early", () => {
+    const parts = pieces({ text: "(30)", start: 100 }, [{ start: 101, end: 103 }]);
+    expect(parts.map((part) => part.text)).toEqual(["(", "30", ")"]);
+  });
+
+  it("stays inside the span when a quote runs on past it", () => {
+    expect(pieces({ text: "30 days", start: 100 }, [{ start: 90, end: 140 }])).toEqual([{ text: "30 days", marked: true }]);
+  });
+
   it("finds a quote after its passage starts, not an earlier copy of the same words", () => {
     const body = "Wait 5 days. Later on: Wait 5 days.";
-    expect(locate(body, "Wait 5 days", 12)?.start).toBe(23);
+    expect(locate(body, "Wait 5 days", 12)).toEqual({ start: 23, end: 34 });
     expect(locate(body, "Wait 5 days", 0)?.start).toBe(0);
   });
 

@@ -1,0 +1,129 @@
+# made by 100x verify mutate
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_chunker.py
+# defect: backend/app/ingest/chunk.py:64 edit: every place drifts by one with each line
+# exit: 1
+# digest: 4cbb8d31f90aeca1
+FAIL  slices. a planted defect made the check fail at backend/app/ingest/chunk.py:64: edit: every place drifts by one with each line (exit 1)
+.FF..FFFF...Fx..                                                         [100%]
+=================================== FAILURES ===================================
+__ test_no_line_of_the_handbook_is_lost_except_headings_which_become_the_path __
+
+    def test_no_line_of_the_handbook_is_lost_except_headings_which_become_the_path() -> None:
+        for document, passages in handbook():
+            lost = lost_lines(document.body, passages)
+>           assert [line for line in lost if not line.startswith("#")] == [], document.id
+E           AssertionError: total-rewards/benefits@2026-09-11
+E           assert ['- Parental ...l team.', ...] == []
+E             
+E             Left contains 15 more items, first extra item: '- Parental Leave and Return Tool Kit for GitLab Managers and Team Members'
+E             Use -v to get more diff
+
+tests/test_chunker.py:60: AssertionError
+______ test_every_heading_with_text_under_it_is_in_the_path_of_a_passage _______
+
+    def test_every_heading_with_text_under_it_is_in_the_path_of_a_passage() -> None:
+        for document, passages in handbook():
+            assert all(passage.heading.startswith(document.title) for passage in passages)
+            steps = {step for passage in passages for step in passage.heading.split(" > ")}
+            lines = [line.strip() for line in document.body.splitlines() if line.strip()]
+            lost = set(lost_lines(document.body, passages))
+            for line, following in pairwise(lines):
+                if line in lost and not following.startswith("#"):
+>                   assert any(step in line for step in steps), f"{document.id}: {line}"
+E                   AssertionError: total-rewards/benefits/general-and-entity-benefits@2025-02-26: From our first Summit in Serbia to our virtual event in 2020, team members from around the world have built friendships and experienced the values in person.
+E                   assert False
+E                    +  where False = any(<generator object test_every_heading_with_text_under_it_is_in_the_path_of_a_passage.<locals>.<genexpr> at 0x111788e10>)
+
+tests/test_chunker.py:71: AssertionError
+___________________ test_the_heading_path_follows_the_levels ___________________
+
+    def test_the_heading_path_follows_the_levels() -> None:
+        text = "intro\n\n# One\n\na\n\n## Two\n\nb\n\n### Three\n\nc\n\n## Four\n\nd\n"
+>       assert [(p.heading, p.body) for p in split_page("Page", text)] == [
+            ("Page", "intro"),
+            ("Page > One", "a"),
+            ("Page > One > Two", "b"),
+            ("Page > One > Two > Three", "c"),
+            ("Page > One > Four", "d"),
+        ]
+E       AssertionError: assert [('Page', 'in...> Four', 'e')] == [('Page', 'in...> Four', 'd')]
+E         
+E         At index 1 diff: ('Page > One', 'n') != ('Page > One', 'a')
+E         Use -v to get more diff
+
+tests/test_chunker.py:90: AssertionError
+____________ test_a_hash_inside_a_code_fence_is_not_a_heading[```] _____________
+
+fence = '```'
+
+    @pytest.mark.parametrize("fence", ["```", "~~~"])
+    def test_a_hash_inside_a_code_fence_is_not_a_heading(fence: str) -> None:
+        code = f"{fence}bash\n# install it\nmake all\n\n# then run it\n{fence}"
+        (passage,) = split_page("Page", f"# Setup\n\n{code}\n")
+        assert passage.heading == "Page > Setup"
+>       assert passage.body == code
+E       AssertionError: assert '\n\n```bash\...n\n# then run' == '```bash\n# i...n run it\n```'
+E         
+E         + 
+E         + 
+E           ```bash
+E           # install it
+E           make all
+E           ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_chunker.py:104: AssertionError
+____________ test_a_hash_inside_a_code_fence_is_not_a_heading[~~~] _____________
+
+fence = '~~~'
+
+    @pytest.mark.parametrize("fence", ["```", "~~~"])
+    def test_a_hash_inside_a_code_fence_is_not_a_heading(fence: str) -> None:
+        code = f"{fence}bash\n# install it\nmake all\n\n# then run it\n{fence}"
+        (passage,) = split_page("Page", f"# Setup\n\n{code}\n")
+        assert passage.heading == "Page > Setup"
+>       assert passage.body == code
+E       AssertionError: assert '\n\n~~~bash\...n\n# then run' == '~~~bash\n# i...n run it\n~~~'
+E         
+E         + 
+E         + 
+E           ~~~bash
+E           # install it
+E           make all
+E           ...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/test_chunker.py:104: AssertionError
+_____________________ test_a_code_block_is_not_cut_in_two ______________________
+
+    def test_a_code_block_is_not_cut_in_two() -> None:
+        code = "```\n" + "\n\n".join(f"step {n} does something useful" for n in range(40)) + "\n```"
+        text = "# Run\n\n" + "Words before it. " * 40 + f"\n\n{code}\n"
+>       assert any(code in passage.body for passage in split_page("Page", text))
+E       assert False
+E        +  where False = any(<generator object test_a_code_block_is_not_cut_in_two.<locals>.<genexpr> at 0x11178a8e0>)
+
+tests/test_chunker.py:110: AssertionError
+______________ test_each_part_of_a_long_table_repeats_the_header _______________
+
+    def test_each_part_of_a_long_table_repeats_the_header() -> None:
+        header = "| Country | Days |\n|---------|------|\n"
+        rows = [f"| Country number {n} | {n} days of leave |" for n in range(120)]
+        passages = split_page("Page", header + "\n".join(rows) + "\n")
+        assert len(passages) > 1
+>       assert all(p.kind == "table" and p.body.startswith(header) for p in passages)
+E       assert False
+E        +  where False = all(<generator object test_each_part_of_a_long_table_repeats_the_header.<locals>.<genexpr> at 0x1118067a0>)
+
+tests/test_chunker.py:136: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_chunker.py::test_no_line_of_the_handbook_is_lost_except_headings_which_become_the_path
+FAILED tests/test_chunker.py::test_every_heading_with_text_under_it_is_in_the_path_of_a_passage
+FAILED tests/test_chunker.py::test_the_heading_path_follows_the_levels - Asse...
+FAILED tests/test_chunker.py::test_a_hash_inside_a_code_fence_is_not_a_heading[```]
+FAILED tests/test_chunker.py::test_a_hash_inside_a_code_fence_is_not_a_heading[~~~]
+FAILED tests/test_chunker.py::test_a_code_block_is_not_cut_in_two - assert False
+FAILED tests/test_chunker.py::test_each_part_of_a_long_table_repeats_the_header
+7 failed, 8 passed, 1 xfailed in 0.90s

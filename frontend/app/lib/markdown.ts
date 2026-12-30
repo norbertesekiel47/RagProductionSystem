@@ -102,7 +102,7 @@ export function parsePage(source: string): Block[] {
       return name ? [[name.toLowerCase(), address] as const] : [];
     }),
   );
-  let open = false; // true while the last block can take one more line of text
+  let open = false; // true while the last block is a paragraph, quote or item that can take one more line
 
   for (let n = 0; n < lines.length; n += 1) {
     const { text, start } = lines[n];
@@ -156,7 +156,7 @@ export function parsePage(source: string): Block[] {
           end,
           spans: inline(text.slice(at), start + at, links),
         });
-      } else if (open && previous && "spans" in previous && previous.type !== "heading") {
+      } else if (open && previous && "spans" in previous) {
         const lead = text.length - text.trimStart().length;
         previous.spans.push({ text: "\n", start: start - 1 }, ...inline(text.trimStart(), start + lead, links));
         previous.end = end;

@@ -55,14 +55,21 @@ export default function AskPage() {
   // Changing person is a new sign-in, so the last person's answers go. Asking the same question as someone
   // else is the exception: seeing the two side by side is the point of it.
   const userId = user?.id;
+  const signedIn = useRef(userId);
   useEffect(() => {
+    let left = false;
+    signedIn.current = userId;
     window.clearTimeout(opening.current);
     if (comparing.current) comparing.current = false;
     else {
       clear();
       setOpened(null);
     }
-    if (userId) api<{ questions: string[] }>("/suggested").then((r) => setSuggestions(r.questions), () => undefined);
+    if (userId)
+      api<{ questions: string[] }>("/suggested").then((r) => !left && setSuggestions(r.questions), () => undefined);
+    return () => {
+      left = true;
+    };
   }, [userId, clear]);
 
   // On a small screen the title and the question box fill the view, so bring the new question to the top.
@@ -90,7 +97,8 @@ export default function AskPage() {
 
   async function openPage(summary: PageSummary) {
     const page = await api<HandbookPage>(`/documents/${pagePath(summary.id)}`).catch(() => null);
-    if (page) show({ page, quotes: [], key: null, turn: null });
+    // A page read for one person is not opened for the next.
+    if (page && signedIn.current === userId) show({ page, quotes: [], key: null, turn: null });
   }
 
   function submit(question: string) {
