@@ -37,7 +37,7 @@ async def run(run_id: uuid.UUID, services: ServicesDep, user: UserDep) -> dict[s
             "body": hit.body,
             "kind": hit.kind,
             "effective_from": hit.effective_from,
-            "current": hit.effective_to is None,
+            "current": hit.current,
         }
         for key, hit in passages.items()
     }

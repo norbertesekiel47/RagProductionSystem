@@ -14,7 +14,7 @@ from app.core.db import Database
 from app.evals.dataset import RESULTS, load_questions
 from app.evals.metrics import met_at, reciprocal_rank
 from app.evals.metrics import recall as recall_of
-from app.evals.probes import about_today, rare_terms
+from app.evals.probes import about_today, in_a_sentence, rare_terms
 from app.evals.run import PEOPLE
 from app.llm.vectors import Embedder
 from app.retrieval.search import search
@@ -31,15 +31,20 @@ async def measure(database: Database, embedder: Embedder) -> dict[str, float]:
         async with database.reading_as(PEOPLE[question.persona]) as connection:
             hits = await search(connection, question.question, vector, limit=PASSAGES_PER_SEARCH)
         ranks.append(met_at(question.needs, [(hit.document_id, hit.body) for hit in hits]))
-    names = []
-    for term in await rare_terms(database):
+    names, names_in_questions = [], []
+    terms = await rare_terms(database)
+    vectors = await embedder.embed([in_a_sentence(term) for term in terms])
+    for term, vector in zip(terms, vectors, strict=True):
         async with database.reading_as(PEOPLE["admin"]) as connection:
-            hits = await search(connection, term.text, None, limit=PASSAGES_PER_SEARCH)
-        names.append(any(hit.chunk_id in term.chunk_ids for hit in hits))
+            alone = await search(connection, term.text, None, limit=PASSAGES_PER_SEARCH)
+            inside = await search(connection, in_a_sentence(term), vector, limit=PASSAGES_PER_SEARCH)
+        names.append(any(hit.chunk_id in term.chunk_ids for hit in alone))
+        names_in_questions.append(any(hit.chunk_id in term.chunk_ids for hit in inside))
     return {
         "recall": round(mean(recall_of(row, 100) for row in ranks), 4),
         "mrr": round(mean(reciprocal_rank(row) for row in ranks), 4),
         "name_recall_keywords_only": round(mean(names), 4),
+        "name_in_question_recall": round(mean(names_in_questions), 4),
     }
 
 

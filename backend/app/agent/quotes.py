@@ -30,10 +30,10 @@ def find_quote(body: str, quote: str) -> tuple[int, int] | None:
     A quote that is slightly off is moved to the longest run of its words that really is in the passage,
     if that run is most of the quote. What gets shown is always the passage's own text.
     """
-    wanted = quote.translate(_SAME).strip(" \t\n\"'.…").lower()
+    wanted = _fold(quote).strip(" \t\n\"'.…")
     if len(wanted) < 3:
         return None
-    text = body.translate(_SAME).lower()
+    text = _fold(body)
     pattern = r"\s+".join(re.escape(word) for word in wanted.split())
     exact = re.search(pattern, text)
     if exact:
@@ -45,6 +45,11 @@ def find_quote(body: str, quote: str) -> tuple[int, int] | None:
     if match.size >= 5 and match.size >= 0.7 * len(words):
         return places[match.a].start(), places[match.a + match.size - 1].end()
     return None
+
+
+def _fold(text: str) -> str:
+    """Lower case, one character for one, so a place in the result is the same place in the text."""
+    return "".join(low if len(low := char.lower()) == 1 else char for char in text.translate(_SAME))
 
 
 def numbers(text: str) -> set[str]:

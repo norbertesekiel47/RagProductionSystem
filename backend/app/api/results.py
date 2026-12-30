@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from functools import cache
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -16,10 +16,15 @@ router = APIRouter()
 RESULTS = ROOT / "evals" / "results"
 
 
-@cache
 def _read(name: str) -> Any:
-    path: Path = RESULTS / name
-    return json.loads(path.read_text()) if path.exists() else None
+    path = RESULTS / name
+    return _parsed(path, path.stat().st_mtime_ns) if path.exists() else None
+
+
+@lru_cache(maxsize=8)
+def _parsed(path: Path, changed: int) -> Any:
+    """Read once, and again when the file has changed. A new evaluation shows up without a restart."""
+    return json.loads(path.read_text())
 
 
 @router.get("/results")

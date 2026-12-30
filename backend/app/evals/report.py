@@ -17,6 +17,7 @@ from typing import Any
 from app.core.settings import settings
 from app.evals.dataset import RESULTS, load_questions, pages
 from app.evals.metrics import interval, paired_interval, percentile, recall
+from app.evals.run import read
 from app.evals.score import Scored, load_scored
 
 
@@ -27,12 +28,27 @@ class SystemRow:
     detail: str
     model: str
     runs: tuple[str, ...]
+    # Answers made only to measure time, one after another. The first version answered the whole test with four
+    # copies running at once, which made each one slower.
+    timed: str | None = None
 
 
 SYSTEMS = (
-    SystemRow("old", "First version", "five fixed steps, as it was in June", "gpt-4o-mini", ("test-old-gpt-4o-mini",)),
     SystemRow(
-        "old-new-model", "First version", "the same code on today's model", "gpt-6-luna", ("test-old-gpt-6-luna",)
+        "old",
+        "First version",
+        "five fixed steps, as it was in June",
+        "gpt-4o-mini",
+        ("test-old-gpt-4o-mini",),
+        timed="timing-old-gpt-4o-mini",
+    ),
+    SystemRow(
+        "old-new-model",
+        "First version",
+        "the same code on today's model",
+        "gpt-6-luna",
+        ("test-old-gpt-6-luna",),
+        timed="timing-old-gpt-6-luna",
     ),
     SystemRow("plain", "Plain", "one search, one answer", "gpt-6-luna", tuple(f"test-plain-{n}" for n in (1, 2, 3))),
     SystemRow("agent-old-model", "Agent", "today's code on June's model", "gpt-4o-mini", ("test-agent-gpt-4o-mini",)),
@@ -86,6 +102,8 @@ def describe(system: SystemRow, runs: Sequence[Sequence[Scored]]) -> dict[str, A
     categories: dict[str, list[float]] = defaultdict(list)
     for item in every:
         categories[item.question.category].append(float(item.right))
+    answers = read(system.timed).values() if system.timed else [item.answer for item in every]
+    seconds = [answer["seconds"] for answer in answers]
     return {
         "id": system.id,
         "name": system.name,
@@ -101,8 +119,10 @@ def describe(system: SystemRow, runs: Sequence[Sequence[Scored]]) -> dict[str, A
         "found_evidence": _share(runs, _found_evidence),
         "restricted_answered": {"count": sum(item.verdict != "refused" for item in restricted), "of": len(restricted)},
         "verified": {"count": len(verified), "right": sum(item.right for item in verified), "of": len(every)},
-        "seconds_p50": round(percentile([item.answer["seconds"] for item in every], 0.5), 2),
-        "seconds_p95": round(percentile([item.answer["seconds"] for item in every], 0.95), 2),
+        "timed": len(seconds),
+        "seconds_p50": round(percentile(seconds, 0.5), 2),
+        # One in twenty can't be read from fewer than twenty.
+        "seconds_p95": round(percentile(seconds, 0.95), 2) if len(seconds) >= 20 else None,
         "cost_usd": round(mean(item.answer["cost_usd"] for item in every), 6),
         "errors": sum(item.answer["error"] is not None for item in every),
         "by_category": {key: round(mean(values), 4) for key, values in sorted(categories.items())},

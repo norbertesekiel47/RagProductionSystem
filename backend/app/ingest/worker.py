@@ -1,4 +1,7 @@
-"""The ingestion worker: `python -m app.ingest.worker`. Run as many as you like."""
+"""The ingestion worker: `python -m app.ingest.worker`. Run as many as you like.
+
+Once a day it also deletes old questions, because this is the only process that is always running and
+may delete rows."""
 
 from __future__ import annotations
 
@@ -7,6 +10,7 @@ import contextlib
 import os
 import signal
 import socket
+import time
 import uuid
 
 import structlog
@@ -18,8 +22,10 @@ from app.ingest.store import DocumentError, NewDocument, prepare, save
 from app.llm.budget import DailyBudget
 from app.llm.model import OpenAIModel
 from app.llm.vectors import Embedder
+from app.runs.store import delete_old_runs
 
 log = structlog.get_logger()
+DAY_SECONDS = 86_400
 
 
 class Worker:
@@ -47,9 +53,17 @@ class Worker:
             await self._fail(job, type(error).__name__, retry=True)
         finally:
             keeper.cancel()
-            with contextlib.suppress(asyncio.CancelledError, queue.LeaseLostError):
+            with contextlib.suppress(asyncio.CancelledError):
                 await keeper
         return True
+
+    async def _try_one(self) -> bool:
+        try:
+            return await self.run_one()
+        except Exception:
+            # The database went away. Any job in hand keeps its lease until that runs out, so it is not lost.
+            log.exception("database_unreachable")
+            return False
 
     async def _ingest(self, job: queue.Job) -> None:
         async def progress(stage: str) -> None:
@@ -71,12 +85,35 @@ class Worker:
     async def _keep_lease(self, job: queue.Job) -> None:
         while True:
             await asyncio.sleep(self._lease / 3)
-            async with self._pool.connection() as connection:
-                await queue.renew(connection, job, self.name, None, self._lease)
+            try:
+                async with self._pool.connection() as connection:
+                    await queue.renew(connection, job, self.name, None, self._lease)
+            except queue.LeaseLostError:
+                return
+            except Exception:
+                # One lost connection must not take the worker down. There is time to try twice more.
+                log.exception("lease_not_renewed", job=str(job.id))
 
-    async def run_forever(self, stop: asyncio.Event, idle_seconds: float = 1.0) -> None:
+    async def forget_old_runs(self) -> None:
+        """With several workers each one does this. The later ones find nothing left to delete."""
+        try:
+            async with self._pool.connection() as connection:
+                deleted = await delete_old_runs(connection, settings.keep_runs_days)
+        except Exception:
+            # Pages still have to be ingested. The next try is tomorrow, or at the next start.
+            log.exception("old_runs_not_deleted")
+        else:
+            log.info("old_runs_deleted", runs=deleted, older_than_days=settings.keep_runs_days)
+
+    async def run_forever(
+        self, stop: asyncio.Event, idle_seconds: float = 1.0, forget_every: float = DAY_SECONDS
+    ) -> None:
+        forget_at = time.monotonic()
         while not stop.is_set():
-            if not await self.run_one():
+            if time.monotonic() >= forget_at:
+                await self.forget_old_runs()
+                forget_at = time.monotonic() + forget_every
+            if not await self._try_one():
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), idle_seconds)
 

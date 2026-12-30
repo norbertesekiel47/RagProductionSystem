@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import re
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from app.core.db import Database, rows
@@ -30,10 +30,14 @@ def about_today(questions: Sequence[Question]) -> list[Question]:
     ]
 
 
-async def rare_terms(database: Database, count: int = 60) -> list[Term]:
-    """Names and codes, such as "PTIN" or "Teleport", that few passages contain. Chosen by rule and seed."""
+async def rare_terms(database: Database) -> list[Term]:
     async with database.reading_as(PEOPLE["admin"]) as connection:
         chunks = await rows(connection, "SELECT id, heading, body FROM chunks WHERE effective_to IS NULL")
+    return pick_rare_terms(chunks)
+
+
+def pick_rare_terms(chunks: Sequence[Mapping[str, str]], count: int = 60) -> list[Term]:
+    """Names and codes, such as "PTIN" or "Teleport", that few passages contain. Chosen by rule and seed."""
     where: dict[str, set[str]] = defaultdict(set)
     for chunk in chunks:
         # Inside a sentence, a capital letter or a digit marks a name or a code.

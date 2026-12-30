@@ -13,7 +13,7 @@ from app.core.db import one, rows
 from app.core.settings import settings
 from app.ingest import queue
 from app.ingest.store import MAX_CHARS, DocumentError, NewDocument
-from app.retrieval.search import versions
+from app.retrieval.search import in_force, versions
 
 router = APIRouter()
 NOT_THERE = "There is no such page among the ones you can open."
@@ -32,12 +32,12 @@ async def list_documents(services: ServicesDep, user: UserDep) -> dict[str, Any]
     async with services.database.reading_as(user) as connection:
         found = await rows(
             connection,
-            """SELECT d.id, d.source, d.title, d.groups, d.effective_from, d.effective_to IS NULL AS current,
+            """SELECT d.id, d.source, d.title, d.groups, d.effective_from, d.effective_to,
                       length(d.body) AS chars, count(c.id) AS passages
                  FROM documents d LEFT JOIN chunks c ON c.document_id = d.id
                 GROUP BY d.id ORDER BY d.title, d.effective_from DESC""",
         )
-    return {"documents": found}
+    return {"documents": [{**row, "current": in_force(row["effective_from"], row["effective_to"])} for row in found]}
 
 
 @router.get("/documents/{document_id:path}")
@@ -58,13 +58,14 @@ async def read_document(document_id: str, services: ServicesDep, user: UserDep) 
             (document_id,),
         )
         page["versions"] = await versions(connection, page["source"])
+        page["current"] = in_force(page["effective_from"], page["effective_to"])
     return page
 
 
 @router.post("/documents", status_code=202)
 async def add_document(body: NewPage, services: ServicesDep, user: AdminDep) -> dict[str, Any]:
-    if not settings.uploads_enabled:
-        raise HTTPException(403, "Adding pages is turned off here.")
+    if settings.public_demo:
+        raise HTTPException(403, "Adding pages is turned off in the public demo.")
     try:
         document = NewDocument(body.source, body.title, tuple(body.groups), body.effective_from, body.body)
     except DocumentError as error:

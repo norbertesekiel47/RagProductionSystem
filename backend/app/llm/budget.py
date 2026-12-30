@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from decimal import Decimal
+from decimal import ROUND_UP, Decimal
 from typing import Protocol
 
+from anyio import CancelScope
+
 from app.core.db import Pool, one
+
+
+def _stored(amount: Decimal) -> Decimal:
+    """Rounded up to what the table keeps, so what is set aside and what is released are the same number."""
+    return amount.quantize(Decimal("0.000001"), ROUND_UP)
 
 
 class BudgetSpentError(RuntimeError):
@@ -52,6 +59,7 @@ class DailyBudget:
 
     @asynccontextmanager
     async def reserve(self, amount: Decimal) -> AsyncIterator[Reservation]:
+        amount = _stored(amount)
         async with self._pool.connection() as connection:
             await connection.execute("INSERT INTO spend (day) VALUES (current_date) ON CONFLICT DO NOTHING")
             # The check and the reservation are one statement, so two calls cannot both take the last cent.
@@ -67,11 +75,18 @@ class DailyBudget:
         try:
             yield reservation
         finally:
-            async with self._pool.connection() as connection:
-                await connection.execute(
-                    "UPDATE spend SET reserved_usd = reserved_usd - %s, spent_usd = spent_usd + %s WHERE day = %s",
-                    (amount, reservation.actual, row["day"]),
-                )
+            # A visitor who leaves cancels every later wait in this task. The books still have to be closed.
+            with CancelScope(shield=True):
+                async with self._pool.connection() as connection:
+                    await connection.execute(
+                        "UPDATE spend SET reserved_usd = reserved_usd - %s, spent_usd = spent_usd + %s WHERE day = %s",
+                        (amount, _stored(reservation.actual), row["day"]),
+                    )
+
+    async def has_room(self, amount: Decimal) -> bool:
+        async with self._pool.connection() as connection:
+            row = await one(connection, "SELECT spent_usd + reserved_usd AS taken FROM spend WHERE day = current_date")
+        return (row["taken"] if row else Decimal(0)) + amount <= self.cap_usd
 
     async def today(self) -> tuple[Decimal, Decimal]:
         """(spent so far today, the cap)."""

@@ -28,6 +28,11 @@ class Weights:
     candidates: int = 40
 
 
+def in_force(starts: date, ends: date | None) -> bool:
+    """A page can be added before it starts, so having no end date is not enough."""
+    return starts <= date.today() and (ends is None or ends > date.today())
+
+
 @dataclass(frozen=True)
 class Hit:
     chunk_id: str
@@ -43,15 +48,22 @@ class Hit:
     score: float = 0.0
     ranks: dict[str, int] = field(default_factory=dict)
 
+    @property
+    def current(self) -> bool:
+        return in_force(self.effective_from, self.effective_to)
+
 
 # Which version of a page counts: today's, or the one in force on a given day.
 # A search inside one document ignores dates, because the document is already one version.
 _IN_FORCE = """(c.document_id = %(document)s::text OR (%(document)s::text IS NULL
-                AND c.effective_from <= coalesce(%(as_of)s::date, 'infinity')
+                AND c.effective_from <= %(as_of)s::date
                 AND (c.effective_to IS NULL OR c.effective_to > %(as_of)s::date)))"""
 
-_VECTOR = f"""SELECT c.id FROM chunks c WHERE {_IN_FORCE}
+VECTOR_QUERY = f"""SELECT c.id FROM chunks c WHERE {_IN_FORCE}
               ORDER BY c.embedding <=> %(vector)s::halfvec LIMIT %(limit)s"""
+
+# Keep walking the index until enough visible rows are found, however many the policy hides.
+PREPARE_INDEX = "SET LOCAL hnsw.iterative_scan = strict_order; SET LOCAL hnsw.ef_search = 400"
 
 # BM25 with k1 = 1.2 and b = 0.75. Document counts cover only rows this person can see, so scores say
 # nothing about documents they cannot.
@@ -92,16 +104,16 @@ async def search(
     weights: Weights | None = None,
 ) -> list[Hit]:
     """The best `limit` passages for a query, then up to `weights.names` more that hold a rare name from it.
-    With no vector (no API key) it ranks by keywords alone."""
+    With no date it searches what is in force today. With no vector (no API key) it ranks by keywords alone."""
     weights = weights or Weights()
-    params: dict[str, Any] = {"query": query, "as_of": as_of, "document": document_id, "limit": weights.candidates}
+    day = as_of or date.today()
+    params: dict[str, Any] = {"query": query, "as_of": day, "document": document_id, "limit": weights.candidates}
     rankings: dict[str, tuple[list[str], float]] = {}
     named: list[str] = []
     if vector is not None and weights.vector:
         params["vector"] = literal(vector)
-        # Keep walking the index until enough visible rows are found, however many the policy hides.
-        await connection.execute("SET LOCAL hnsw.iterative_scan = strict_order; SET LOCAL hnsw.ef_search = 100")
-        rankings["vector"] = [row["id"] for row in await rows(connection, _VECTOR, params)], weights.vector
+        await connection.execute(PREPARE_INDEX)
+        rankings["vector"] = [row["id"] for row in await rows(connection, VECTOR_QUERY, params)], weights.vector
     if weights.keyword or vector is None:
         found = await rows(connection, _BM25, params)
         rankings["keyword"] = [row["id"] for row in found], weights.keyword or 1.0
@@ -136,11 +148,12 @@ async def around(connection: Connection, hit: Hit, reach: int = 2) -> list[Hit]:
 
 
 async def versions(connection: Connection, source: str) -> list[dict[str, Any]]:
-    return await rows(
+    found = await rows(
         connection,
         "SELECT id, title, effective_from, effective_to FROM documents WHERE source = %s ORDER BY effective_from",
         (source,),
     )
+    return [{**row, "current": in_force(row["effective_from"], row["effective_to"])} for row in found]
 
 
 async def load(connection: Connection, chunk_ids: Sequence[str]) -> dict[str, Hit]:

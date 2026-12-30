@@ -17,9 +17,14 @@ Connection = AsyncConnection[DictRow]
 Pool = AsyncConnectionPool[Connection]
 
 
+# Plan each query for its own values. After a few runs Postgres would otherwise switch to one plan for all
+# of them, and for keyword search that plan is ten times slower.
+OPTIONS = {"row_factory": dict_row, "options": "-c plan_cache_mode=force_custom_plan"}
+
+
 def make_pool(url: str, size: int = 10) -> Pool:
     return AsyncConnectionPool(
-        url, min_size=1, max_size=size, open=False, kwargs={"row_factory": dict_row}, connection_class=AsyncConnection
+        url, min_size=1, max_size=size, open=False, kwargs=OPTIONS, connection_class=AsyncConnection
     )
 
 
@@ -37,12 +42,14 @@ class Database:
         await self.pool.close()
 
     async def refuse_unsafe_role(self) -> None:
-        """Stop at startup if this role could walk past the policies: superuser, BYPASSRLS or table owner."""
+        """Stop at startup if this role could walk past the policies: superuser, BYPASSRLS, or a table owner.
+        A member of the owning role counts too, because Postgres does not apply policies to it either."""
         async with self.pool.connection() as connection:
             row = await one(
                 connection,
                 """SELECT r.rolsuper OR r.rolbypassrls AS bypasses,
-                          EXISTS (SELECT 1 FROM pg_class c WHERE c.relowner = r.oid AND c.relkind = 'r') AS owns
+                          EXISTS (SELECT 1 FROM pg_class c WHERE c.relkind = 'r'
+                                     AND pg_has_role(r.oid, c.relowner, 'MEMBER')) AS owns
                      FROM pg_roles r WHERE r.rolname = current_user""",
             )
         if row is None or row["bypasses"] or row["owns"]:

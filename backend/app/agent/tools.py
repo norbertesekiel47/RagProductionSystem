@@ -8,10 +8,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from psycopg import DataError
+
 from app.agent.answer import ANSWER_SCHEMA
 from app.agent.calculator import ExpressionError, calculate, shown
 from app.core.db import Database
 from app.core.users import User
+from app.llm.budget import BudgetSpentError
 from app.llm.model import Item, ModelError
 from app.llm.vectors import Embedder, Vector
 from app.retrieval.search import Hit, Weights, around, load, search, versions
@@ -101,7 +104,7 @@ class Toolbox:
             if name == "calculate":
                 result = shown(calculate(str(arguments["expression"])))
                 return ToolResult({"result": result}, {"result": result})
-        except (ExpressionError, KeyError, ValueError) as error:
+        except (ExpressionError, KeyError, TypeError, ValueError, DataError) as error:
             return _problem(str(error))
         return _problem(f"there is no tool called {name}")
 
@@ -145,7 +148,7 @@ class Toolbox:
         """None when embeddings are out of reach. Search then goes on with keywords alone."""
         try:
             return (await self.embedder.embed([text]))[0]
-        except ModelError:
+        except (ModelError, BudgetSpentError):
             return None
 
 

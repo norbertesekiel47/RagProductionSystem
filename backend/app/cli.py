@@ -4,6 +4,7 @@ setup    create roles and tables, then load the bundled pages (safe to repeat)
 embed    refresh the committed embeddings; needs an API key
 search   show what one person finds for a query
 ask      answer a question as one person, printing each step
+token    print a session token for one demo person, for the MCP server
 """
 
 from __future__ import annotations
@@ -19,9 +20,14 @@ from app.agent.plain import run_plain
 from app.agent.tools import Toolbox
 from app.core.bootstrap import migrate
 from app.core.db import database
-from app.core.seed import seed, seeded
+from app.core.seed import bundled_documents, seed, seeded
+from app.core.session import issue
 from app.core.settings import settings
 from app.core.users import DEMO_USERS, User
+from app.evals.dataset import load_questions
+from app.evals.probes import in_a_sentence, pick_rare_terms
+from app.ingest.chunk import split_page
+from app.ingest.store import embedding_text
 from app.llm.budget import NoLimit
 from app.llm.model import Model, OpenAIModel
 from app.llm.vectors import Embedder
@@ -43,24 +49,17 @@ async def setup() -> None:
 
 
 async def embed() -> None:
+    """Everything the tests and the retrieval gate search for, so that they need no API key."""
     embedder = Embedder(_model())
-    from app.core.seed import bundled_documents
-    from app.ingest.chunk import split_page
-    from app.ingest.store import embedding_text
-
-    texts = [embedding_text(p) for d in bundled_documents() for p in split_page(d.title, d.body)]
-    texts += question_texts()
+    pages = bundled_documents()
+    newest = {page.source: page for page in sorted(pages, key=lambda page: page.effective_from)}
+    current = [passage for page in newest.values() for passage in split_page(page.title, page.body)]
+    rows = [{"id": str(n), "heading": p.heading, "body": p.body} for n, p in enumerate(current)]
+    texts = [embedding_text(p) for d in pages for p in split_page(d.title, d.body)]
+    texts += [question.question for question in load_questions()]
+    texts += [in_a_sentence(term) for term in pick_rare_terms(rows)]
     await embedder.embed(texts, remember=True)
     print(f"Stored {embedder.save(texts):,} embeddings.")
-
-
-def question_texts() -> list[str]:
-    import json
-
-    from app.core.settings import ROOT
-
-    path = ROOT / "evals" / "questions.jsonl"
-    return [json.loads(line)["question"] for line in path.read_text().splitlines()] if path.exists() else []
 
 
 async def ask(user: User, question: str, plain: bool, search_only: bool) -> None:
@@ -100,6 +99,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("setup")
     commands.add_parser("embed")
+    commands.add_parser("token").add_argument("person", metavar="user_id", choices=sorted(PEOPLE))
     for name in ("ask", "search"):
         command = commands.add_parser(name)
         command.add_argument("question")
@@ -110,6 +110,8 @@ def main() -> None:
         asyncio.run(setup())
     elif given.command == "embed":
         asyncio.run(embed())
+    elif given.command == "token":
+        print(issue(given.person))
     else:
         asyncio.run(ask(PEOPLE[given.person], given.question, given.plain, given.command == "search"))
 

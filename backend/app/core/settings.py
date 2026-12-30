@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", env_file_encoding="utf-8", extra="ignore")
 
-    # The owner creates tables. The app and the worker each connect as a role that owns nothing.
+    # The owner creates tables. The app and the worker each connect as a role that owns nothing, and they need
+    # only the address: postgresql://localhost:5434/handbook, without the owner's name and password, is enough.
     owner_database_url: str = "postgresql://rag:rag@localhost:5434/handbook"
     app_role_password: SecretStr = SecretStr("rag_app")
     worker_role_password: SecretStr = SecretStr("rag_worker")
@@ -41,7 +42,8 @@ class Settings(BaseSettings):
     daily_budget_usd: Decimal = Decimal("2.00")
     questions_per_minute: int = 6
     questions_per_day: int = 60
-    uploads_enabled: bool = True
+    # Every visitor can be any of the demo people. This turns off adding pages, and warns that questions are shared.
+    public_demo: bool = False
     keep_runs_days: int = 30
     # Set this only when a proxy you control adds the caller's address to X-Forwarded-For.
     trust_forwarded_for: bool = False
@@ -55,9 +57,9 @@ class Settings(BaseSettings):
         return bool(self.openai_api_key.get_secret_value().strip())
 
     def url_for(self, role: str, password: SecretStr) -> str:
-        """The owner's URL with another role's name and password."""
+        """The same address with another role's name and password."""
         scheme, rest = self.owner_database_url.split("://", 1)
-        return f"{scheme}://{role}:{password.get_secret_value()}@{rest.split('@', 1)[1]}"
+        return f"{scheme}://{role}:{password.get_secret_value()}@{rest.rsplit('@', 1)[-1]}"
 
     @property
     def app_database_url(self) -> str:

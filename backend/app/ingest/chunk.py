@@ -13,7 +13,7 @@ from dataclasses import dataclass
 TARGET = 1_400  # characters, about 350 tokens
 LIMIT = 2_200
 
-_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _ITEM = re.compile(r"^\s*([-*+]|\d+[.)])\s+")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
@@ -79,7 +79,7 @@ def _sections(title: str, text: str) -> Iterator[tuple[str, list[_Unit]]]:
             level = len(heading.group(1))
             while stack and stack[-1][0] >= level:
                 stack.pop()
-            stack.append((level, heading.group(2)))
+            stack.append((level, heading.group(2).rstrip().rstrip("#").rstrip()))
         elif not line.strip():
             open_text = False
         elif line.lstrip().startswith("|"):

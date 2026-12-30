@@ -6,9 +6,11 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg import DataError
+from starlette.exceptions import HTTPException
 
 from app.api import ask, documents, results, runs, session
 from app.core.db import one
@@ -53,8 +55,14 @@ async def http_problem(request: Request, error: HTTPException) -> JSONResponse:
 @app.exception_handler(RequestValidationError)
 async def bad_request(request: Request, error: RequestValidationError) -> JSONResponse:
     first = error.errors()[0]
-    field = ".".join(str(part) for part in first["loc"] if part != "body")
+    field = ".".join(str(part) for part in first["loc"][1:])  # the first part is "body" or "path"
     return JSONResponse({"error": f"{field}: {first['msg']}" if field else first["msg"]}, 422)
+
+
+@app.exception_handler(DataError)
+async def unstorable(request: Request, error: DataError) -> JSONResponse:
+    """Postgres cannot hold every string: a NUL character, for one."""
+    return JSONResponse({"error": "The request has a character in it that cannot be stored or looked up."}, 422)
 
 
 @app.get("/api/health")

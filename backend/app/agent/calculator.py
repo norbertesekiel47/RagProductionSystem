@@ -27,12 +27,14 @@ def calculate(expression: str) -> Decimal:
     if not cleaned or len(cleaned) > 200:
         raise ExpressionError("write a short expression such as (75 + 25) * 3")
     try:
-        tree = ast.parse(cleaned, mode="eval")
-        return _walk(tree.body)
+        value = _walk(ast.parse(cleaned, mode="eval").body)
     except (SyntaxError, RecursionError) as error:
         raise ExpressionError("that is not arithmetic") from error
     except (DivisionByZero, InvalidOperation) as error:
         raise ExpressionError("that has no answer, such as a division by zero") from error
+    if not value.is_finite() or value.adjusted() > 20:
+        raise ExpressionError("that number is too big")
+    return value
 
 
 def _walk(node: ast.expr) -> Decimal:

@@ -148,12 +148,10 @@ async def _finds(rank: Rank, term: Term, query: str) -> float:
 
 
 async def score(rank: Rank, questions: Sequence[Question], terms: Sequence[Term]) -> dict[str, Any]:
-    one_search, deep, seconds = [], list[list[int | None]](), list[float]()
+    one_search, deep = [], list[list[int | None]]()
     for question in questions:
         person = PEOPLE[question.persona]
-        started = time.perf_counter()
         hits = await rank(person, question.question, PASSAGES_PER_SEARCH)
-        seconds.append(time.perf_counter() - started)
         met = met_at(question.needs, [(hit.document_id, hit.body) for hit in hits])
         one_search.append(recall(met, len(hits)))
         hits = await rank(person, question.question, DEPTH)
@@ -173,8 +171,23 @@ async def score(rank: Rank, questions: Sequence[Question], terms: Sequence[Term]
         "names": len(terms),
         "name_recall": round(mean(alone), 3),
         "name_in_sentence_recall": round(mean(inside), 3),
-        "ms_p50": round(1000 * percentile(seconds, 0.5), 1),
-        "ms_p95": round(1000 * percentile(seconds, 0.95), 1),
+    }
+
+
+async def times(ranks: dict[str, Rank], questions: Sequence[Question]) -> dict[str, dict[str, float]]:
+    """How long one search takes. Every kind of search answers a question before the next question starts, so when
+    something else keeps the computer busy, it slows all of them and not one."""
+    seconds: dict[str, list[float]] = {name: [] for name in ranks}
+    for rank in ranks.values():
+        await rank(PEOPLE["admin"], "a first search, to warm up", PASSAGES_PER_SEARCH)
+    for question in questions:
+        for name, rank in ranks.items():
+            started = time.perf_counter()
+            await rank(PEOPLE[question.persona], question.question, PASSAGES_PER_SEARCH)
+            seconds[name].append(time.perf_counter() - started)
+    return {
+        name: {"ms_p50": round(1000 * percentile(took, 0.5), 1), "ms_p95": round(1000 * percentile(took, 0.95), 1)}
+        for name, took in seconds.items()
     }
 
 
@@ -199,10 +212,13 @@ async def run(database: Database, embedder: Embedder, split: str) -> list[dict[s
     await embedder.embed(
         [q.question for q in questions] + [t.text for t in terms] + [in_a_sentence(t) for t in terms], remember=True
     )
+    # Timed before they are scored, because a re-ranker remembers its results. The two that rank in Python's memory
+    # are not timed: the others use an index in Postgres, so the numbers would not compare.
+    in_memory = (old_model, generated)
+    took = await times({name: rank for name, _, rank in plan if rank not in in_memory}, questions)
     out = []
     for name, detail, rank in plan:
-        if questions:
-            await rank(PEOPLE["admin"], questions[0].question, DEPTH)  # warm up
-        out.append({"name": name, "detail": detail, **await score(rank, questions, terms)})
+        speed = took.get(name, {"ms_p50": None, "ms_p95": None})
+        out.append({"name": name, "detail": detail, **await score(rank, questions, terms), **speed})
         print({key: value for key, value in out[-1].items() if key not in ("detail", "questions", "names")})
     return out

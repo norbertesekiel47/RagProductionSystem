@@ -42,7 +42,7 @@ async def who_am_i(services: ServicesDep, user: MaybeUserDep) -> dict[str, Any]:
         "people": people,
         "live": services.model is not None,
         "budget": {"spent_usd": float(spent), "cap_usd": float(cap)},
-        "uploads": settings.uploads_enabled,
+        "public": settings.public_demo,
         "library": sorted(library, key=lambda group: GROUPS.index(group["name"])),
     }
 

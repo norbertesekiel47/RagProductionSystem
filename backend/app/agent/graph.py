@@ -23,7 +23,7 @@ from app.agent.prompts import agent_instructions
 from app.agent.tools import FINISH, TOOLS, Toolbox
 from app.agent.verify import verify
 from app.core.settings import settings
-from app.llm.model import Item, Model, ToolCall
+from app.llm.model import Item, Model, ModelError, ToolCall
 from app.llm.prices import Usage
 from app.retrieval.search import Hit
 
@@ -93,8 +93,14 @@ async def decide(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     }
     finish = next((call for call in reply.tool_calls if call.name == "finish"), None)
     if finish is not None and not update["calls"]:
-        update["found"], update["draft"] = draft_from(finish.arguments)
+        try:
+            update["found"], update["draft"] = draft_from(finish.arguments)
+        except (KeyError, TypeError) as error:
+            raise ModelError("the reply did not fit the answer format") from error
         update["finish_id"] = finish.call_id
+    elif last:
+        # Only `finish` was on offer. Another turn would go past the budget.
+        update["answer"] = Answer("stopped")
     elif finish is not None:
         # It asked for more reading and answered at once. Let it read, then answer.
         update["items"].append(_tool_output(finish.call_id, '{"error": "read the other results first, then finish"}'))
@@ -156,6 +162,8 @@ def _tool_output(call_id: str, output: str) -> Item:
 
 
 def _after_decide(state: State) -> str:
+    if state["answer"] is not None:
+        return END
     return "act" if state["calls"] else "check"
 
 
@@ -169,7 +177,7 @@ def _build() -> Any:
     graph.add_node("act", act)
     graph.add_node("check", check)
     graph.add_edge(START, "decide")
-    graph.add_conditional_edges("decide", _after_decide, ["act", "check"])
+    graph.add_conditional_edges("decide", _after_decide, ["act", "check", END])
     graph.add_edge("act", "decide")
     graph.add_conditional_edges("check", _after_check, ["decide", END])
     return graph.compile()

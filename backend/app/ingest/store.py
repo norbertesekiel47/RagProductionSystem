@@ -105,8 +105,9 @@ async def save(connection: Connection, prepared: Prepared) -> dict[str, Any]:
     """Write one version of a page inside the caller's transaction, and close the version before it."""
     document = prepared.document
     await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (document.source,))
-    same = await one(connection, "SELECT id, sha256, groups FROM documents WHERE id = %s", (document.id,))
-    if same and same["sha256"] == document.sha256 and set(same["groups"]) == set(document.groups):
+    same = await one(connection, "SELECT title, sha256, groups FROM documents WHERE id = %s", (document.id,))
+    unchanged = same and (same["title"], same["sha256"]) == (document.title, document.sha256)
+    if same and unchanged and set(same["groups"]) == set(document.groups):
         return {"document_id": document.id, "passages": len(prepared.passages), "changed": False}
     if same:
         await connection.execute("DELETE FROM documents WHERE id = %s", (document.id,))

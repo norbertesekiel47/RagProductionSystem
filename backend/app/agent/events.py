@@ -39,11 +39,13 @@ async def step(write: Writer, kind: str, name: str, given: dict[str, Any]) -> As
     started = time.monotonic()
     write(Event("start", kind, name, given, started))
     record = Event("end", kind, name, given, started)
-    with tracer.start_as_current_span(f"{kind} {name}") as span:
+    # A provider's error message can repeat the question, so a span gets only the kind of error.
+    with tracer.start_as_current_span(f"{kind} {name}", record_exception=False, set_status_on_exception=False) as span:
         try:
             yield record
         except Exception as error:
             record.error = type(error).__name__
+            span.set_status(trace.StatusCode.ERROR, record.error)
             raise
         finally:
             record.duration_ms = round((time.monotonic() - started) * 1000)

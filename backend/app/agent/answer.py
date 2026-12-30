@@ -10,7 +10,7 @@ Status = Literal["verified", "unverified", "not_found", "stopped", "search_only"
 # The same words whether nothing covers the question or a page does that this person may not open.
 NOT_FOUND = "I can't find this in the documents you can open."
 STOPPED = "I ran out of time before I could answer this."
-SEARCH_ONLY = "There is no API key set, so nothing was written. These are the closest passages you can open."
+SEARCH_ONLY = "Nothing was written. These are the closest passages you can open."
 
 
 @dataclass(frozen=True)

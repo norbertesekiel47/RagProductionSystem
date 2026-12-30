@@ -5,9 +5,10 @@ description = "Question answering over a company handbook, with access control i
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
+    "anyio>=4.6",
     "fastapi>=0.115",
     "langgraph>=1.0",
-    "mcp>=1.10",
+    "mcp>=2.4,<3",
     "numpy>=2.0",
     "openai>=2.0",
     "opentelemetry-exporter-otlp-proto-http>=1.30",

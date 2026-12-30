@@ -75,7 +75,7 @@ def _check_sentence(question: str, sentence: Sentence, passages: Mapping[str, Hi
                 title=hit.title,
                 heading=hit.heading,
                 effective_from=hit.effective_from.isoformat(),
-                current=hit.effective_to is None,
+                current=hit.current,
                 start=place[0],
                 end=place[1],
             )
@@ -99,6 +99,7 @@ async def verify(
     if any(sentence.problems for sentence in checked):
         # The free checks already failed, so there is nothing a paid one could rescue.
         return Answer("unverified", checked, ("Some of this could not be matched to a source.",)), Usage()
+    used = Usage()
     try:
         reply = await model.respond(
             model=settings.verify_model,
@@ -107,25 +108,26 @@ async def verify(
             schema=_SCHEMA,
             effort="low",
         )
-        verdict = reply.parsed()
-        verdicts = {int(item["n"]): item for item in verdict["sentences"]}
+        used, verdict = reply.usage, reply.parsed()
+        complete, missing = verdict["answers_question"] is True, verdict["missing"]
+        # Sorted so that when two verdicts on one sentence disagree, the "no" is the one that counts.
+        items = sorted(verdict["sentences"], key=lambda item: item["supported"] is not True)
+        verdicts = {int(item["n"]): (item["supported"] is True, str(item["reason"])) for item in items}
     except (ModelError, KeyError, TypeError, ValueError):
-        return Answer("unverified", checked, ("The check of this answer did not finish.",)), Usage()
+        return Answer("unverified", checked, ("The check of this answer did not finish.",)), used
 
     judged = []
     for n, sentence in enumerate(checked, start=1):
-        item = verdicts.get(n)
-        if item is None:
-            sentence = replace(sentence, problems=("it was not checked",))
-        elif item["supported"] is not True:
-            sentence = replace(sentence, problems=(str(item["reason"]),))
+        supported, reason = verdicts.get(n, (False, "it was not checked"))
+        if not supported:
+            sentence = replace(sentence, problems=(reason,))
         judged.append(sentence)
     notes = []
     if any(sentence.problems for sentence in judged):
         notes.append("The source does not fully support every sentence.")
-    if verdict["answers_question"] is not True:
-        notes.append(f"It may be incomplete: {verdict['missing']}" if verdict["missing"] else "It may be incomplete.")
-    return Answer("unverified" if notes else "verified", tuple(judged), tuple(notes)), reply.usage
+    if not complete:
+        notes.append(f"It may be incomplete: {missing}" if missing else "It may be incomplete.")
+    return Answer("unverified" if notes else "verified", tuple(judged), tuple(notes)), used
 
 
 def _evidence(question: str, sentences: Sequence[Sentence], passages: Mapping[str, Hit]) -> str:

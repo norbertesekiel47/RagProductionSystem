@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
-from app.api.deps import MaybeUserDep, ServicesDep, UserDep, caller
+from app.api.deps import ServicesDep, UserDep, caller
 from app.core.limits import allow
 from app.core.settings import settings
 from app.runs import recorded
@@ -22,7 +22,10 @@ log = structlog.get_logger()
 
 
 class Ask(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
+    # Postgres can't store a NUL character.
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500, pattern=r"^[^\x00]*$")
+    ]
     mode: Mode = "agent"
 
 
@@ -36,7 +39,7 @@ async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep)
 
     async def stream() -> AsyncIterator[str]:
         try:
-            async for name, data in answer(services, user, body.question.strip(), body.mode):
+            async for name, data in answer(services, user, body.question, body.mode):
                 yield _event(name, data)
         except Exception:
             # The reason goes to the log. The caller learns only that it failed.
@@ -47,10 +50,10 @@ async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep)
     return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)
 
 
-@router.get("/recorded")
-async def recorded_questions(user: MaybeUserDep) -> dict[str, Any]:
-    """The questions that have a recorded answer for this person."""
-    return {"questions": [r for r in recorded.questions() if user is not None and r["user_id"] == user.id]}
+@router.get("/suggested")
+async def suggested(user: UserDep) -> dict[str, Any]:
+    """Questions to start with."""
+    return {"questions": recorded.suggested(user.id)}
 
 
 def _event(name: str, data: dict[str, Any]) -> str:

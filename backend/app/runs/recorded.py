@@ -40,8 +40,9 @@ def find(user_id: str, question: str, mode: str) -> Recording | None:
     return _recordings().get(_key(user_id, question, mode))
 
 
-def questions() -> list[dict[str, str]]:
-    return [{"user_id": r["user_id"], "question": r["question"], "mode": r["mode"]} for r in _recordings().values()]
+def suggested(user_id: str) -> list[str]:
+    """Questions to offer this person first. Every one of them has a recorded answer."""
+    return [r["question"] for r in _recordings().values() if r["user_id"] == user_id and r["suggested"]]
 
 
 def capture(user_id: str, question: str, mode: str, events: list[Event], answer: Answer) -> Recording:
@@ -69,6 +70,13 @@ def capture(user_id: str, question: str, mode: str, events: list[Event], answer:
 async def replay(recording: Recording, database: Database, user: User) -> AsyncIterator[Event | Answer]:
     """Play the steps back at half their real length. Passages are read now, as this person."""
     seen: set[str] = set()
+    needed = {item for step in recording["steps"] for item in step["chunk_ids"]}
+    async with database.reading_as(user) as connection:
+        if needed - (await load(connection, list(needed))).keys():
+            # The same rule as for saved runs: lose access to one passage and the recording is gone. Its
+            # searches and notes can repeat what a page says, so they are not played either.
+            yield Answer("not_found")
+            return
     for step in recording["steps"]:
         started = time.monotonic()
         yield Event("start", step["kind"], step["name"], step["input"], started)

@@ -6,9 +6,11 @@ run            answer the questions with one system, then grade the answers
 grade          grade answers that were written earlier, or by the old system
 calibrate      give the judge answers whose right grade is known, and count its mistakes
 label          grade answers by hand, to compare the judge with a person
+record         ask the demo questions as everyone, to replay when there is no API key
 redteam        attack the agent, in a database of its own
 gate           fail when search got worse than the stored floor. Needs no API key
-report         put every system side by side in summary.json and questions.json
+scale          time search with twenty times the pages, in a database of its own
+report         put every system side by side in summary.json and questions.json, and in the README
 show           print the scores of one or more runs side by side, and the failures of the last one
 """
 
@@ -18,20 +20,21 @@ import argparse
 import asyncio
 import collections
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from app.agent.tools import Toolbox
 from app.core.db import Database, database
 from app.core.settings import settings
-from app.evals import calibrate, gate, judge, label, label_check, redteam, report, score
+from app.evals import calibrate, gate, judge, label, label_check, readme, record, redteam, report, scale, score
 from app.evals.dataset import RESULTS, load_questions
 from app.evals.run import PEOPLE, System, read, run_system
 from app.llm.budget import NoLimit
 from app.llm.model import OpenAIModel
 from app.llm.vectors import Embedder
 from app.retrieval.search import Weights
+from app.runs import recorded
 
 
 @dataclass(frozen=True)
@@ -96,10 +99,22 @@ async def red_team(tries: int) -> None:
     print("overall:", found["verdict"])
 
 
+async def record_demo() -> None:
+    async with bench() as tools:
+        found = await record.record(tools.database, tools.model, tools.embedder)
+    recorded.PATH.write_text(json.dumps(found, indent=1, ensure_ascii=False, default=str) + "\n")
+    for item in found:
+        if item["suggested"]:
+            print(
+                f"{item['user_id']:18} {item['answer']['status']:10} {item['question']}\n    {item['answer']['text']}"
+            )
+
+
 def write_report() -> None:
     summary, by_question = report.build()
     (RESULTS / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False) + "\n")
     (RESULTS / "questions.json").write_text(json.dumps(by_question, indent=1, ensure_ascii=False) + "\n")
+    readme.write()
     for system in summary["systems"]:
         right = system["right"]
         print(
@@ -111,9 +126,19 @@ def write_report() -> None:
         print(f"{row['from']} to {row['to']}: {row['difference']:+.1%} ({row['low']:+.1%} to {row['high']:+.1%})")
 
 
-async def run_gate(update: bool) -> bool:
+async def run_scale() -> None:
+    scale.fill()
     async with bench() as tools:
-        return await gate.gate(tools.database, tools.embedder, update=update)
+        found = await scale.measure(tools.database, tools.embedder)
+    (RESULTS / "scale.json").write_text(json.dumps(found, indent=1) + "\n")
+    print(json.dumps(found, indent=1))
+
+
+async def run_gate(update: bool) -> None:
+    async with bench() as tools:
+        passed = await gate.gate(tools.database, tools.embedder, update=update)
+    if not passed:
+        raise SystemExit(1)
 
 
 async def grade(name: str) -> None:
@@ -157,56 +182,48 @@ def show(names: list[str], split: str | None, with_failures: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    command = commands.add_parser("check-labels")
-    command.add_argument("--split", default="all")
-    command = commands.add_parser("ablation")
-    command.add_argument("--split", choices=("dev", "test"), default="dev")
-    commands.add_parser("calibrate")
-    commands.add_parser("report")
-    command = commands.add_parser("label")
-    command.add_argument("run", help="the results to grade, such as agent.1")
-    command.add_argument("--by", default="me", help="who is grading")
-    command.add_argument("--count", type=int, default=20)
-    command = commands.add_parser("redteam")
-    command.add_argument("--tries", type=int, default=3)
-    command = commands.add_parser("gate")
-    command.add_argument("--update", action="store_true", help="store today's scores as the new floor")
-    command = commands.add_parser("grade")
-    command.add_argument("name")
-    command = commands.add_parser("show")
-    command.add_argument("names", nargs="+")
-    command.add_argument("--split", default=None)
-    command.add_argument("--failures", action="store_true")
-    command = commands.add_parser("run")
-    command.add_argument("name", help="file name for the results")
-    command.add_argument("--mode", choices=("agent", "plain"), default="agent")
-    command.add_argument("--split", choices=("dev", "test", "all"), default="dev")
-    command.add_argument("--model", default=settings.answer_model)
-    command.add_argument("--effort", default=settings.answer_effort)
-    command.add_argument("--keyword-weight", type=float, default=Weights().keyword)
-    command.add_argument("--parallel", type=int, default=4)
-    command.add_argument("--limit", type=int, default=0)
+    commands = parser.add_subparsers(required=True)
+
+    def command(name: str, do: Callable[[argparse.Namespace], Awaitable[None] | None]) -> argparse.ArgumentParser:
+        added = commands.add_parser(name)
+        added.set_defaults(do=do)
+        return added
+
+    command("check-labels", lambda given: check_labels(given.split)).add_argument("--split", default="all")
+    added = command("ablation", lambda given: ablation(given.split))
+    added.add_argument("--split", choices=("dev", "test"), default="dev")
+    command("calibrate", lambda _: calibrate_judge())
+    command("report", lambda _: write_report())
+    command("record", lambda _: record_demo())
+    command("scale", lambda _: run_scale())
+    added = command("label", lambda given: label.label(given.run, given.by, given.count))
+    added.add_argument("run", help="the results to grade, such as test-agent-1")
+    added.add_argument("--by", default="me", help="who is grading")
+    added.add_argument("--count", type=int, default=20)
+    command("redteam", lambda given: red_team(given.tries)).add_argument("--tries", type=int, default=3)
+    added = command("gate", lambda given: run_gate(given.update))
+    added.add_argument("--update", action="store_true", help="store today's scores as the new floor")
+    command("grade", lambda given: grade(given.name)).add_argument("name")
+    added = command("show", lambda given: show(given.names, given.split, given.failures))
+    added.add_argument("names", nargs="+")
+    added.add_argument("--split", default=None)
+    added.add_argument("--failures", action="store_true")
+    added = command("run", lambda given: run(_system(given), given.split, given.parallel, given.limit))
+    added.add_argument("name", help="file name for the results")
+    added.add_argument("--mode", choices=("agent", "plain"), default="agent")
+    added.add_argument("--split", choices=("dev", "test", "all"), default="dev")
+    added.add_argument("--model", default=settings.answer_model)
+    added.add_argument("--effort", default=settings.answer_effort)
+    added.add_argument("--keyword-weight", type=float, default=Weights().keyword)
+    added.add_argument("--parallel", type=int, default=4)
+    added.add_argument("--limit", type=int, default=0)
+
     given = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
-    if given.command == "check-labels":
-        asyncio.run(check_labels(given.split))
-    elif given.command == "ablation":
-        asyncio.run(ablation(given.split))
-    elif given.command == "calibrate":
-        asyncio.run(calibrate_judge())
-    elif given.command == "label":
-        label.label(given.run, given.by, given.count)
-    elif given.command == "report":
-        write_report()
-    elif given.command == "redteam":
-        asyncio.run(red_team(given.tries))
-    elif given.command == "gate":
-        raise SystemExit(0 if asyncio.run(run_gate(given.update)) else 1)
-    elif given.command == "grade":
-        asyncio.run(grade(given.name))
-    elif given.command == "show":
-        show(given.names, given.split, given.failures)
-    else:
-        system = System(given.name, given.mode, given.model, given.effort, Weights(keyword=given.keyword_weight))
-        asyncio.run(run(system, given.split, given.parallel, given.limit))
+    work = given.do(given)
+    if work is not None:
+        asyncio.run(work)
+
+
+def _system(given: argparse.Namespace) -> System:
+    return System(given.name, given.mode, given.model, given.effort, Weights(keyword=given.keyword_weight))

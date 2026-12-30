@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from decimal import Decimal
 from typing import Any, Literal
 
 import structlog
@@ -25,30 +26,33 @@ log = structlog.get_logger()
 Mode = Literal["agent", "plain"]
 Message = tuple[str, dict[str, Any]]
 
+# Five times what the dearest question in the evaluation cost. With less than this left, no answer is started.
+ROOM_FOR_ONE = Decimal("0.01")
+NO_KEY = "No API key is set."
+SPENT = "Today's demo budget is used up. It resets at midnight UTC."
 PROBLEMS = {
-    BudgetSpentError: "Today's demo budget is used up. It resets at midnight UTC. Recorded questions still work.",
+    BudgetSpentError: SPENT,
     ModelError: "The language model did not reply. Nothing was answered, so please try again.",
 }
 
 
 async def answer(services: Services, user: User, question: str, mode: Mode) -> AsyncIterator[Message]:
     """Yield (event name, data) pairs: `run`, then `step` and `step_done`, then `answer` or `error`."""
-    stored = recorded.find(user.id, question, mode)
-    if services.model is None and stored is None:
-        async for message in _search_only(services, user, question):
-            yield message
-        return
+    model = services.model
+    if model is not None and not await services.budget.has_room(ROOM_FOR_ONE):
+        model = None
+    stored = recorded.find(user.id, question, mode) if model is None else None
     recorder = Recorder(user, question, mode, settings.answer_model)
-    use_recording = stored is not None and services.model is None
-    yield "run", {"id": str(recorder.id), "recorded": use_recording, "mode": mode}
-
-    if use_recording and stored is not None:
+    if model is not None:
+        context = Context(question, Toolbox(user, services.database, services.embedder), model)
+        events = (run_agent if mode == "agent" else run_plain)(context)
+    elif stored is not None:
         events = recorded.replay(stored, services.database, user)
     else:
-        assert services.model is not None  # noqa: S101 - narrowed above, for the type checker
-        toolbox = Toolbox(user, services.database, services.embedder)
-        context = Context(question, toolbox, services.model)
-        events = (run_agent if mode == "agent" else run_plain)(context)
+        async for message in _search_only(services, user, question, NO_KEY if services.model is None else SPENT):
+            yield message
+        return
+    yield "run", {"id": str(recorder.id), "recorded": stored is not None, "mode": mode}
 
     result = Answer("stopped")
     try:
@@ -66,11 +70,11 @@ async def answer(services: Services, user: User, question: str, mode: Mode) -> A
         yield "error", {"message": PROBLEMS[type(error)]}
         return
     async with services.database.reading_as(user) as connection:
-        totals = await recorder.save(connection, result, recorded=use_recording)
+        totals = await recorder.save(connection, result, recorded=stored is not None)
     yield "answer", {**result.as_dict(), "run_id": str(recorder.id), "totals": totals}
 
 
-async def _search_only(services: Services, user: User, question: str) -> AsyncIterator[Message]:
+async def _search_only(services: Services, user: User, question: str, why: str) -> AsyncIterator[Message]:
     recorder = Recorder(user, question, "search", "none")
     yield "run", {"id": str(recorder.id), "recorded": False, "mode": "search"}
     toolbox = Toolbox(user, services.database, services.embedder)
@@ -79,7 +83,7 @@ async def _search_only(services: Services, user: User, question: str) -> AsyncIt
     event.output, event.hits, event.duration_ms = result.for_trace, result.hits, recorder.latency_ms()
     recorder.add(event)
     yield "step_done", shown_event(event)
-    final = Answer("search_only")
+    final = Answer("search_only", notes=(why,))
     async with services.database.reading_as(user) as connection:
         totals = await recorder.save(connection, final)
     yield "answer", {**final.as_dict(), "run_id": str(recorder.id), "totals": totals}
@@ -103,7 +107,7 @@ def shown_event(event: Event) -> dict[str, Any]:
                 "title": hit.title,
                 "heading": hit.heading,
                 "effective_from": hit.effective_from.isoformat(),
-                "current": hit.effective_to is None,
+                "current": hit.current,
                 "snippet": hit.body[:220],
             }
             for hit in event.hits
