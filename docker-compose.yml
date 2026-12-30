@@ -1,20 +1,70 @@
+# `docker compose up` runs everything: http://localhost:3000
+# With no OPENAI_API_KEY it serves recorded answers and keyword search.
+name: handbook
+
+x-backend: &backend
+  build: ./backend
+  image: handbook-backend
+  environment: &backend-env
+    OWNER_DATABASE_URL: postgresql://rag:rag@postgres:5432/handbook
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    SESSION_SECRET: ${SESSION_SECRET:-local-development-only-change-me-please}
+    DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-2.00}
+  volumes:
+    - ./corpus:/srv/corpus:ro
+    - ./evals:/srv/evals:ro
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: rag-postgres
     environment:
       POSTGRES_USER: rag
       POSTGRES_PASSWORD: rag
-      POSTGRES_DB: rag
+      POSTGRES_DB: handbook
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
-      - rag_pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      test: ["CMD-SHELL", "pg_isready -U rag -d handbook"]
       interval: 1s
       timeout: 3s
-      retries: 5
+      retries: 30
+
+  setup:
+    <<: *backend
+    command: python -m app.cli setup
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  worker:
+    <<: *backend
+    command: python -m app.ingest.worker
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  web:
+    build: ./frontend
+    image: handbook-web
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api: { condition: service_healthy }
 
 volumes:
-  rag_pgdata:
+  pgdata:

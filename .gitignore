@@ -17,3 +17,8 @@ dist/
 # Personal reference files (kept locally, never published)
 production_rag_guide.md
 Multi-Agent-SystemDiagram.png
+
+# Local caches and run files
+.cache/
+.scratch/
+.DS_Store
