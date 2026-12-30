@@ -14,6 +14,33 @@
   background: var(--sheet);
 }
 
+/* A page grows out of its sheet on the shelf, and goes back to it. Nothing else on the screen moves.
+   The sheet is tiny, so its picture is only shown while the shape is still small. */
+@media (min-width: 1101px) {
+  .desk.has-page {
+    view-transition-name: page;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+}
+::view-transition-group(page) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(page),
+::view-transition-new(page) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: 90ms;
+}
+[data-page-motion="close"]::view-transition-old(page),
+[data-page-motion="close"]::view-transition-new(page) {
+  animation-delay: 170ms;
+}
+
 .library {
   display: flex;
   flex-direction: column;
@@ -63,6 +90,16 @@
     background-color var(--slow) var(--ease),
     border-color var(--slow) var(--ease),
     transform var(--slow) var(--ease);
+}
+/* When the person changes, the sheets they can open are dealt onto the shelves. */
+.dealing button.sheet {
+  animation: deal var(--slow) var(--ease) calc(var(--n) * 12ms) backwards;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.86);
+  }
 }
 button.sheet:hover:not(:disabled) {
   border-color: var(--accent);
@@ -123,6 +160,12 @@ button.sheet.cited:hover {
 /* A handbook page */
 .reader {
   padding: var(--s5) var(--gutter) var(--s7);
+}
+@media (min-width: 1600px) {
+  .desk .reader {
+    width: min(100%, 44rem);
+    margin-inline: auto;
+  }
 }
 .reader > header {
   display: flex;
@@ -227,6 +270,7 @@ button.sheet.cited:hover {
 @keyframes draw {
   from {
     background-size: 0 100%;
+    color: inherit; /* the words stay readable until the marker reaches them */
   }
 }
 

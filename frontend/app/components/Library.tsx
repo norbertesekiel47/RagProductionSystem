@@ -14,20 +14,31 @@ interface Props {
   onOpen: (page: PageSummary) => void;
 }
 
+interface Loaded {
+  user: string;
+  pages: PageSummary[];
+  /** True the first time this person's pages are laid out. */
+  fresh: boolean;
+}
+
+/** Kept while a page is open, so that the shelf is back at once when it closes. */
+let last: Loaded | null = null;
+
 /** Every current page as a small sheet. The ones this person can't open are drawn as blanks. */
 export function Library({ read, cited, onOpen }: Props) {
   const { session } = useSession();
   const user = session?.user;
-  const [loaded, setLoaded] = useState<{ user: string; pages: PageSummary[] } | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(() => last && { ...last, fresh: false });
   const [named, setNamed] = useState<PageSummary | null>(null);
 
   useEffect(() => {
     if (!user) return;
     let left = false;
-    api<{ documents: PageSummary[] }>("/documents").then(
-      ({ documents }) => !left && setLoaded({ user: user.id, pages: documents.filter((page) => page.current) }),
-      () => undefined,
-    );
+    api<{ documents: PageSummary[] }>("/documents").then(({ documents }) => {
+      if (left) return;
+      last = { user: user.id, pages: documents.filter((page) => page.current), fresh: last?.user !== user.id };
+      setLoaded(last);
+    }, () => undefined);
     return () => {
       left = true;
     };
@@ -47,7 +58,7 @@ export function Library({ read, cited, onOpen }: Props) {
   const open = shelves.reduce((sum, shelf) => sum + (shelf.open ? shelf.pages : 0), 0);
 
   return (
-    <section className="library" aria-label="The library">
+    <section className={`library${loaded?.fresh ? " dealing" : ""}`} aria-label="The library">
       <header>
         <h2>
           {user.name} can open {open} of {all} pages
@@ -73,6 +84,8 @@ export function Library({ read, cited, onOpen }: Props) {
                   <button
                     type="button"
                     className={`sheet${state}`}
+                    data-page={page.id}
+                    style={{ "--n": n } as React.CSSProperties}
                     aria-label={page.title}
                     onClick={() => onOpen(page)}
                     onPointerEnter={() => setNamed(page)}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnswerView, quoteKey } from "./components/AnswerView";
 import { CloseIcon } from "./components/icons";
 import { Library } from "./components/Library";
 import { Reader } from "./components/Reader";
 import { Steps, stepSummary } from "./components/Steps";
 import { api, pagePath } from "./lib/api";
+import { openFromShelf, returnToShelf } from "./lib/pageMorph";
 import { useSession } from "./lib/session";
 import type { Citation, HandbookPage, Mode, PageSummary, Person } from "./lib/types";
 import { useAsk, type Turn } from "./lib/useAsk";
@@ -20,6 +21,8 @@ interface Opened {
 }
 
 const NOBODY = new Set<string>();
+/** How long the quoted page stays lit on the shelf before it opens. */
+const SHELF_MS = 550;
 
 export default function AskPage() {
   const { session, problem, signIn, refresh } = useSession();
@@ -30,15 +33,29 @@ export default function AskPage() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const comparing = useRef(false);
   const shownFor = useRef(0);
+  const opening = useRef(0);
   const turnsList = useRef<HTMLDivElement>(null);
   const user = session?.user ?? null;
   const latest = turns[0];
   const busy = latest?.state === "running";
 
+  const show = useCallback((next: Opened) => {
+    window.clearTimeout(opening.current);
+    openFromShelf(next.page.id, () => setOpened(next));
+  }, []);
+  const openQuote = useCallback(
+    (turn: Turn, citation: Citation) => {
+      const page = turn.pages[citation.document_id];
+      if (page) show({ page, quotes: [citation], key: quoteKey(citation), turn: turn.key });
+    },
+    [show],
+  );
+
   // Changing person is a new sign-in, so the last person's answers go. Asking the same question as someone
   // else is the exception: seeing the two side by side is the point of it.
   const userId = user?.id;
   useEffect(() => {
+    window.clearTimeout(opening.current);
     if (comparing.current) comparing.current = false;
     else {
       clear();
@@ -59,28 +76,33 @@ export default function AskPage() {
     shownFor.current = latest.key;
     void refresh();
     const first = latest.answer?.sentences.flatMap((sentence) => sentence.citations)[0];
-    if (first && window.matchMedia?.("(min-width: 1101px)").matches) openQuote(latest, first);
-  }, [latest, refresh]);
+    if (!first || !window.matchMedia?.("(min-width: 1101px)").matches) return;
+    // First the page lights up on its shelf, then it opens. Whatever the reader does in between wins.
+    opening.current = window.setTimeout(() => openQuote(latest, first), SHELF_MS);
+  }, [latest, refresh, openQuote]);
+  useEffect(() => () => window.clearTimeout(opening.current), []);
 
-  function openQuote(turn: Turn, citation: Citation) {
-    const page = turn.pages[citation.document_id];
-    if (page) setOpened({ page, quotes: [citation], key: quoteKey(citation), turn: turn.key });
+  function close() {
+    window.clearTimeout(opening.current);
+    if (opened) returnToShelf(opened.page.id, () => setOpened(null));
   }
 
   async function openPage(summary: PageSummary) {
     const page = await api<HandbookPage>(`/documents/${pagePath(summary.id)}`).catch(() => null);
-    if (page) setOpened({ page, quotes: [], key: null, turn: null });
+    if (page) show({ page, quotes: [], key: null, turn: null });
   }
 
   function submit(question: string) {
     const text = question.trim();
     if (!user || text.length < 3) return;
+    window.clearTimeout(opening.current);
     setDraft("");
     setOpened(null);
     void start(text, mode, user);
   }
 
   async function askAs(person: Person, turn: Turn) {
+    window.clearTimeout(opening.current);
     comparing.current = person.id !== user?.id;
     await signIn(person.id);
     setOpened(null);
@@ -204,7 +226,7 @@ export default function AskPage() {
       <aside className={`desk${opened ? " has-page" : ""}`} aria-label={opened ? "Source page" : "Library"}>
         {opened ? (
           <>
-            <button type="button" className="desk-close" onClick={() => setOpened(null)}>
+            <button type="button" className="desk-close" onClick={close}>
               <CloseIcon />
               Close the page
             </button>

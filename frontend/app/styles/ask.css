@@ -209,7 +209,9 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
   box-decoration-break: clone;
-  transition: background var(--fast) var(--ease);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
 }
 @media (hover: hover) {
   .claim:hover {

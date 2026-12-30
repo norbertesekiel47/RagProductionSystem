@@ -105,6 +105,31 @@ describe("asking", () => {
     expect(screen.getByText("Verified")).toBeInTheDocument();
   });
 
+  const wide = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.startsWith("(min-width: 1101px)") }));
+
+  it("opens the first quoted page by itself on a wide screen, after showing it on the shelf", async () => {
+    wide();
+    backend();
+    await open();
+    await ask("Is TLS 1.2 fine?");
+    await screen.findByText(/Use TLS 1.3/);
+    expect(screen.getByRole("complementary", { name: "Library" })).toBeInTheDocument();
+    const page = await screen.findByRole("complementary", { name: "Source page" }, { timeout: 2000 });
+    expect(within(page).getByText(QUOTE.quote).tagName).toBe("MARK");
+  });
+
+  it("does not open the last person's page when someone else signs in first", async () => {
+    wide();
+    backend();
+    await open();
+    await ask("Is TLS 1.2 fine?");
+    await screen.findByText(/Use TLS 1.3/);
+    fireEvent.click(screen.getByRole("button", { name: /Noor\s*New hire/ }));
+    await waitFor(() => expect(screen.queryByText(/Use TLS 1.3/)).not.toBeInTheDocument());
+    await act(() => new Promise((done) => setTimeout(done, 800)));
+    expect(screen.queryByRole("complementary", { name: "Source page" })).not.toBeInTheDocument();
+  });
+
   it("asks the same question as someone else and keeps both answers", async () => {
     const asked = backend();
     await open();
