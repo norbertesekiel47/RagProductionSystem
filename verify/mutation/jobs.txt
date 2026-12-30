@@ -1,11 +1,11 @@
 $ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_queue.py
 mutate jobs
 files backend/app/ingest/queue.py, backend/app/ingest/worker.py
-planted 5 edits from the list you wrote.
-killed    5 (1 by a timeout). The check failed on a planted defect.
+planted 6 edits from the list you wrote.
+killed    6 (1 by a timeout). The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     5 of 5 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 4 of 5, 80%.
+score     6 of 6 caught of the defects that ran, 100%. Without the 1 that only ran out of time: 5 of 6, 83.3%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,8 +13,9 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    backend/app/ingest/queue.py:51  edit: a dead worker's job is never picked up. exit 1
-  killed    backend/app/ingest/queue.py:52  edit: two workers can take one job. exit 1
-  killed    backend/app/ingest/queue.py:100  edit: a worker that lost its lease can still finish the job. exit 1
-  killed    backend/app/ingest/queue.py:84  edit: a job that keeps failing is tried for ever. timed out after 240 s
-  killed    backend/app/ingest/worker.py:75  edit: the page is saved even when the job was taken over. exit 1
+  killed    backend/app/ingest/queue.py:59  edit: a dead worker's job is never picked up. exit 1
+  killed    backend/app/ingest/queue.py:60  edit: two workers can take one job. exit 1
+  killed    backend/app/ingest/queue.py:108  edit: a worker that lost its lease can still finish the job. exit 1
+  killed    backend/app/ingest/queue.py:92  edit: a job that keeps failing is tried for ever. timed out after 600 s
+  killed    backend/app/ingest/worker.py:77  edit: the page is saved even when the job was taken over. exit 1
+  killed    backend/app/ingest/worker.py:48  edit: a removal is treated as a page to add. exit 1

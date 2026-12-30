@@ -1,15 +1,15 @@
 # made by 100x verify mutate
-# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_recorded.py
-# defect: backend/app/runs/answer.py:42 edit: questions are asked with no money left
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_recorded.py tests/test_api.py tests/test_budget.py
+# defect: backend/app/runs/answer.py:44 edit: questions are asked with no money left
 # exit: 1
-# digest: a574572b6970ec1b
-FAIL  fallback. a planted defect made the check fail at backend/app/runs/answer.py:42: edit: questions are asked with no money left (exit 1)
-....FF...                                                                [100%]
+# digest: bf951c03eeab6baf
+FAIL  fallback. a planted defect made the check fail at backend/app/runs/answer.py:44: edit: questions are asked with no money left (exit 1)
+....FF................................................x........          [100%]
 =================================== FAILURES ===================================
 _ test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked __
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798627493_98101_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111931a60>, embedder=<tests.fakes.WordEmbedder object at 0x11189e900>)
-install = <function install.<locals>.write at 0x1119077e0>
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632122_76151_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x112149c10>, embedder=<tests.fakes.WordEmbedder object at 0x111f86900>)
+install = <function install.<locals>.write at 0x112197ba0>
 
     async def test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked(
         small: World, install: Install
@@ -24,11 +24,11 @@ E       assert False is True
 
 tests/test_recorded.py:100: AssertionError
 ----------------------------- Captured stdout call -----------------------------
-2026-12-30 02:44:55 [error    ] ask_failed
+2026-12-30 04:02:24 [error    ] ask_failed
 Traceback (most recent call last):
   File "<project>/backend/app/api/ask.py", line 42, in stream
     async for name, data in answer(services, user, body.question, body.mode):
-  File "<project>/backend/app/runs/answer.py", line 58, in answer
+  File "<project>/backend/app/runs/answer.py", line 64, in answer
     async for event in events:
   File "<project>/backend/app/agent/graph.py", line 210, in run_agent
     async for kind, value in _GRAPH.astream(
@@ -54,11 +54,11 @@ Traceback (most recent call last):
     step = script[min(len(seen), len(script) - 1)]
            ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 IndexError: list index out of range
-During task with name 'decide' and id 'd115f854-b424-1d81-a95b-36694f0c2866'
+During task with name 'decide' and id '8383f70a-13a4-1962-3620-e12e67b19b9e'
 ___ test_with_the_budget_spent_and_no_recording_the_search_results_are_shown ___
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798627493_98101_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111931a60>, embedder=<tests.fakes.WordEmbedder object at 0x11189e900>)
-install = <function install.<locals>.write at 0x111953d80>
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632122_76151_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x112149c10>, embedder=<tests.fakes.WordEmbedder object at 0x111f86900>)
+install = <function install.<locals>.write at 0x1121968e0>
 
     async def test_with_the_budget_spent_and_no_recording_the_search_results_are_shown(
         small: World, install: Install
@@ -76,11 +76,11 @@ E         Use -v to get more diff
 
 tests/test_recorded.py:112: AssertionError
 ----------------------------- Captured stdout call -----------------------------
-2026-12-30 02:44:55 [error    ] ask_failed
+2026-12-30 04:02:25 [error    ] ask_failed
 Traceback (most recent call last):
   File "<project>/backend/app/api/ask.py", line 42, in stream
     async for name, data in answer(services, user, body.question, body.mode):
-  File "<project>/backend/app/runs/answer.py", line 58, in answer
+  File "<project>/backend/app/runs/answer.py", line 64, in answer
     async for event in events:
   File "<project>/backend/app/agent/graph.py", line 210, in run_agent
     async for kind, value in _GRAPH.astream(
@@ -106,8 +106,8 @@ Traceback (most recent call last):
     step = script[min(len(seen), len(script) - 1)]
            ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 IndexError: list index out of range
-During task with name 'decide' and id '46aa96e4-6957-b6a2-c010-d005ce2bdc45'
+During task with name 'decide' and id '154f4394-5d7f-faa9-f1c5-5e6f5db4f1cc'
 =========================== short test summary info ============================
 FAILED tests/test_recorded.py::test_with_the_budget_spent_a_recording_is_played_and_the_model_is_not_asked
 FAILED tests/test_recorded.py::test_with_the_budget_spent_and_no_recording_the_search_results_are_shown
-2 failed, 7 passed in 11.77s
+2 failed, 60 passed, 1 xfailed in 108.71s (0:01:48)

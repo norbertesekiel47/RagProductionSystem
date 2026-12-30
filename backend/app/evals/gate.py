@@ -2,6 +2,8 @@
 
 It searches with the vectors that ship in the repo, scores the result, and compares it with the stored
 floor in evals/results/gate.json. Continuous integration fails when a score drops below its floor.
+It uses the development questions only. A change to search is adjusted until this passes, and the held-out
+questions must have no say in that.
 """
 
 from __future__ import annotations
@@ -20,11 +22,11 @@ from app.llm.vectors import Embedder
 from app.retrieval.search import search
 
 PATH = RESULTS / "gate.json"
-SLACK = 0.01  # Rounding, not room for a worse search. One lost question moves recall by about this much.
+SLACK = 0.01  # Rounding, not room for a worse search. One lost question moves recall by 0.025.
 
 
 async def measure(database: Database, embedder: Embedder) -> dict[str, float]:
-    questions = about_today(load_questions())
+    questions = about_today(load_questions("dev"))
     vectors = await embedder.embed([question.question for question in questions])
     ranks = []
     for question, vector in zip(questions, vectors, strict=True):

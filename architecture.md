@@ -40,6 +40,11 @@ What follows from that:
 - **A forgotten filter can't leak.** A search, a tool call, a trace and the MCP server all read through the same policy.
 - **The app can't raise anyone's access.** It says who is asking. It can't say which groups they are in.
 - **Taking a group away works at once.** Groups are read on every request, not stored in the token.
+- **Closing a page closes its past.** When a new version is for fewer people, the older versions close to everyone else on
+  the day it starts. Opening a page to more people doesn't open what it used to say.
+- **Two tabs can't mix people up.** They share one cookie, so each request also names the person its tab shows
+  (`X-Acting-As`). If the cookie belongs to someone else, the API answers 409 and the tab signs its own person in again.
+  The header can only cause a refusal. It never decides what may be read.
 - **Scores don't leak either.** BM25 counts only the pages the person can see, so a score says nothing about hidden ones.
 - **Old answers follow the rule.** A saved run lists the passages it read. If you lose access to one, the run disappears.
 - **A refusal gives nothing away.** The app says the same thing for a page you may not open and a page that doesn't exist.
@@ -97,16 +102,21 @@ the whole question was answered. If something fails, the agent gets one chance t
 `agent/plain.py` is the simple alternative: one search, one answer, the same check. It exists so that the evaluation can
 ask whether the loop is worth its cost.
 
-## Adding a page
+## Adding and removing a page
 
 The admin's upload becomes a row in `jobs`. A worker takes it with `FOR UPDATE SKIP LOCKED` and holds it by a lease that
 it keeps renewing. If the worker dies, the lease runs out and another worker takes the job. The page, its passages and
 the "done" mark are written in one transaction, so a page is never half there or added twice.
 
+Removing goes through the same queue, because only the worker may change pages. It deletes one version, and the version
+before it is in force again. The bundled pages are loaded once for each edition of the set, so one that was removed stays
+removed after a restart.
+
 ## Traces, limits and spending
 
 - **Traces.** Each step of a run is saved with its input, time, tokens and cost, and sent as an OpenTelemetry span if
   `OTLP_ENDPOINT` is set. Page text isn't copied into a trace. The app reads it again under the viewer's own access.
+- **Runs that end early.** If the visitor leaves or the model fails, the steps so far are saved as a run marked "cut off".
 - **Rate limits.** Counted in Postgres for each person at each address, so every copy of the API shares them.
 - **Spending cap.** Before a model call, the most it could cost is reserved from the day's budget in a single `UPDATE`.
   If it doesn't fit, the call isn't made. The app then plays recorded answers or shows search results.
@@ -160,6 +170,12 @@ Format: date, what failed → why → what to do.
 - 2026-12-30 The checker turned down 17% of right answers about a rule that began on December 10 (20 of 120) → it was
   given the day a rule starts but not today's date, so it guessed that the rule had not begun → send the date with the
   evidence (3 of 240 after). The same failure hides in any prompt that compares days.
+- 2026-12-30 A page was restricted, and its old text stayed open to everyone → access was set for each version alone →
+  narrow the older versions when a newer one starts, on that day and not only when it is added.
+- 2026-12-30 With two tabs open as two people, one tab asked as the other's person → a cookie belongs to the browser, not
+  to a tab → send the person the tab shows with each request, and refuse when it isn't the cookie's.
+- 2026-12-30 The retrieval gate scored held-out questions → it loaded every question → anything that a change is adjusted
+  to must load the development questions only.
 
 ## Where things are
 

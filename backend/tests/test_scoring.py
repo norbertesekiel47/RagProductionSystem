@@ -68,6 +68,19 @@ def test_the_gate_stops_a_drop_and_a_missing_score() -> None:
     assert len(gate.compare({"recall": 0.9}, floor)) == 1
 
 
+async def test_the_gate_never_searches_for_a_held_out_question(corpus: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked = []
+
+    async def nothing(connection: Any, query: str, vector: Any, **options: Any) -> list[Any]:
+        asked.append(query)
+        return []
+
+    monkeypatch.setattr(gate, "search", nothing)
+    await gate.measure(corpus.database, corpus.embedder)
+    assert not {question.question for question in load_questions("test")} & set(asked)
+    assert {question.question for question in load_questions("dev")} & set(asked)
+
+
 def test_the_judge_is_tested_with_answers_that_really_are_wrong() -> None:
     cases = calibrate.build_cases(QUESTIONS)
     changed = [case for case in cases if case.kind.startswith("a changed number")]

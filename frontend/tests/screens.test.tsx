@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -8,16 +8,16 @@ import PagePage from "@/app/pages/[...id]/page";
 import PagesPage from "@/app/pages/page";
 import RunPage from "@/app/runs/[id]/page";
 
-const route = vi.hoisted(() => ({ params: {} as Record<string, string | string[]> }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/", useParams: () => route.params }));
+const route = vi.hoisted(() => ({ params: {} as Record<string, string | string[]>, router: { push: vi.fn() } }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useParams: () => route.params, useRouter: () => route.router }));
 
 const ADMIN = { id: "admin", name: "Ada", title: "Knowledge admin", groups: ["everyone"], is_admin: true };
 
 function open(page: ReactNode, params: typeof route.params, answers: Record<string, unknown>, over = {}) {
   route.params = params;
   const session = { user: ADMIN, people: [ADMIN], live: true, budget: { spent_usd: 0, cap_usd: 2 }, public: false, library: [], ...over };
-  vi.stubGlobal("fetch", async (url: string) => {
-    const body = { "/api/session": session, ...answers }[url];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const body = { "/api/session": session, ...answers }[init?.method === "DELETE" ? `DELETE ${url}` : url];
     return body ? Response.json(body) : new Response('{"error":"Not found."}', { status: 404 });
   });
   render(<SessionProvider>{page}</SessionProvider>);
@@ -49,6 +49,42 @@ describe("a handbook page", () => {
     for (const link of links) {
       const target = document.getElementById(link.getAttribute("href")!.slice(1));
       expect(target).toHaveTextContent(link.textContent);
+    }
+  });
+
+  it("is removed by the admin after a second click, and says what happens to the older version", async () => {
+    const at = "/api/documents/leave%402026-01-01";
+    const job = { id: "j1", document_id: page.id, removal: true, status: "running", error: null as string | null };
+    const answers = { [at]: page, [`DELETE ${at}`]: { job_id: "j1" }, "/api/jobs": { jobs: [job] } };
+    open(<PagePage />, { id: [page.id] }, answers);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove this version" }));
+    expect(screen.getByText(/The version from 1 Jan 2025 will be in force again/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
+    expect(await screen.findByRole("button", { name: "Removing…" })).toBeDisabled();
+    expect(route.router.push).not.toHaveBeenCalled();
+    job.status = "done";
+    await waitFor(() => expect(route.router.push).toHaveBeenCalledWith("/pages"), { timeout: 2000 });
+  });
+
+  it("says why it could not be removed", async () => {
+    const at = "/api/documents/leave%402026-01-01";
+    const failed = { id: "j1", document_id: page.id, removal: true, status: "failed", error: "the database is away" };
+    const alone = { ...page, versions: page.versions.slice(1) };
+    const answers = { [at]: alone, [`DELETE ${at}`]: { job_id: "j1" }, "/api/jobs": { jobs: [failed] } };
+    open(<PagePage />, { id: [page.id] }, answers);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove this page" }));
+    expect(screen.getByText(/Nobody will find it any more/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remove it" }));
+    expect(await screen.findByText(/It could not be removed: the database is away/, {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove it" })).toBeEnabled();
+  });
+
+  it("can't be removed by anyone else, or in the public demo", async () => {
+    for (const over of [{ user: { ...ADMIN, is_admin: false } }, { public: true }]) {
+      open(<PagePage />, { id: [page.id] }, { "/api/documents/leave%402026-01-01": page }, over);
+      await screen.findByRole("navigation", { name: "On this page" });
+      expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
+      cleanup();
     }
   });
 

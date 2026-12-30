@@ -7,15 +7,18 @@ import { Changes } from "../../components/changes/Changes";
 import { BackIcon } from "../../components/icons";
 import { sectionId } from "../../components/PageText";
 import { Reader } from "../../components/Reader";
+import { RemovePage } from "../../components/RemovePage";
 import { pagePath } from "../../lib/api";
 import { day } from "../../lib/format";
 import { parsePage } from "../../lib/markdown";
+import { useSession } from "../../lib/session";
 import type { HandbookPage } from "../../lib/types";
 import { useApi } from "../../lib/useApi";
 import { useStartAtTop } from "../../lib/useStartAtTop";
 
 export default function PagePage() {
   const { id } = useParams<{ id: string[] }>();
+  const { session } = useSession();
   const documentId = id.map(decodeURIComponent).join("/");
   useStartAtTop(documentId);
   const { data: page, problem } = useApi<HandbookPage>(`/documents/${pagePath(documentId)}`);
@@ -70,6 +73,7 @@ export default function PagePage() {
           )}
         </div>
       )}
+      {page && session?.user?.is_admin && !session.public && <RemovePage key={page.id} page={page} />}
     </div>
   );
 }

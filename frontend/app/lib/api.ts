@@ -12,6 +12,36 @@ export class ApiError extends Error {
   }
 }
 
+// Tabs of one browser share the sign-in cookie, so another tab can change who is signed in. Each call says
+// who this tab shows, and the server refuses it when the cookie is someone else's.
+let person = "";
+export const actAs = (id: string) => {
+  person = id;
+};
+const TRIES = 3;
+
+async function send(path: string, init: RequestInit): Promise<Response> {
+  const call = () =>
+    fetch(`/api${path}`, { ...init, headers: { ...init.headers, ...(person && { "X-Acting-As": person }) }, cache: "no-store" });
+  let response = await call();
+  // Signing in is only picking a person, so this tab can do it again: another tab changed it, or it ran out.
+  for (let n = 1; n < TRIES && person && (response.status === 409 || response.status === 401); n += 1) {
+    await signIn(person);
+    response = await call();
+  }
+  return response;
+}
+
+export async function signIn(id: string): Promise<void> {
+  const response = await fetch("/api/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: id }),
+  });
+  if (!response.ok) throw await failure(response);
+  actAs(id);
+}
+
 async function failure(response: Response): Promise<ApiError> {
   let message = "The server did not answer properly. Please try again.";
   try {
@@ -24,12 +54,11 @@ async function failure(response: Response): Promise<ApiError> {
 }
 
 export async function api<T>(path: string, init?: { method?: string; body?: unknown; signal?: AbortSignal }): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(path, {
     method: init?.method ?? "GET",
     headers: init?.body === undefined ? undefined : { "Content-Type": "application/json" },
     body: init?.body === undefined ? undefined : JSON.stringify(init.body),
     signal: init?.signal,
-    cache: "no-store",
   });
   if (!response.ok) throw await failure(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
@@ -78,7 +107,7 @@ function parseEvent(text: string): AskEvent | null {
 }
 
 export async function* ask(question: string, mode: Mode, signal: AbortSignal): AsyncGenerator<AskEvent> {
-  const response = await fetch("/api/ask", {
+  const response = await send("/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, mode }),

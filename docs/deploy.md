@@ -51,7 +51,7 @@ letters and digits, because the password goes into an address.
 |---|---|---|
 | `SESSION_SECRET` | a long random value | It signs the tokens. Anyone who knows it can sign in as anyone, and the default is in this repository. |
 | `SECURE_COOKIES` | `true` | The cookie is then sent over https only. With this on, the API refuses to start with the default secret. |
-| `PUBLIC_DEMO` | `true` | Every visitor can sign in as the knowledge admin. This stops them from adding pages, and tells them that other visitors can see their questions. |
+| `PUBLIC_DEMO` | `true` | Every visitor can sign in as the knowledge admin. This stops them from adding or removing pages, and tells them that other visitors can see their questions. |
 | `TRUST_FORWARDED_FOR` | `true` only behind your own proxy | See below. |
 | `DAILY_BUDGET_USD` | what you can afford to lose every day | A call that would pass it is refused before it is sent. Set a limit in your OpenAI account too. |
 | `QUESTIONS_PER_MINUTE`, `QUESTIONS_PER_DAY` | 6 and 60 | Counted for each demo person at each address. |

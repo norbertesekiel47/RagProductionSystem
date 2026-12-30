@@ -12,6 +12,9 @@ from app.core.settings import settings
 from app.core.users import User
 from app.services import Services
 
+# Tabs of one browser share the sign-in cookie. A tab says who it shows, so that it never gets another person's pages.
+ACTING_AS = "x-acting-as"
+
 
 def services(request: Request) -> Services:
     found: Services = request.app.state.services
@@ -24,6 +27,9 @@ async def maybe_user(request: Request) -> User | None:
     user_id = user_id_from(token) if token else None
     if user_id is None:
         return None
+    acting_as = request.headers.get(ACTING_AS)
+    if acting_as is not None and acting_as != user_id:
+        raise HTTPException(409, "Someone else has signed in from another tab.")
     async with services(request).database.anonymous() as connection:
         return await load_user(connection, user_id)
 

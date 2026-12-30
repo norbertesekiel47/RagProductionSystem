@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-GROUPS = ("everyone", "people", "finance", "engineering", "security", "support")
+EVERYONE = "everyone"
+GROUPS = (EVERYONE, "people", "finance", "engineering", "security", "support")
+ADMIN_ONLY = "admin"  # held by the admin alone, and not one a page can be added to
 
 
 @dataclass(frozen=True)

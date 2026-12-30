@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const PASSED_ON = ["content-type", "cookie", "authorization", "x-forwarded-for", "accept"];
+const PASSED_ON = ["content-type", "cookie", "authorization", "x-forwarded-for", "x-acting-as", "accept"];
 const PASSED_BACK = ["content-type", "set-cookie", "cache-control", "x-accel-buffering"];
 
 function pick(from: Headers, names: string[]): Headers {

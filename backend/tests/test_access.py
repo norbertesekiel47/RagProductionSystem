@@ -92,11 +92,12 @@ async def test_only_the_admin_reaches_jobs_uploads_and_graded_answers(
         replies = [
             await client.get("/api/jobs"),
             await client.post("/api/documents", json=new_page),
+            await client.delete(f"/api/documents/{min(allowed(person))}"),
             await client.get("/api/results/questions"),
         ]
     async with corpus.client("admin") as client:
         graded = (await client.get("/api/results/questions")).json()
-    assert [reply.status_code for reply in replies] == [403, 403, 403]
+    assert [reply.status_code for reply in replies] == [403, 403, 403, 403]
     assert leaks(person, [reply.json() for reply in replies]) == []
     assert leaks(person, graded) != []
     assert corpus.sql("SELECT count(*) FROM jobs") == [(0,)]

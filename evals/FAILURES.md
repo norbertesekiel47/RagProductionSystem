@@ -63,6 +63,10 @@ plain keyword search finds those anyway.
 
 **Fix:** also look up each name inside a sentence. With the step off, that score now drops from 87% to 28%, and the gate fails.
 
+A reviewer found a second fault later: the gate scored the held-out questions too, so a change adjusted until the gate
+passed would have been adjusted to them. It now uses the development questions only. The four faults and a fifth were
+planted again, and it catches all five.
+
 ### 6. The first version looked worse than it is
 
 The original system gives its agents 15 to 20 seconds and then refuses. It was being measured while other work kept the

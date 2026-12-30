@@ -1,11 +1,11 @@
-$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_store.py tests/test_access_changes.py
+$ cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_store.py tests/test_access_changes.py tests/test_retention.py
 mutate pages
-files backend/app/ingest/store.py, backend/migrations/versions/0001_init.sql
-planted 4 edits from the list you wrote.
-killed    4. The check failed on a planted defect.
+files backend/app/ingest/store.py, backend/migrations/versions/0001_init.sql, backend/app/ingest/worker.py
+planted 11 edits from the list you wrote.
+killed    11. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     4 of 4 caught of the defects that ran, 100%.
+score     11 of 11 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -13,7 +13,14 @@ Edits are single and come from a fixed list, so a defect that needs two is not m
 The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
 
 every defect
-  killed    backend/app/ingest/store.py:122  edit: the older version is never closed. exit 1
-  killed    backend/app/ingest/store.py:136  edit: an older version added late becomes a second current one. exit 1
-  killed    backend/app/ingest/store.py:110  edit: a change of access is ignored when the text is the same. exit 1
+  killed    backend/app/ingest/store.py:186  edit: the older version is never closed. exit 1
+  killed    backend/app/ingest/store.py:200  edit: an older version added late becomes a second current one. exit 1
+  killed    backend/app/ingest/store.py:174  edit: a change of access is ignored when the text is the same. exit 1
   killed    backend/migrations/versions/0001_init.sql:77  edit: keyword rows get their own groups, not those of the page. exit 1
+  killed    backend/app/ingest/store.py:206  edit: closing a page leaves its older versions open. exit 1
+  killed    backend/app/ingest/store.py:102  edit: an old version that was open to all is closed to all instead of to the new readers. exit 1
+  killed    backend/app/ingest/store.py:104  edit: with no reader in common the old version stays open. exit 1
+  killed    backend/app/ingest/store.py:115  edit: a version that has not started yet closes the one in force. exit 1
+  killed    backend/app/ingest/store.py:137  edit: after a removal no version is in force. exit 1
+  killed    backend/app/ingest/store.py:92  edit: two passages with one id. exit 1
+  killed    backend/app/ingest/worker.py:133  edit: a version added ahead of time never closes the older ones. exit 1

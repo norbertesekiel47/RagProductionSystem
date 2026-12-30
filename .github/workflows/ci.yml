@@ -41,7 +41,7 @@ jobs:
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync mypy
-      - run: uv run --no-sync pytest
+      - run: uv run --no-sync pytest -n auto
 
   data:
     name: Handbook pages and questions

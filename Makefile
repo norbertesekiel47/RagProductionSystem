@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup dev dev-api dev-worker dev-web test lint gate ablation scale eval redteam up down
+.PHONY: help setup dev dev-api dev-worker dev-web test lint gate ablation scale eval reproduce redteam up down
 
 UV := uv run --frozen
 # For `make eval`: the name of the results file, and which questions to answer.
@@ -36,7 +36,7 @@ dev-web:
 test: ## Run every test, and check the pages and questions. Needs Postgres, not an API key
 	python3 corpus/build.py --check
 	python3 evals/validate.py
-	cd backend && $(UV) pytest
+	cd backend && $(UV) pytest -n auto
 	cd frontend && npx vitest run
 
 lint: ## Check style and types
@@ -59,6 +59,13 @@ redteam: ## Attack the agent. Needs an API key and spends about 5 cents
 
 eval: ## Answer and grade the questions. Needs an API key and SPENDS MONEY. NAME=... SPLIT=dev|test
 	cd backend && $(UV) python -m app.evals run $(NAME) --split $(SPLIT)
+
+reproduce: ## Answer the 81 held-out questions seven times, as the README did, and replace its results and tables. About 80 cents
+	cd backend && for n in 1 2 3; do \
+	  $(UV) python -m app.evals run test-agent-$$n --split test && \
+	  $(UV) python -m app.evals run test-plain-$$n --split test --mode plain || exit 1; done
+	cd backend && $(UV) python -m app.evals run test-agent-gpt-4o-mini --split test --model gpt-4o-mini
+	cd backend && $(UV) python -m app.evals report
 
 up: ## Build and run everything in Docker: http://localhost:3000
 	docker compose up --build

@@ -1,4 +1,5 @@
-"""Old questions are deleted by the worker, once a day, whether or not there are pages to ingest."""
+"""What the worker does by the calendar, whether or not there are pages to ingest: old questions are deleted,
+and older versions close when a stricter one starts."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import pytest
 
 from app.core.settings import settings
 from app.ingest.worker import Worker
+from tests.pages import page
 from tests.world import World
 
 
@@ -78,3 +80,31 @@ async def test_a_failed_clean_up_does_not_stop_the_worker(empty: World, monkeypa
     old = add_run(empty, settings.keep_runs_days + 1)
     await work_until(empty)
     assert kept(empty) == {old}
+
+
+async def test_the_worker_closes_history_when_a_stricter_version_starts(empty: World) -> None:
+    await empty.add(
+        page("cards", "The limit is 500 euros."),
+        page("cards", "The limit is 900 euros.", day="2026-01-01", groups=("finance",)),
+    )
+    # As it is when the new version was added before its first day, and that day has come.
+    empty.sql("UPDATE documents SET groups = '{everyone}' WHERE effective_from < '2026-01-01'")
+    await work_until(empty)
+    assert empty.sql("SELECT DISTINCT groups FROM chunks") == [(["finance"],)]
+
+
+async def test_history_that_could_not_be_closed_is_tried_again(empty: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    done, tries = asyncio.Event(), 0
+
+    async def works_the_third_time(*_: object) -> int:
+        nonlocal tries
+        tries += 1
+        if tries < 3:
+            raise RuntimeError("the table is locked")
+        done.set()
+        return 0
+
+    monkeypatch.setattr("app.ingest.worker.narrow_history", works_the_third_time)
+    await work_until(empty, done)
+    await asyncio.sleep(0.05)
+    assert tries == 3

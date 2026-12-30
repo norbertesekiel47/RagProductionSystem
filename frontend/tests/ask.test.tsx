@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Nav from "@/app/components/Nav";
 import AskPage from "@/app/page";
@@ -128,6 +128,27 @@ describe("asking", () => {
     await waitFor(() => expect(screen.queryByText(/Use TLS 1.3/)).not.toBeInTheDocument());
     await act(() => new Promise((done) => setTimeout(done, 800)));
     expect(screen.queryByRole("complementary", { name: "Source page" })).not.toBeInTheDocument();
+  });
+
+  it("is not stopped by the second click of a double click", async () => {
+    backend();
+    await open();
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: "Is TLS 1.2 fine?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }), { detail: 2 });
+    expect(await screen.findByText(/Use TLS 1.3/)).toBeInTheDocument();
+    expect(screen.queryByText("You stopped this one.")).not.toBeInTheDocument();
+  });
+
+  it("is still the same person after the tab is loaded again", async () => {
+    backend();
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: /Noor\s*New hire/ }));
+    await screen.findByPlaceholderText("What does Noor want to know?");
+    cleanup();
+    backend(); // signed in as Seo, as another tab left it
+    await open();
+    expect(screen.getByPlaceholderText("What does Noor want to know?")).toBeInTheDocument();
   });
 
   it("asks the same question as someone else and keeps both answers", async () => {

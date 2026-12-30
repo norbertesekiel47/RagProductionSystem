@@ -5,6 +5,7 @@ const GROUP_NAMES: Record<string, string> = {
   people: "People",
   support: "Support",
   finance: "Finance",
+  admin: "Admin only",
 };
 
 export const groupName = (group: string) => GROUP_NAMES[group] ?? group;

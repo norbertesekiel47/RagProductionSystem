@@ -61,7 +61,7 @@ export interface Sentence {
   problems: string[];
 }
 
-export type Status = "verified" | "unverified" | "not_found" | "stopped" | "search_only";
+export type Status = "verified" | "unverified" | "not_found" | "stopped" | "cut_off" | "search_only";
 export type Mode = "agent" | "plain" | "search";
 
 export interface Answer {
@@ -128,6 +128,7 @@ export interface HandbookPage {
 export interface Job {
   id: string;
   label: string;
+  removal: boolean;
   status: string;
   stage: string;
   attempts: number;

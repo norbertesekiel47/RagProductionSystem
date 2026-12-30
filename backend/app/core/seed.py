@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 from datetime import date
 from typing import Any
 
 import psycopg
 
-from app.core.db import make_pool, one
+from app.core.db import make_pool
 from app.core.settings import ROOT, settings
 from app.ingest.store import NewDocument, embedding_text, prepare, save
 from app.llm.vectors import Embedder
@@ -17,8 +18,11 @@ from app.llm.vectors import Embedder
 CORPUS = ROOT / "corpus"
 
 
+MANIFEST = CORPUS / "manifest.json"
+
+
 def bundled_documents() -> list[NewDocument]:
-    manifest: list[dict[str, Any]] = json.loads((CORPUS / "manifest.json").read_text())
+    manifest: list[dict[str, Any]] = json.loads(MANIFEST.read_text())
     return [
         NewDocument(
             source=entry["source"].lower(),
@@ -52,13 +56,17 @@ async def seed(embedder: Embedder) -> tuple[int, list[str]]:
     # Fresh statistics, so the planner picks the indexes from the first query. Only the owner may do this.
     with psycopg.connect(settings.owner_database_url, autocommit=True) as owner:
         owner.execute("VACUUM ANALYZE documents, chunks, chunk_terms")
+        owner.execute("INSERT INTO loaded_corpora (sha256) VALUES (%s) ON CONFLICT DO NOTHING", (_manifest_hash(),))
     return sum(counts), texts
 
 
-async def seeded() -> bool:
-    pool = make_pool(settings.worker_database_url, size=1)
-    await pool.open(wait=True, timeout=30)
-    async with pool.connection() as connection:
-        row = await one(connection, "SELECT count(*) AS n FROM documents")
-    await pool.close()
-    return bool(row and row["n"] >= len(bundled_documents()))
+def seeded() -> bool:
+    """True once these bundled pages were loaded to the end, whatever the admin has added or removed since."""
+    with psycopg.connect(settings.owner_database_url) as owner:
+        found = owner.execute("SELECT 1 FROM loaded_corpora WHERE sha256 = %s", (_manifest_hash(),)).fetchone()
+    return found is not None
+
+
+def _manifest_hash() -> str:
+    """The manifest holds the hash of every page, so this changes when any page does."""
+    return hashlib.sha256(MANIFEST.read_bytes()).hexdigest()

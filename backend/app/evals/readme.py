@@ -85,7 +85,7 @@ def _kinds(results: Results) -> str:
         [name, str(summary["categories"][key]), *(f"{systems[system][key]:.0%}" for system in shown)]
         for key, name in KINDS.items()
     ]
-    return _table(["Kind of question", "Questions", "First version", "Plain", "Agent"], body)
+    return _table(["Kind of question", "Questions", "First version, same model", "Plain", "Agent"], body)
 
 
 def _retrieval(results: Results) -> str:

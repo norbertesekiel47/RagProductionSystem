@@ -4,13 +4,25 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import psycopg
 import pytest
 
-from app.ingest.store import MAX_CHARS, DocumentError, NewDocument, prepare, save
+from app.core import seed
+from app.core.settings import settings
+from app.ingest.store import (
+    MAX_CHARS,
+    DocumentError,
+    NewDocument,
+    chunk_id,
+    narrow_history,
+    narrowed,
+    prepare,
+    remove,
+    save,
+)
 from app.llm.vectors import Vector
 from tests.fakes import WordEmbedder
 from tests.pages import LEAVE_2024, LEAVE_2025, page
@@ -105,6 +117,116 @@ async def test_the_same_page_gets_the_same_ids_every_time(empty: World) -> None:
     empty.sql("DELETE FROM documents")
     await empty.add(LEAVE_2025)
     assert empty.sql("SELECT id FROM chunks ORDER BY ordinal") == first
+
+
+async def test_a_short_id_that_is_taken_becomes_a_longer_one(empty: World) -> None:
+    """At 8 characters, two of 50,000 passages share an id about one time in four."""
+    first = (await prepare(LEAVE_2025, empty.embedder)).passages[0]
+    short = chunk_id(LEAVE_2025, 0, first)
+    await empty.add(page("cards", "The limit is 500 euros."))
+    empty.sql("DELETE FROM chunk_terms")
+    empty.sql("UPDATE chunks SET id = %s", [short])
+    await empty.add(LEAVE_2025)
+    ids = [
+        found
+        for (found,) in empty.sql("SELECT id FROM chunks WHERE document_id = %s ORDER BY ordinal", [LEAVE_2025.id])
+    ]
+    assert ids[0] == chunk_id(LEAVE_2025, 0, first, length=32)
+    assert [len(found) for found in ids[1:]] == [8] * (len(ids) - 1)
+    assert empty.sql("SELECT count(*) FROM chunks WHERE id = %s", [short]) == [(1,)]
+
+
+# ---------------------------------------------------------------- who may open an older version
+
+
+@pytest.mark.parametrize(
+    ("older", "newer", "expected"),
+    [
+        (["everyone"], ["everyone"], ["everyone"]),
+        (["everyone"], ["security"], ["security"]),
+        (["security"], ["everyone"], ["security"]),
+        (["finance", "security"], ["security", "people"], ["security"]),
+        (["support"], ["security"], ["admin"]),
+        (["everyone"], ["admin"], ["admin"]),
+    ],
+)
+def test_an_older_version_is_open_to_no_more_people_than_the_next(
+    older: list[str], newer: list[str], expected: list[str]
+) -> None:
+    assert narrowed(older, newer) == expected
+
+
+def groups_by_day(world: World) -> dict[str, list[str]]:
+    return {day.isoformat(): groups for day, groups in world.sql("SELECT effective_from, groups FROM documents")}
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0), (1, 2, 0)])
+async def test_closing_a_page_closes_its_history_whatever_the_order(empty: World, order: tuple[int, ...]) -> None:
+    versions = [
+        page("cards", "The limit is 500 euros.", day="2024-01-01"),
+        page("cards", "The limit is 900 euros.", day="2025-01-01", groups=("finance",)),
+        page("cards", "The limit is 700 euros.", day="2026-01-01"),
+    ]
+    await empty.add(*(versions[n] for n in order))
+    assert groups_by_day(empty) == {
+        "2024-01-01": ["finance"], "2025-01-01": ["finance"], "2026-01-01": ["everyone"],
+    }  # fmt: skip
+    assert empty.sql("SELECT DISTINCT groups FROM chunk_terms ORDER BY 1") == [(["everyone"],), (["finance"],)]
+
+
+async def test_a_version_that_has_not_started_closes_nothing_yet(empty: World) -> None:
+    starts = date.today() + timedelta(days=3)
+    await empty.add(
+        page("cards", "The limit is 500 euros."),
+        page("cards", "The limit is 900 euros.", day=starts.isoformat(), groups=("finance",)),
+    )
+    assert groups_by_day(empty) == {"2025-01-01": ["everyone"], starts.isoformat(): ["finance"]}
+    async with empty.workers.connection() as connection:
+        assert await narrow_history(connection, starts - timedelta(days=1)) == 0
+        assert await narrow_history(connection, starts) == 1
+    assert groups_by_day(empty)["2025-01-01"] == ["finance"]
+
+
+# ---------------------------------------------------------------- removing
+
+
+async def take_away(world: World, document_id: str) -> bool:
+    async with world.workers.connection() as connection, connection.transaction():
+        return bool((await remove(connection, document_id))["changed"])
+
+
+async def test_removing_a_version_gives_its_days_to_the_one_before(empty: World) -> None:
+    middle = page("leave", "Every team member gets 22 days.", day="2024-09-01")
+    await empty.add(LEAVE_2024, middle, LEAVE_2025)
+    assert await take_away(empty, middle.id)
+    assert periods(empty) == [("2024-01-01", "2025-06-01"), ("2025-06-01", None)]
+    assert await take_away(empty, LEAVE_2025.id)
+    assert periods(empty) == [("2024-01-01", None)]
+    assert empty.sql("SELECT DISTINCT document_id, effective_to FROM chunks") == [(LEAVE_2024.id, None)]
+
+
+async def test_a_removed_page_leaves_nothing_behind(empty: World) -> None:
+    await empty.add(LEAVE_2025)
+    assert await take_away(empty, LEAVE_2025.id)
+    assert everything(empty) == [[], [], []]
+    assert not await take_away(empty, LEAVE_2025.id), "there is nothing left to remove"
+
+
+async def test_removing_a_closed_version_does_not_open_the_one_before(empty: World) -> None:
+    newer = page("cards", "The limit is 900 euros.", day="2026-01-01", groups=("finance",))
+    await empty.add(page("cards", "The limit is 500 euros."), newer)
+    assert await take_away(empty, newer.id)
+    assert groups_by_day(empty) == {"2025-01-01": ["finance"]}
+
+
+async def test_bundled_pages_are_loaded_once_and_do_not_come_back(
+    empty: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "owner_database_url", empty.url)
+    assert not seed.seeded()
+    empty.sql("INSERT INTO loaded_corpora (sha256) VALUES (%s)", [seed._manifest_hash()])
+    assert seed.seeded(), "with no page there at all, because the admin removed them"
+    empty.sql("DELETE FROM loaded_corpora")
 
 
 @pytest.mark.parametrize(

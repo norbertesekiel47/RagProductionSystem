@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 import structlog
+from anyio import CancelScope
 
 from app.agent.answer import Answer
 from app.agent.events import Event
@@ -29,6 +30,7 @@ Message = tuple[str, dict[str, Any]]
 # Five times what the dearest question in the evaluation cost. With less than this left, no answer is started.
 ROOM_FOR_ONE = Decimal("0.01")
 NO_KEY = "No API key is set."
+LEFT = "The person stopped it, or left."
 SPENT = "Today's demo budget is used up. It resets at midnight UTC."
 PROBLEMS = {
     BudgetSpentError: SPENT,
@@ -54,6 +56,10 @@ async def answer(services: Services, user: User, question: str, mode: Mode) -> A
         return
     yield "run", {"id": str(recorder.id), "recorded": stored is not None, "mode": mode}
 
+    async def save(final: Answer) -> dict[str, Any]:
+        async with services.database.reading_as(user) as connection:
+            return await recorder.save(connection, final, recorded=stored is not None)
+
     result = Answer("stopped")
     try:
         async with asyncio.timeout(settings.agent_max_seconds):
@@ -67,10 +73,16 @@ async def answer(services: Services, user: User, question: str, mode: Mode) -> A
         log.warning("run_timed_out", run=str(recorder.id))
     except (BudgetSpentError, ModelError) as error:
         log.warning("run_failed", run=str(recorder.id), error=str(error))
+        if any(not step.error for step in recorder.steps):  # A run that got nowhere is not worth a row.
+            await save(Answer("cut_off", notes=(PROBLEMS[type(error)],)))
         yield "error", {"message": PROBLEMS[type(error)]}
         return
-    async with services.database.reading_as(user) as connection:
-        totals = await recorder.save(connection, result, recorded=stored is not None)
+    except (asyncio.CancelledError, GeneratorExit):
+        # The steps so far were paid for, so they belong in the list of runs. Leaving cancels every later wait.
+        with CancelScope(shield=True):
+            await save(Answer("cut_off", notes=(LEFT,)))
+        raise
+    totals = await save(result)
     yield "answer", {**result.as_dict(), "run_id": str(recorder.id), "totals": totals}
 
 

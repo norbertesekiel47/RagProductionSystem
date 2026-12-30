@@ -1,11 +1,11 @@
 $ cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/api.test.ts
 mutate onscreen
-files frontend/app/page.tsx, frontend/app/lib/useApi.ts, frontend/app/lib/useAsk.ts, frontend/app/lib/api.ts
-planted 9 edits from the list you wrote.
-killed    9. The check failed on a planted defect.
+files frontend/app/page.tsx, frontend/app/lib/useApi.ts, frontend/app/lib/useAsk.ts, frontend/app/lib/api.ts, frontend/app/lib/session.tsx
+planted 13 edits from the list you wrote.
+killed    13. The check failed on a planted defect.
 survived  0. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     9 of 9 caught of the defects that ran, 100%.
+score     13 of 13 caught of the defects that ran, 100%.
 
 What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
 A count is about the defects planted and says nothing about the ones that were not.
@@ -20,5 +20,9 @@ every defect
   killed    frontend/app/lib/useApi.ts:36  edit: what was read for someone else shows while the next copy loads. exit 1
   killed    frontend/app/lib/useAsk.ts:91  edit: an answer that was stopped finishes anyway. exit 1
   killed    frontend/app/lib/useAsk.ts:30  edit: the wrong one of two searches is shown as finished. exit 1
-  killed    frontend/app/lib/api.ts:60  edit: an event that came with another is lost. exit 1
-  killed    frontend/app/lib/api.ts:34  edit: a refused read is used as if it were the page. exit 1
+  killed    frontend/app/lib/api.ts:89  edit: an event that came with another is lost. exit 1
+  killed    frontend/app/lib/api.ts:63  edit: a refused read is used as if it were the page. exit 1
+  killed    frontend/app/lib/api.ts:25  edit: a tab does not say whom it shows, so it gets the other tab's person. exit 1
+  killed    frontend/app/lib/api.ts:29  edit: a tab does not sign its own person in again. exit 1
+  killed    frontend/app/lib/session.tsx:31  edit: after a reload a tab shows the other tab's person. exit 1
+  killed    frontend/app/page.tsx:175  edit: the second click of a double click stops the question. exit 1

@@ -93,6 +93,13 @@ END $$;
 CREATE TRIGGER documents_push AFTER UPDATE OF groups, effective_from, effective_to ON documents
     FOR EACH ROW EXECUTE FUNCTION push_to_children();
 
+-- Which set of bundled pages has been loaded, by its hash. Counting pages would not do: one that the admin
+-- removed would come back at the next start.
+CREATE TABLE loaded_corpora (
+    sha256          text PRIMARY KEY,
+    loaded_at       timestamptz NOT NULL DEFAULT now()
+);
+
 -- ---------------------------------------------------------------- runs (one answered question each)
 
 CREATE TABLE runs (
@@ -169,8 +176,10 @@ CREATE TABLE request_counts (
 -- through functions the app cannot change. No user set means NULL, and NULL lets nothing through.
 CREATE FUNCTION current_user_id() RETURNS text LANGUAGE sql STABLE AS
     $$ SELECT nullif(current_setting('app.user_id', true), '') $$;
+-- The admin also holds 'admin', the group of old versions that nobody else may open. See narrow_history in store.py.
 CREATE FUNCTION current_user_groups() RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
-    $$ SELECT groups FROM users WHERE id = nullif(current_setting('app.user_id', true), '') $$;
+    $$ SELECT CASE WHEN is_admin THEN groups || '{admin}' ELSE groups END
+         FROM users WHERE id = nullif(current_setting('app.user_id', true), '') $$;
 CREATE FUNCTION current_user_is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
     $$ SELECT coalesce((SELECT is_admin FROM users WHERE id = nullif(current_setting('app.user_id', true), '')), false) $$;
 -- How many current pages each group has. Numbers only: the demo draws the pages a person can't open as blanks.

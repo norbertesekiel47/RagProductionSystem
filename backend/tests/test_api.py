@@ -21,6 +21,7 @@ from app.core.settings import settings
 from app.llm.budget import DailyBudget
 from app.llm.model import ModelError, OpenAIModel
 from app.main import app
+from app.runs import answer as runs_answer
 from tests.fakes import NOTHING_FOUND, ScriptedModel, cites, searches
 from tests.world import World, ask
 
@@ -51,6 +52,7 @@ async def test_the_session_route_lists_the_people_to_choose_from(small: World) -
         ("GET", "/api/documents"),
         ("GET", "/api/documents/leave@2025-06-01"),
         ("POST", "/api/documents"),
+        ("DELETE", "/api/documents/leave@2025-06-01"),
         ("GET", "/api/runs"),
         ("GET", "/api/runs/00000000-0000-0000-0000-000000000000"),
         ("POST", "/api/ask"),
@@ -117,7 +119,9 @@ async def test_a_public_demo_takes_no_pages(small: World, monkeypatch: pytest.Mo
     monkeypatch.setattr(settings, "public_demo", True)
     async with small.client("admin") as client:
         response = await client.post("/api/documents", json=NEW_PAGE)
+        removal = await client.delete("/api/documents/leave@2025-06-01")
     assert (response.status_code, response.json()) == (403, {"error": "Adding pages is turned off in the public demo."})
+    assert (removal.status_code, removal.json()) == (403, {"error": "Removing pages is turned off in the public demo."})
 
 
 async def test_without_an_api_key_a_page_is_refused_with_the_reason(small: World) -> None:
@@ -180,6 +184,16 @@ async def test_a_failure_ends_the_stream_with_a_plain_message(small: World, fail
     assert data.keys() == {"message"}
     assert "try again" in data["message"]
     assert not any(secret in json.dumps(events) for secret in ("hunter2", "10.0.0.7"))
+
+
+async def test_a_run_whose_model_failed_is_kept_with_its_steps(small: World) -> None:
+    async with small.client("new_hire", ScriptedModel(searches("annual leave"), ModelError("timed out"))) as client:
+        await ask(client, QUESTION)
+        (listed,) = (await client.get("/api/runs")).json()["runs"]
+        run = (await client.get(f"/api/runs/{listed['id']}")).json()
+    assert (run["status"], run["answer"]["text"]) == ("cut_off", answers.CUT_OFF)
+    assert run["answer"]["notes"] == [runs_answer.PROBLEMS[ModelError]]
+    assert [step["name"] for step in run["steps"]][:2] == ["decide", "search"]
 
 
 async def test_nothing_found_says_the_same_for_a_closed_page_and_for_no_page(small: World) -> None:
@@ -255,7 +269,9 @@ async def test_after_the_visitor_leaves_no_new_call_is_made_and_the_money_is_rel
             await asyncio.sleep(0.02)
     await asyncio.sleep(0.2)
     assert provider.calls == 1
-    assert small.sql("SELECT count(*) FROM runs") == [(0,)]
+    assert small.sql("SELECT status, question, answer->'notes'->>0 FROM runs") == [
+        ("cut_off", QUESTION, runs_answer.LEFT)
+    ]
 
 
 UNCUT = "LangGraph's own clean-up is cancelled too, so the call in flight runs to its end and is paid for"

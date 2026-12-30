@@ -1,18 +1,9 @@
 # made by 100x verify mutate
-# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_store.py tests/test_access_changes.py
-# defect: backend/app/ingest/store.py:122 edit: the older version is never closed
+# command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_ingest_store.py tests/test_access_changes.py tests/test_retention.py
+# defect: backend/app/ingest/store.py:186 edit: the older version is never closed
 # exit: 1
-# digest: 650ebb2ae3ec5487
-FAIL  pages. a planted defect made the check fail at backend/app/ingest/store.py:122: edit: the older version is never closed (exit 1)
-query = 'INSERT INTO documents (id, source, title, url, groups, effective_from, effective_to, sha256, body)\n           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)'
-params = ('leave@2024-02-01', 'leave', 'Leave', '', ['everyone'], datetime.date(2024, 2, 1), ...)
-prepare = None, binary = False
-
-    async def execute(
-        self,
-        query: Query,
-        params: Params | None = None,
-        *,
+# digest: fab0b0200291b3e0
+FAIL  pages. a planted defect made the check fail at backend/app/ingest/store.py:186: edit: the older version is never closed (exit 1)
         prepare: bool | None = None,
         binary: bool = False,
     ) -> AsyncCursor[Row]:
@@ -37,24 +28,25 @@ prepare = None, binary = False
 E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "one_current_version"
 
 <project>/backend/.venv/lib/python3.12/site-packages/psycopg/connection_async.py:343: UniqueViolation
-___________________ test_the_same_page_twice_changes_nothing ___________________
+___________ test_removing_a_version_gives_its_days_to_the_one_before ___________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622987_95561_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10d4f1eb0>, embedder=<tests.fakes.WordEmbedder object at 0x10d66ef90>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798631880_9481_main_small', owner=<psycopg.Connection [I...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e6240>, embedder=<tests.fakes.WordEmbedder object at 0x10f73bc20>)
 
-    async def test_the_same_page_twice_changes_nothing(empty: World) -> None:
->       await empty.add(LEAVE_2025)
+    async def test_removing_a_version_gives_its_days_to_the_one_before(empty: World) -> None:
+        middle = page("leave", "Every team member gets 22 days.", day="2024-09-01")
+>       await empty.add(LEAVE_2024, middle, LEAVE_2025)
 
-tests/test_ingest_store.py:60: 
+tests/test_ingest_store.py:200: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 tests/world.py:46: in add
     await save(connection, prepared)
-app/ingest/store.py:126: in save
+app/ingest/store.py:190: in save
     await connection.execute(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798622987_95561_main_small) at 0x10d6f7650>
+self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798631880_9481_main_small) at 0x10f7c24b0>
 query = 'INSERT INTO documents (id, source, title, url, groups, effective_from, effective_to, sha256, body)\n           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)'
-params = ('leave@2025-06-01', 'leave', 'Leave', '', ['everyone'], datetime.date(2025, 6, 1), ...)
+params = ('leave@2024-09-01', 'leave', 'Leave', '', ['everyone'], datetime.date(2024, 9, 1), ...)
 prepare = None, binary = False
 
     async def execute(
@@ -86,24 +78,25 @@ prepare = None, binary = False
 E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "one_current_version"
 
 <project>/backend/.venv/lib/python3.12/site-packages/psycopg/connection_async.py:343: UniqueViolation
-________ test_a_corrected_page_with_the_same_date_replaces_its_passages ________
+_________ test_removing_a_closed_version_does_not_open_the_one_before __________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622987_95561_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10d4f1eb0>, embedder=<tests.fakes.WordEmbedder object at 0x10d66ef90>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798631880_9481_main_small', owner=<psycopg.Connection [I...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e6240>, embedder=<tests.fakes.WordEmbedder object at 0x10f73bc20>)
 
-    async def test_a_corrected_page_with_the_same_date_replaces_its_passages(empty: World) -> None:
->       await empty.add(LEAVE_2024, LEAVE_2025)
+    async def test_removing_a_closed_version_does_not_open_the_one_before(empty: World) -> None:
+        newer = page("cards", "The limit is 900 euros.", day="2026-01-01", groups=("finance",))
+>       await empty.add(page("cards", "The limit is 500 euros."), newer)
 
-tests/test_ingest_store.py:67: 
+tests/test_ingest_store.py:217: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 tests/world.py:46: in add
     await save(connection, prepared)
-app/ingest/store.py:126: in save
+app/ingest/store.py:190: in save
     await connection.execute(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798622987_95561_main_small) at 0x10d6c7c80>
+self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798631880_9481_main_small) at 0x10f7e60f0>
 query = 'INSERT INTO documents (id, source, title, url, groups, effective_from, effective_to, sha256, body)\n           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)'
-params = ('leave@2025-06-01', 'leave', 'Leave', '', ['everyone'], datetime.date(2025, 6, 1), ...)
+params = ('cards@2026-01-01', 'cards', 'Cards', '', ['finance'], datetime.date(2026, 1, 1), ...)
 prepare = None, binary = False
 
     async def execute(
@@ -135,28 +128,27 @@ prepare = None, binary = False
 E           psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "one_current_version"
 
 <project>/backend/.venv/lib/python3.12/site-packages/psycopg/connection_async.py:343: UniqueViolation
-___________ test_a_failure_halfway_leaves_the_old_version_as_it_was ____________
+________ test_the_worker_closes_history_when_a_stricter_version_starts _________
 
-empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798622987_95561_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10d4f1eb0>, embedder=<tests.fakes.WordEmbedder object at 0x10d66ef90>)
+empty = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798631880_9481_main_small', owner=<psycopg.Connection [I...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f7e6240>, embedder=<tests.fakes.WordEmbedder object at 0x10f73bc20>)
 
-    async def test_a_failure_halfway_leaves_the_old_version_as_it_was(empty: World) -> None:
-        await empty.add(LEAVE_2024)
-        before = everything(empty)
-        prepared = await prepare(LEAVE_2025, LastVectorIsWrong())
-        assert len(prepared.passages) > 1, "the first passages go in before the last one fails"
-        with pytest.raises(psycopg.DataError):
-            async with empty.workers.connection() as connection, connection.transaction():
->               await save(connection, prepared)
+    async def test_the_worker_closes_history_when_a_stricter_version_starts(empty: World) -> None:
+>       await empty.add(
+            page("cards", "The limit is 500 euros."),
+            page("cards", "The limit is 900 euros.", day="2026-01-01", groups=("finance",)),
+        )
 
-tests/test_ingest_store.py:98: 
+tests/test_retention.py:86: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
-app/ingest/store.py:126: in save
+tests/world.py:46: in add
+    await save(connection, prepared)
+app/ingest/store.py:190: in save
     await connection.execute(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798622987_95561_main_small) at 0x10d6f7650>
+self = <psycopg.AsyncConnection [IDLE] (host=127.0.0.1 port=5434 user=rag_worker database=handbook_test_1798631880_9481_main_small) at 0x10f763a40>
 query = 'INSERT INTO documents (id, source, title, url, groups, effective_from, effective_to, sha256, body)\n           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)'
-params = ('leave@2025-06-01', 'leave', 'Leave', '', ['everyone'], datetime.date(2025, 6, 1), ...)
+params = ('cards@2026-01-01', 'cards', 'Cards', '', ['finance'], datetime.date(2026, 1, 1), ...)
 prepare = None, binary = False
 
     async def execute(
@@ -195,12 +187,20 @@ FAILED tests/test_ingest_store.py::test_versions_saved_at_the_same_moment_still_
 FAILED tests/test_ingest_store.py::test_the_same_page_twice_changes_nothing
 FAILED tests/test_ingest_store.py::test_a_corrected_page_with_the_same_date_replaces_its_passages
 FAILED tests/test_ingest_store.py::test_a_failure_halfway_leaves_the_old_version_as_it_was
+FAILED tests/test_ingest_store.py::test_closing_a_page_closes_its_history_whatever_the_order[order0]
+FAILED tests/test_ingest_store.py::test_closing_a_page_closes_its_history_whatever_the_order[order2]
+FAILED tests/test_ingest_store.py::test_a_version_that_has_not_started_closes_nothing_yet
+FAILED tests/test_ingest_store.py::test_removing_a_version_gives_its_days_to_the_one_before
+FAILED tests/test_ingest_store.py::test_removing_a_closed_version_does_not_open_the_one_before
+FAILED tests/test_retention.py::test_the_worker_closes_history_when_a_stricter_version_starts
 ERROR tests/test_access_changes.py::test_people_searching_at_once_through_two_connections_never_see_each_others_pages
 ERROR tests/test_access_changes.py::test_a_request_that_is_cut_off_leaves_no_identity_on_its_connection
 ERROR tests/test_access_changes.py::test_an_old_run_disappears_when_its_page_is_closed_to_the_person[the page moves to another group]
 ERROR tests/test_access_changes.py::test_an_old_run_disappears_when_its_page_is_closed_to_the_person[the person leaves the group]
 ERROR tests/test_access_changes.py::test_an_old_run_disappears_when_its_page_is_closed_to_the_person[the page is deleted]
+ERROR tests/test_access_changes.py::test_a_newer_version_for_fewer_people_closes_the_old_one_on_every_way_to_read_it
+ERROR tests/test_access_changes.py::test_when_nobody_may_open_both_versions_only_the_admin_keeps_the_old_one
 ERROR tests/test_access_changes.py::test_an_access_change_reaches_every_derived_row_at_once
 ERROR tests/test_access_changes.py::test_a_passage_takes_its_groups_from_its_page_whatever_the_writer_says
 ERROR tests/test_access_changes.py::test_a_run_belongs_to_the_person_who_asked_and_to_the_admin
-6 failed, 12 passed, 8 errors in 11.77s
+12 failed, 26 passed, 10 errors in 19.64s

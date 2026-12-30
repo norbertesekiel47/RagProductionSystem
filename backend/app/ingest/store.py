@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from app.core.db import Connection, one
-from app.core.users import GROUPS
+from app.core.db import Connection, one, rows
+from app.core.users import ADMIN_ONLY, EVERYONE, GROUPS
 from app.ingest.chunk import Passage, split_page
 from app.llm.vectors import Embedder, Vector, literal
 
@@ -78,9 +78,73 @@ class Prepared:
     vectors: list[Vector]
 
 
-def chunk_id(document: NewDocument, ordinal: int, passage: Passage) -> str:
+def chunk_id(document: NewDocument, ordinal: int, passage: Passage, length: int = 8) -> str:
     """The same page always gives the same ids, on any machine."""
-    return hashlib.sha256(f"{document.id}#{ordinal}#{passage.body}".encode()).hexdigest()[:8]
+    return hashlib.sha256(f"{document.id}#{ordinal}#{passage.body}".encode()).hexdigest()[:length]
+
+
+async def _free_ids(connection: Connection, document: NewDocument, passages: Sequence[Passage]) -> list[str]:
+    """Short ids cost the model few tokens, but two of 50,000 passages may well share one. The later one is longer."""
+    ids = [chunk_id(document, n, passage) for n, passage in enumerate(passages)]
+    found = await rows(connection, "SELECT id FROM chunks WHERE id = ANY(%s)", (ids,))
+    taken = {row["id"] for row in found}
+    for n, passage in enumerate(passages):
+        if ids[n] in taken:
+            ids[n] = chunk_id(document, n, passage, length=32)
+        taken.add(ids[n])
+    return ids
+
+
+def narrowed(older: Sequence[str], newer: Sequence[str]) -> list[str]:
+    """Who may open an older version: only people who may open the one after it too."""
+    if EVERYONE in newer:
+        return list(older)
+    if EVERYONE in older:
+        return list(newer)
+    return [group for group in older if group in newer] or [ADMIN_ONLY]
+
+
+async def narrow_history(connection: Connection, today: date, source: str | None = None) -> int:
+    """Closing a page to a group closes its older versions too, on the day the new one starts.
+
+    It only ever takes access away. Opening a page to more people does not open what it used to say.
+    """
+    found = await rows(
+        connection,
+        """SELECT id, source, groups FROM documents
+            WHERE effective_from <= %(today)s AND (%(source)s::text IS NULL OR source = %(source)s)
+            ORDER BY source, effective_from DESC""",
+        {"today": today, "source": source},
+    )
+    changed = 0
+    after: dict[str, list[str]] = {}
+    for row in found:
+        groups = narrowed(row["groups"], after.get(row["source"], [EVERYONE]))
+        after[row["source"]] = groups
+        if groups != row["groups"]:
+            await connection.execute("UPDATE documents SET groups = %s WHERE id = %s", (groups, row["id"]))
+            changed += 1
+    return changed
+
+
+async def remove(connection: Connection, document_id: str) -> dict[str, Any]:
+    """Delete one version of a page. The version before it lasts again until the next one starts."""
+    source = document_id.partition("@")[0]
+    await _lock(connection, source)
+    gone = await one(
+        connection, "DELETE FROM documents WHERE id = %s RETURNING effective_from, effective_to", (document_id,)
+    )
+    if gone:
+        await connection.execute(
+            "UPDATE documents SET effective_to = %s WHERE source = %s AND effective_to = %s",
+            (gone["effective_to"], source, gone["effective_from"]),
+        )
+    return {"document_id": document_id, "passages": 0, "changed": gone is not None}
+
+
+async def _lock(connection: Connection, source: str) -> None:
+    """One change to a page at a time, until the transaction ends."""
+    await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (source,))
 
 
 def embedding_text(passage: Passage) -> str:
@@ -104,7 +168,7 @@ async def prepare(document: NewDocument, embedder: Embedder, progress: Progress 
 async def save(connection: Connection, prepared: Prepared) -> dict[str, Any]:
     """Write one version of a page inside the caller's transaction, and close the version before it."""
     document = prepared.document
-    await connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (document.source,))
+    await _lock(connection, document.source)
     same = await one(connection, "SELECT title, sha256, groups FROM documents WHERE id = %s", (document.id,))
     unchanged = same and (same["title"], same["sha256"]) == (document.title, document.sha256)
     if same and unchanged and set(same["groups"]) == set(document.groups):
@@ -139,12 +203,14 @@ async def save(connection: Connection, prepared: Prepared) -> dict[str, Any]:
         ),
     )
     await _save_passages(connection, document, prepared.passages, prepared.vectors)
+    await narrow_history(connection, date.today(), document.source)
     return {"document_id": document.id, "passages": len(prepared.passages), "changed": True}
 
 
 async def _save_passages(
     connection: Connection, document: NewDocument, passages: Sequence[Passage], vectors: Sequence[Vector]
 ) -> None:
+    ids = await _free_ids(connection, document, passages)
     async with connection.cursor() as cursor:
         # groups and effective_from are placeholders here: a trigger sets both from the document.
         await cursor.executemany(
@@ -153,7 +219,7 @@ async def _save_passages(
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 0, %s::halfvec, '{}', current_date)""",
             [
                 (
-                    chunk_id(document, n, passage),
+                    ids[n],
                     document.id,
                     n,
                     passage.kind,

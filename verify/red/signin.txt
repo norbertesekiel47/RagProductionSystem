@@ -2,16 +2,16 @@
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_sessions.py tests/test_access.py tests/test_api.py
 # defect: backend/app/core/session.py:31 edit: a token signed by anyone is accepted
 # exit: 1
-# digest: 622df157ec41450d
+# digest: 7b23ecf258bbcd62
 FAIL  signin. a planted defect made the check fail at backend/app/core/session.py:31: edit: a token signed by anyone is accepted (exit 1)
-FFFFF................................................................... [ 34%]
-........................................................................ [ 68%]
-..................................................................x      [100%]
+FFFFF................................................................... [ 33%]
+........................................................................ [ 67%]
+.....................................................................x   [100%]
 =================================== FAILURES ===================================
 ______________ test_a_token_that_is_not_ours_is_nobody[tampered] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798625791_86126_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111696ed0>, embedder=<tests.fakes.WordEmbedder object at 0x1115bbb00>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiYWRtaW4iLCAiZXhwIjogOTk5OTk5OTk5OX0.nTFnsuVJ79pd51U0iWUQdWb8mDwSryFWtJwUG_-fmm4'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiYWRtaW4iLCAiZXhwIjogOTk5OTk5OTk5OX0.aX0k5tcDRkS7ydeTT596Eqz43D3w6WYk1tfNP0gVLok'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
@@ -26,7 +26,7 @@ E        +  where 200 = <Response [200 OK]>.status_code
 tests/test_sessions.py:53: AssertionError
 ______________ test_a_token_that_is_not_ours_is_nobody[unsigned] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798625791_86126_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111696ed0>, embedder=<tests.fakes.WordEmbedder object at 0x1115bbb00>)
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
 token = 'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJhZG1pbiIsImV4cCI6OTk5OTk5OTk5OX0.'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
@@ -42,8 +42,8 @@ E        +  where 200 = <Response [200 OK]>.status_code
 tests/test_sessions.py:53: AssertionError
 _____ test_a_token_that_is_not_ours_is_nobody[signed with another secret] ______
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798625791_86126_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111696ed0>, embedder=<tests.fakes.WordEmbedder object at 0x1115bbb00>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYyOTM5M30.RB3LswOLkGvczwVknACMrerakcUoolbfwspeXHBIa4Y'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYzNTk5NX0.HLA_cgeCPA0UKVTtoYbCvyT-6E3X3bNdSRADHckhiws'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
@@ -58,8 +58,8 @@ E        +  where 200 = <Response [200 OK]>.status_code
 tests/test_sessions.py:53: AssertionError
 ____ test_a_token_that_is_not_ours_is_nobody[signed with another algorithm] ____
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798625791_86126_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111696ed0>, embedder=<tests.fakes.WordEmbedder object at 0x1115bbb00>)
-token = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYyOTM5M30.zaFqyps44sdZ9_nXAzlFlyYbi692IQ8oaBk7eoKYP3hXLdB2Kr0V1GSqrwaq9KvIRS-Tdhy4GIc1K7tFyHp4Aw'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
+token = 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc5ODYzNTk5NX0.7lxaNOoLxCbRU76aYkYXLR3SLIgYYxf7Elpewx3zJT9HRg286HNe_WNmyAhFOAVDYB53zsW70uPY9aOFKwzECw'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
@@ -74,8 +74,8 @@ E        +  where 200 = <Response [200 OK]>.status_code
 tests/test_sessions.py:53: AssertionError
 _______________ test_a_token_that_is_not_ours_is_nobody[expired] _______________
 
-small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798625791_86126_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x111696ed0>, embedder=<tests.fakes.WordEmbedder object at 0x1115bbb00>)
-token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5ODU5NjkzMywiZXhwIjoxNzk4NjI1NzMzfQ.NwvCVjjjr-pssLd4jlcyCwXbuDtWLArvo7nP8kdVSZA'
+small = World(url='postgresql://rag:rag@127.0.0.1:5434/handbook_test_1798632392_58221_main_small', owner=<psycopg.Connection [...ool.pool_async.AsyncConnectionPool 'pool-4' at 0x10f80ba70>, embedder=<tests.fakes.WordEmbedder object at 0x10f6c1160>)
+token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5ODYwMzUzNSwiZXhwIjoxNzk4NjMyMzM1fQ.HWo5YzCRgZq8Sq1YVO0jlpzLnKwD95cwXgE_B155mSQ'
 
     @pytest.mark.parametrize("token", FORGED.values(), ids=FORGED.keys())
     async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> None:
@@ -94,4 +94,4 @@ FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[unsigned]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[signed with another secret]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[signed with another algorithm]
 FAILED tests/test_sessions.py::test_a_token_that_is_not_ours_is_nobody[expired]
-5 failed, 205 passed, 1 xfailed in 64.55s (0:01:04)
+5 failed, 208 passed, 1 xfailed in 158.40s (0:02:38)

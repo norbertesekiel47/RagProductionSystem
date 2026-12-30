@@ -41,7 +41,7 @@ def _model() -> Model | None:
 
 async def setup() -> None:
     migrate()
-    if await seeded():
+    if seeded():
         print("The handbook pages are already loaded.")
         return
     passages, _ = await seed(Embedder(_model()))

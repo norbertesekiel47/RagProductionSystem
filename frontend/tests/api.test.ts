@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { api, ApiError, pagePath, readEvents, type AskEvent } from "@/app/lib/api";
+import { actAs, api, ApiError, ask, pagePath, readEvents, type AskEvent } from "@/app/lib/api";
 import { withStep } from "@/app/lib/useAsk";
 import type { Step } from "@/app/lib/types";
 
@@ -48,6 +48,50 @@ describe("api", () => {
 
   it("keeps the slashes of a page id and escapes the rest", () => {
     expect(pagePath("finance/tax@2025-10-14")).toBe("finance/tax%402025-10-14");
+  });
+});
+
+describe("two tabs that share one cookie", () => {
+  /** A backend whose cookie can be changed from outside, as another tab does. */
+  function shared(over: { stuck?: boolean } = {}) {
+    const cookie = { person: "seo" };
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const acting = new Headers(init?.headers).get("X-Acting-As");
+      calls.push(`${init?.method ?? "GET"} ${url} ${acting ?? ""}`.trim());
+      if (url === "/api/session" && init?.method === "POST") {
+        if (!over.stuck) cookie.person = (JSON.parse(String(init.body)) as { user_id: string }).user_id;
+        return Response.json({});
+      }
+      if (acting && acting !== cookie.person) return Response.json({ error: "Someone else has signed in." }, { status: 409 });
+      if (url === "/api/ask") return new Response(`event: run\ndata: {"id":"${cookie.person}"}\n\n`);
+      return Response.json({ read_as: cookie.person });
+    });
+    return { cookie, calls };
+  }
+
+  it("signs its own person in again, and asks as them", async () => {
+    const { cookie, calls } = shared();
+    actAs("noor");
+    expect(await api("/runs")).toEqual({ read_as: "noor" });
+    expect(calls).toEqual(["GET /api/runs noor", "POST /api/session", "GET /api/runs noor"]);
+    cookie.person = "seo";
+    const events: AskEvent[] = [];
+    for await (const event of ask("How much leave?", "agent", new AbortController().signal)) events.push(event);
+    expect(events).toEqual([{ type: "run", data: { id: "noor" } }]);
+  });
+
+  it("gives up with the server's words when another tab keeps changing it back", async () => {
+    const { calls } = shared({ stuck: true });
+    actAs("noor");
+    await expect(api("/runs")).rejects.toMatchObject({ status: 409, message: "Someone else has signed in." });
+    expect(calls.filter((call) => call.startsWith("GET"))).toHaveLength(3);
+  });
+
+  it("follows the cookie until somebody was picked", async () => {
+    const { calls } = shared();
+    expect(await api("/runs")).toEqual({ read_as: "seo" });
+    expect(calls).toEqual(["GET /api/runs"]);
   });
 });
 

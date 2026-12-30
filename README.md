@@ -48,7 +48,7 @@ is today and misses the old one:
 
 <!-- results: kinds -->
 
-| Kind of question | Questions | First version | Plain | Agent |
+| Kind of question | Questions | First version, same model | Plain | Agent |
 | --- | --- | --- | --- | --- |
 | One fact from one page | 20 | 50% | 95% | 98% |
 | Two or more facts | 15 | 53% | 73% | 82% |
@@ -163,7 +163,7 @@ Things to try:
 1. Ask one of the suggested questions as Noor, a new hire. Then ask it again as Seo, a security engineer.
 2. Click a number in an answer. The page opens with the quoted words lit up.
 3. Open Runs, to see each step the agent took, with its time and cost.
-4. As Ada, the admin, add a page and ask about it. This one needs an API key.
+4. As Ada, the admin, add a page and ask about it. This one needs an API key. Then open the page and remove it again.
 
 To work on it, run `make` for the list of commands. To use it from an MCP client, see the top of
 [`mcp_server.py`](backend/app/mcp_server.py). To put it online, see [`docs/deploy.md`](docs/deploy.md).
@@ -176,10 +176,13 @@ To work on it, run `make` for the list of commands. To use it from an MCP client
 | `make gate` | Fails if search finds less than it did. CI runs it on every push, with no key | Free |
 | `make ablation SPLIT=test` | The search table above | About 10 cents the first time |
 | `make eval SPLIT=test` | Answers and grades the 81 questions once | About 10 cents |
+| `make reproduce` | Asks them seven times, as was done for the tables at the top, and replaces the results and tables | About 80 cents |
 | `make redteam` | The attacks above | About 5 cents |
 | `make scale` | Times search with 20 times the pages | Free |
 
 The tables in this file are written by `python -m app.evals report`. A test fails if one differs from the result files.
+The two “First version” rows come from June's code, which needs a checkout and a database of its own.
+[`evals/baseline/README.md`](evals/baseline/README.md) has the steps.
 
 ## What this doesn't show
 

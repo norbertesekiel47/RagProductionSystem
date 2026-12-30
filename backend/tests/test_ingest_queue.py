@@ -323,3 +323,18 @@ async def test_the_page_an_admin_adds_is_searchable_after_the_worker_ran(empty: 
         opened = (await client.get("/api/documents/parking@2026-01-01")).json()
     assert opened["body"] == new["body"]
     assert opened["effective_from"] == date(2026, 1, 1).isoformat()
+
+
+async def test_the_page_an_admin_removes_is_gone_after_the_worker_ran(empty: World) -> None:
+    await empty.add(LEAVE_2024, LEAVE_2025)
+    path = "/api/documents/leave@2025-06-01"
+    async with empty.client("admin") as client:
+        assert (await client.delete("/api/documents/leave@1999-01-01")).status_code == 404
+        accepted = await client.delete(path)
+        assert (accepted.status_code, accepted.json()["document_id"]) == (202, "leave@2025-06-01")
+        assert (await client.get(path)).status_code == 200, "nothing changes until the worker gets to it"
+        await Worker(empty.workers, empty.embedder).run_one()
+        (job,) = (await client.get("/api/jobs")).json()["jobs"]
+        assert (job["status"], job["removal"], job["label"]) == ("done", True, "Leave")
+        assert (await client.get(path)).status_code == 404
+        assert (await client.get("/api/documents/leave@2024-01-01")).json()["current"] is True

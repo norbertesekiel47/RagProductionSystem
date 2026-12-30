@@ -122,6 +122,20 @@ describe("inline", () => {
     ]);
   });
 
+  it("marks what is code, and leaves the signs inside it alone", () => {
+    expect(inline("Run `a**b**` now", 5)).toEqual([
+      { text: "Run ", start: 5 },
+      { text: "a**b**", start: 10, code: true },
+      { text: " now", start: 17 },
+    ]);
+  });
+
+  it("leaves the underscores of code words in the text", () => {
+    for (const text of ["window.__x=2; window.__y=3", "call __init__.py and a__b__c", "a __ b __ c"])
+      expect(inline(text, 0).filter((span) => span.text !== "init").map((span) => span.text).join("")).toContain("__");
+    expect(inline("window.__x=2; window.__y=3", 0)).toEqual([{ text: "window.__x=2; window.__y=3", start: 0 }]);
+  });
+
   it("never links anywhere but the web", () => {
     for (const target of ["javascript:alert(1)", "data:text/html,x", "//evil.example", "file:///etc/passwd"]) {
       expect(inline(`[go](${target})`, 0)[0].href).toBeUndefined();

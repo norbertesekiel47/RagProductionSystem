@@ -126,6 +126,22 @@ tbody tr:hover td a {
   color: var(--text-3);
 }
 
+/* Removing one. It sits at the end, away from the text and everything one presses to read it. */
+.remove {
+  margin-top: var(--s7);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-small);
+}
+.remove p {
+  max-width: 60ch;
+  margin-bottom: var(--s3);
+}
+.remove .choices > .danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
 /* One run */
 .run-head {
   display: flex;

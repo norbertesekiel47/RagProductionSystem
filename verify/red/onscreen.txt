@@ -2,7 +2,7 @@
 # command: cd frontend && { [ -e node_modules ] || ln -s "$HANDBOOK_NODE_MODULES" node_modules; } && npx vitest run tests/switching.test.tsx tests/ask.test.tsx tests/api.test.ts
 # defect: frontend/app/page.tsx:101 edit: a page still loading opens for the next person
 # exit: 1
-# digest: af1c4e33fc281f53
+# digest: a1382f143c3841e1
 FAIL  onscreen. a planted defect made the check fail at frontend/app/page.tsx:101: edit: a page still loading opens for the next person (exit 1)
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
@@ -10,8 +10,8 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  RUN  v4.1.12 <project>/frontend
 
- ❯ tests/switching.test.tsx (6 tests | 1 failed) 397ms
-     × does not open a page of the library 128ms
+ ❯ tests/switching.test.tsx (6 tests | 1 failed) 2197ms
+     × does not open a page of the library 962ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
@@ -33,6 +33,6 @@ Error: [2mexpect([22m[31melement[39m[2m).not.toBeInTheDocument()[22m
 
 
  Test Files  1 failed | 2 passed (3)
-      Tests  1 failed | 19 passed (20)
-   Start at  02:53:49
-   Duration  2.60s (transform 289ms, setup 250ms, import 363ms, tests 2.40s, environment 887ms)
+      Tests  1 failed | 24 passed (25)
+   Start at  04:13:59
+   Duration  8.89s (transform 3.04s, setup 3.26s, import 2.95s, tests 5.38s, environment 8.81s)

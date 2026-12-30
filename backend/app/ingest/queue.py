@@ -29,10 +29,18 @@ class LeaseLostError(RuntimeError):
 
 
 async def add(connection: Connection, document: NewDocument, user: User) -> uuid.UUID:
+    return await _add(connection, document.payload(), document.title, user)
+
+
+async def add_removal(connection: Connection, document_id: str, title: str, user: User) -> uuid.UUID:
+    return await _add(connection, {"remove": document_id}, title, user)
+
+
+async def _add(connection: Connection, payload: dict[str, Any], label: str, user: User) -> uuid.UUID:
     job_id = uuid.uuid4()
     await connection.execute(
         "INSERT INTO jobs (id, payload, label, created_by) VALUES (%s, %s, %s, %s)",
-        (job_id, Jsonb(document.payload()), document.title, user.id),
+        (job_id, Jsonb(payload), label, user.id),
     )
     return job_id
 

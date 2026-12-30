@@ -2,9 +2,9 @@
 # command: cd backend && ${HANDBOOK_PYTHON:-uv run --frozen python} -m pytest -p no:cacheprovider tests/test_metrics.py tests/test_scoring.py tests/test_redteam.py
 # defect: backend/app/evals/score.py:29 edit: refusing everything counts as right
 # exit: 1
-# digest: 8633fb81048ee259
+# digest: dc3f49468a2c969c
 FAIL  scores. a planted defect made the check fail at backend/app/evals/score.py:29: edit: refusing everything counts as right (exit 1)
-................F.F...................................                   [100%]
+................F.F....................................                  [100%]
 =================================== FAILURES ===================================
 _____ test_what_counts_as_right[question4-refused-False-False-False-True] ______
 
@@ -69,4 +69,4 @@ tests/test_scoring.py:47: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_scoring.py::test_what_counts_as_right[question4-refused-False-False-False-True]
 FAILED tests/test_scoring.py::test_what_counts_as_right[question6-correct-False-False-True-False]
-2 failed, 52 passed in 8.46s
+2 failed, 53 passed in 90.73s (0:01:30)

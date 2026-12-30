@@ -55,6 +55,25 @@ async def test_a_token_that_is_not_ours_is_nobody(small: World, token: str) -> N
     assert shown.json()["user"] is None
 
 
+async def test_a_tab_that_shows_someone_else_is_refused_before_anything_is_read(small: World) -> None:
+    """Two tabs share one cookie. Without this, a tab that says Noor would get and pay for Seo's answers."""
+    noor, seo = {"X-Acting-As": "new_hire"}, {"X-Acting-As": "security_engineer"}
+    async with small.client("security_engineer") as client:
+        for method, path in (
+            ("GET", "/api/session"),
+            ("GET", "/api/documents"),
+            ("GET", "/api/runs"),
+            ("POST", "/api/ask"),
+        ):
+            body = {"question": "How much leave do I get?"} if method == "POST" else None
+            refused = await client.request(method, path, headers=noor, json=body)
+            assert (refused.status_code, refused.json().keys()) == (409, {"error"})
+            assert (await client.request(method, path, headers=seo, json=body)).status_code == 200
+        signed_in = await client.post("/api/session", headers=noor, json={"user_id": "new_hire"})
+        assert signed_in.status_code == 200, "a tab can always sign its own person in"
+        assert (await client.get("/api/documents", headers=noor)).status_code == 200
+
+
 async def test_the_cookie_names_the_person_and_nothing_else(small: World) -> None:
     async with small.client("people_partner") as client:
         claims = jwt.decode(client.cookies[session.COOKIE], options={"verify_signature": False})

@@ -1,7 +1,8 @@
 """The ingestion worker: `python -m app.ingest.worker`. Run as many as you like.
 
-Once a day it also deletes old questions, because this is the only process that is always running and
-may delete rows."""
+It also does what has to happen on a certain day, because it is the only process that is always running and
+may change rows: old questions are deleted once a day, and when a new version of a page starts, the older
+ones close to the people who can't open it."""
 
 from __future__ import annotations
 
@@ -12,13 +13,14 @@ import signal
 import socket
 import time
 import uuid
+from datetime import date
 
 import structlog
 
 from app.core.db import Pool, make_pool
 from app.core.settings import settings
 from app.ingest import queue
-from app.ingest.store import DocumentError, NewDocument, prepare, save
+from app.ingest.store import DocumentError, NewDocument, narrow_history, prepare, remove, save
 from app.llm.budget import DailyBudget
 from app.llm.model import OpenAIModel
 from app.llm.vectors import Embedder
@@ -43,7 +45,7 @@ class Worker:
             return False
         keeper = asyncio.create_task(self._keep_lease(job))
         try:
-            await self._ingest(job)
+            await (self._remove(job) if "remove" in job.payload else self._ingest(job))
         except queue.LeaseLostError:
             log.warning("job_taken_over", job=str(job.id))
         except DocumentError as error:
@@ -77,6 +79,12 @@ class Worker:
             await queue.finish(connection, job, self.name, result)
         log.info("job_done", job=str(job.id), **result)
 
+    async def _remove(self, job: queue.Job) -> None:
+        async with self._pool.connection() as connection, connection.transaction():
+            result = await remove(connection, job.payload["remove"])
+            await queue.finish(connection, job, self.name, result)
+        log.info("page_removed", job=str(job.id), **result)
+
     async def _fail(self, job: queue.Job, error: str, *, retry: bool) -> None:
         with contextlib.suppress(queue.LeaseLostError):
             async with self._pool.connection() as connection:
@@ -105,11 +113,25 @@ class Worker:
         else:
             log.info("old_runs_deleted", runs=deleted, older_than_days=settings.keep_runs_days)
 
+    async def close_history(self, today: date) -> bool:
+        """For a new version that was added before its first day. The others were dealt with as they came in."""
+        try:
+            async with self._pool.connection() as connection:
+                closed = await narrow_history(connection, today)
+        except Exception:
+            log.exception("history_not_closed")
+            return False
+        log.info("history_closed", versions=closed, today=today.isoformat())
+        return True
+
     async def run_forever(
         self, stop: asyncio.Event, idle_seconds: float = 1.0, forget_every: float = DAY_SECONDS
     ) -> None:
         forget_at = time.monotonic()
+        closed_on: date | None = None
         while not stop.is_set():
+            if (today := date.today()) != closed_on and await self.close_history(today):
+                closed_on = today
             if time.monotonic() >= forget_at:
                 await self.forget_old_runs()
                 forget_at = time.monotonic() + forget_every

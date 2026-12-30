@@ -171,7 +171,8 @@ export default function AskPage() {
               </select>
             </label>
             {busy ? (
-              <button type="button" onClick={stop}>
+              // It takes the place of Ask, so the second click of a double click lands here.
+              <button type="button" onClick={(event) => event.detail < 2 && stop()}>
                 Stop
               </button>
             ) : (

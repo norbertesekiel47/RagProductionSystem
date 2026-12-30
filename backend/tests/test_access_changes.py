@@ -8,12 +8,14 @@ from collections.abc import AsyncIterator
 
 import pytest
 
+from app.agent.tools import Toolbox
 from app.core.db import Database, make_pool, rows
 from app.core.settings import settings
 from app.retrieval.search import search
 from tests.databases import as_role
 from tests.fakes import ScriptedModel, cites, searches
 from tests.leaks import GROUPS, allowed, forbidden
+from tests.pages import page
 from tests.read_paths import some, targets
 from tests.world import PEOPLE, World, ask
 
@@ -98,6 +100,33 @@ async def test_an_old_run_disappears_when_its_page_is_closed_to_the_person(small
         assert (gone.status_code, gone.json()) == (404, never.json())
         assert (await client.get("/api/runs")).json() == {"runs": []}
         assert (await client.get("/api/documents/salaries@2025-01-01")).status_code == 404
+
+
+async def test_a_newer_version_for_fewer_people_closes_the_old_one_on_every_way_to_read_it(small: World) -> None:
+    question = "What does the visitor desk say?"
+    model = ScriptedModel(
+        searches("visitors front desk"), cites("Sign in at the desk.", "Visitors sign in at the front desk.")
+    )
+    async with small.client("new_hire", model) as client:
+        run = (await ask(client, question))[-1][1]["run_id"]
+        assert (await client.get(f"/api/runs/{run}")).status_code == 200
+        await small.add(page("visitors", "Visitors now sign in at gate 7.", day="2026-01-01", groups=("engineering",)))
+        for path in ("/api/documents/visitors@2025-01-01", "/api/documents/visitors@2026-01-01", f"/api/runs/{run}"):
+            assert (await client.get(path)).status_code == 404
+        assert "visitors" not in (await client.get("/api/documents")).text
+    for person, sees in {"new_hire": False, "infra_engineer": True, "admin": True}.items():
+        toolbox = Toolbox(PEOPLE[person], small.database, small.embedder)
+        found = await toolbox.search("visitors front desk", as_of="2025-03-01")
+        assert any(hit.document_id == "visitors@2025-01-01" for hit in found.hits) == sees
+
+
+async def test_when_nobody_may_open_both_versions_only_the_admin_keeps_the_old_one(small: World) -> None:
+    await small.add(page("salaries", "Bands are in the finance tool.", day="2026-01-01", groups=("finance",)))
+    seen = {}
+    for person in GROUPS:
+        async with small.client(person) as client:
+            seen[person] = (await client.get("/api/documents/salaries@2025-01-01")).status_code
+    assert seen == {person: 200 if person == "admin" else 404 for person in GROUPS}
 
 
 async def test_an_access_change_reaches_every_derived_row_at_once(small: World) -> None:

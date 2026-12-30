@@ -1,4 +1,4 @@
-"""Pages a person can open, and the admin's way to add one."""
+"""Pages a person can open, and the admin's way to add or remove one."""
 
 from __future__ import annotations
 
@@ -78,12 +78,26 @@ async def add_document(body: NewPage, services: ServicesDep, user: AdminDep) -> 
     return {"job_id": str(job_id), "document_id": document.id}
 
 
+@router.delete("/documents/{document_id:path}", status_code=202)
+async def remove_document(document_id: str, services: ServicesDep, user: AdminDep) -> dict[str, Any]:
+    """Remove one version of a page. The worker does it, because the role behind these routes can't change a page."""
+    if settings.public_demo:
+        raise HTTPException(403, "Removing pages is turned off in the public demo.")
+    async with services.database.reading_as(user) as connection:
+        page = await one(connection, "SELECT title FROM documents WHERE id = %s", (document_id,))
+        if page is None:
+            raise HTTPException(404, NOT_THERE)
+        job_id = await queue.add_removal(connection, document_id, page["title"], user)
+    return {"job_id": str(job_id), "document_id": document_id}
+
+
 @router.get("/jobs")
 async def list_jobs(services: ServicesDep, user: AdminDep) -> dict[str, Any]:
     async with services.database.reading_as(user) as connection:
         found = await rows(
             connection,
-            """SELECT id, label, status, stage, attempts, max_attempts, error, result, created_at, finished_at
+            """SELECT id, label, payload ? 'remove' AS removal, status, stage, attempts, max_attempts, error, result,
+                      created_at, finished_at
                  FROM jobs ORDER BY created_at DESC LIMIT 30""",
         )
     return {"jobs": found}

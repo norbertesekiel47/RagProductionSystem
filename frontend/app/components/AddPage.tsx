@@ -7,7 +7,8 @@ import type { Job } from "../lib/types";
 import { useApi } from "../lib/useApi";
 
 const GROUPS = ["everyone", "people", "finance", "engineering", "security", "support"];
-const STATUS: Record<string, string> = { queued: "Waiting", running: "Working", done: "Added", failed: "Failed" };
+const STATUS: Record<string, string> = { queued: "Waiting", running: "Working", failed: "Failed" };
+const done = (job: Job) => (job.removal ? "Removed" : "Added");
 
 const slug = (title: string) =>
   title
@@ -85,7 +86,8 @@ export function AddPage({ live, onAdded }: { live: boolean; onAdded: () => void 
             <textarea required rows={7} maxLength={200_000} value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
           <p className="note">
-            A page with the same title and a later date replaces the older one. The older one stays readable.
+            A page with the same title and a later date replaces the older one. The older one can still be read, but only by
+            people who can open the new one too.
           </p>
           {!live && (
             <p className="notice">
@@ -103,13 +105,13 @@ export function AddPage({ live, onAdded }: { live: boolean; onAdded: () => void 
         </form>
         <section aria-label="Recent jobs" aria-live="polite">
           <h2>Recent jobs</h2>
-          {jobs.length === 0 && <p className="note">Nothing has been added yet.</p>}
+          {jobs.length === 0 && <p className="note">Nothing has been added or removed yet.</p>}
           <ul className="jobs">
             {jobs.slice(0, 6).map((job) => (
               <li key={job.id}>
                 <b>{job.label}</b>
                 <span className={`status ${job.status === "failed" ? "bad" : job.status === "done" ? "good" : "quiet"}`}>
-                  {STATUS[job.status] ?? job.status}
+                  {job.status === "done" ? done(job) : STATUS[job.status]}
                   {job.status === "running" && job.stage ? `: ${job.stage}` : ""}
                 </span>
                 <small>
