@@ -34,8 +34,8 @@ function neighbour(sheets: HTMLElement[], key: string): HTMLElement | undefined 
   return key in steps ? sheets[steps[key]] : undefined;
 }
 
-/** Every current page as a small sheet. The ones this person can't open are drawn as blanks. On a phone the sheets
-    are too small to tap and have no name, so there it is a list of the groups. */
+/** Every current page as a small sheet. The ones this person can't open are drawn as blanks. The sheets are too small
+    for a finger and have no name without a mouse, so on a phone or a tablet it is a list of the groups. */
 export function Library({ read, cited, onOpen }: Props) {
   const { session } = useSession();
   const user = session?.user;
