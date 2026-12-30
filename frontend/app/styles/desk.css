@@ -60,6 +60,9 @@
   gap: var(--s5);
   padding: var(--s6) var(--gutter);
 }
+.library > .loading > span {
+  background: var(--line-strong);
+}
 .library header p {
   min-height: 1.4rem;
   margin-top: var(--s1);

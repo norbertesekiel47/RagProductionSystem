@@ -218,11 +218,20 @@
   align-self: flex-start;
   min-width: 9rem;
 }
+/* As tall as the card will be, so that the question box doesn't jump when it comes. */
 .contrast > .loading {
   max-width: none;
-  min-height: 13.5rem;
+  min-height: 17.25rem;
   padding: 0;
   justify-content: space-evenly;
+}
+.contrast > .loading > span {
+  background: color-mix(in oklch, var(--accent) 18%, transparent);
+}
+@media (max-width: 40rem) {
+  .contrast > .loading {
+    min-height: 26rem;
+  }
 }
 /* On the smallest screens the button is in view before anything is scrolled. The card says what the intro says. */
 @media (max-width: 23rem), (max-height: 30rem) {
@@ -238,10 +247,13 @@
     gap: var(--s3);
   }
   .contrast > .loading {
-    min-height: 9rem;
+    min-height: 19.75rem;
   }
 }
 @media (max-height: 30rem) {
+  .contrast > .loading {
+    min-height: 10.75rem;
+  }
   .contrast-question {
     font-size: var(--t-body);
   }
