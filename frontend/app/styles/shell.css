@@ -173,6 +173,10 @@
   .topbar .brand {
     margin-right: auto;
   }
+  .topbar .plain {
+    min-height: 2.75rem;
+    padding: 0 var(--s2);
+  }
   .topbar .badge {
     width: 1.75rem;
     height: 1.75rem;
