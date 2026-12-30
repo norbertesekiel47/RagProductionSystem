@@ -61,7 +61,8 @@ async def renew(
 ) -> None:
     await _held(
         connection,
-        """UPDATE jobs SET lease_until = now() + make_interval(secs => %(lease)s), stage = coalesce(%(stage)s, stage)""",
+        """UPDATE jobs SET lease_until = now() + make_interval(secs => %(lease)s),
+                  stage = coalesce(%(stage)s, stage)""",
         job,
         worker,
         {"lease": lease_seconds, "stage": stage},

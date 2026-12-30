@@ -1,0 +1,57 @@
+"""Ask a question and watch it being answered, as server-sent events."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+
+import structlog
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from app.api.deps import MaybeUserDep, ServicesDep, UserDep, caller
+from app.core.limits import allow
+from app.core.settings import settings
+from app.runs import recorded
+from app.runs.answer import Mode, answer
+
+router = APIRouter()
+log = structlog.get_logger()
+
+
+class Ask(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+    mode: Mode = "agent"
+
+
+@router.post("/ask")
+async def ask(body: Ask, request: Request, services: ServicesDep, user: UserDep) -> StreamingResponse:
+    who = caller(request, user)
+    if not await allow(services.database, who, settings.questions_per_minute, 60):
+        raise HTTPException(429, "That is a lot of questions in one minute. Wait a moment, then try again.")
+    if not await allow(services.database, who, settings.questions_per_day, 86_400):
+        raise HTTPException(429, "You have reached today's question limit.")
+
+    async def stream() -> AsyncIterator[str]:
+        try:
+            async for name, data in answer(services, user, body.question.strip(), body.mode):
+                yield _event(name, data)
+        except Exception:
+            # The reason goes to the log. The caller learns only that it failed.
+            log.exception("ask_failed")
+            yield _event("error", {"message": "Something went wrong on our side. Please try again."})
+
+    headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
+    return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)
+
+
+@router.get("/recorded")
+async def recorded_questions(user: MaybeUserDep) -> dict[str, Any]:
+    """The questions that have a recorded answer for this person."""
+    return {"questions": [r for r in recorded.questions() if user is not None and r["user_id"] == user.id]}
+
+
+def _event(name: str, data: dict[str, Any]) -> str:
+    return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"

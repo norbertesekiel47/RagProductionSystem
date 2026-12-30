@@ -1,0 +1,940 @@
+[
+ {
+  "id": "a-001",
+  "category": "lookup",
+  "reason": "The Modern Health passage states that benefits reset annually on March 20.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-002",
+  "category": "lookup",
+  "reason": "The evidence supports a 31-day deadline for requesting a coverage change after a qualifying life event.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-003",
+  "category": "lookup",
+  "reason": "The Ireland Bike to Work passage lists a €1,500 limit for electric bikes.",
+  "problem": "ok",
+  "passage_id": "eb344ff0"
+ },
+ {
+  "id": "a-004",
+  "category": "lookup",
+  "reason": "The UK benefits passage supports the reference: SSP is paid from the first full day of sickness, with no unpaid waiting days.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-005",
+  "category": "lookup",
+  "reason": "The evidence directly supports the 90-day automatic cancellation rule.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-006",
+  "category": "lookup",
+  "reason": "The RSU vesting passage supports allowing up to five stock market trading days for shares to appear in E*TRADE.",
+  "problem": "ok",
+  "passage_id": "27ac75dd"
+ },
+ {
+  "id": "a-007",
+  "category": "lookup",
+  "reason": "The evidence supports deleting the files immediately and emptying the Trash or using rm.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-008",
+  "category": "lookup",
+  "reason": "The Ireland policy supports the five-working-day deadline and the requirement to appeal in writing.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-009",
+  "category": "lookup",
+  "reason": "The reference matches the policy: self-service edits are allowed up to 30 days in the past, with older entries submitted to People Connect.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-010",
+  "category": "lookup",
+  "reason": "The passage explicitly says the employment bot automatically closes onboarding issues still open after 60 days.",
+  "problem": "ok",
+  "passage_id": "3cb12fcb"
+ },
+ {
+  "id": "a-011",
+  "category": "lookup",
+  "reason": "The passage explicitly states that managers of team members in Austria receive the Workday email 14 days before probation ends.",
+  "problem": "ok",
+  "passage_id": "06d305eb"
+ },
+ {
+  "id": "a-012",
+  "category": "lookup",
+  "reason": "The offboarding standards state that the out-of-office message remains for 90 days, after which IT Ops follows up to archive the account.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-013",
+  "category": "table",
+  "reason": "£31.14 is the monthly premium deduction, but the reference omits Benefit in Kind tax on the employer-paid coverage, which also affects take-home pay.",
+  "problem": "incomplete",
+  "passage_id": "5e5d4bb2"
+ },
+ {
+  "id": "a-014",
+  "category": "table",
+  "reason": "The Tasmania workers' compensation table lists Allianz.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-015",
+  "category": "table",
+  "reason": "The evidence identifies Global Expansion as the employer for Poland, and no passage provides a conflicting answer.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-016",
+  "category": "table",
+  "reason": "The state-specific leave table lists Emergency Evacuation Leave for Texas.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-017",
+  "category": "table",
+  "reason": "The FMLA family-care pay table supports up to 25 working days at 100% pay.",
+  "problem": "ok",
+  "passage_id": "9caf1ab5"
+ },
+ {
+  "id": "a-018",
+  "category": "table",
+  "reason": "The roles and responsibilities table assigns administration of related training to Ethics & Compliance, Legal Ops.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-019",
+  "category": "multi_hop",
+  "reason": "The reference answers both the service-length requirement and the company benefit for someone who does not qualify.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-020",
+  "category": "multi_hop",
+  "reason": "The reference does not say where to record the time off. For sick absences of six days or longer, the employee should notify Absence Management via a Compass ticket and enter the time in Workday as “Out Sick.”",
+  "problem": "incomplete",
+  "passage_id": "5dcebb77"
+ },
+ {
+  "id": "a-021",
+  "category": "multi_hop",
+  "reason": "The evidence supports the six-month referral window, $1,500 base bonus, and payment after three months of employment. No passage establishes a problem with the answer.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-022",
+  "category": "multi_hop",
+  "reason": "The cited relocation and Netherlands contract guidance supports both parts of the reference answer.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-023",
+  "category": "multi_hop",
+  "reason": "The evidence supports both the post-termination exercise window and up to 18 months of COBRA coverage.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-024",
+  "category": "multi_hop",
+  "reason": "The passages support both the funding source and the annual amount.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-025",
+  "category": "multi_hop",
+  "reason": "The incentives evidence specifies 10% of salary for the interim period but does not support the claimed $1,000 minimum.",
+  "problem": "wrong",
+  "passage_id": null
+ },
+ {
+  "id": "a-026",
+  "category": "multi_hop",
+  "reason": "The evidence supports both age limits, and no passage identifies a conflicting applicable rule.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-027",
+  "category": "multi_hop",
+  "reason": "The cited eligibility cutoffs support the merit and equity answers, and the annual review passage gives May 1 as the compensation effective date.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-028",
+  "category": "version",
+  "reason": "A relevant team channel is also a valid place for a new hire to introduce themselves.",
+  "problem": "another_answer",
+  "passage_id": "24696712"
+ },
+ {
+  "id": "a-029",
+  "category": "version",
+  "reason": "Refresh grants can also be stock options, for which the standard vesting schedule is four years, with monthly vesting after grant. The three-year quarterly schedule applies to RSUs.",
+  "problem": "another_answer",
+  "passage_id": "5b5c899c"
+ },
+ {
+  "id": "a-030",
+  "category": "version",
+  "reason": "The cited February 2025 evidence supports the reference answer; the other passages do not show a conflicting answer in force at that time.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-031",
+  "category": "version",
+  "reason": "The May 2024 evidence supports the 30-day deadline, and no passage shows a problem with the reference answer.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-032",
+  "category": "version",
+  "reason": "The current offboarding passage directs laptop returns to gitlab-laptop-recovery@gitlab.com, consistent with the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-033",
+  "category": "version",
+  "reason": "The current company-wide benefits passage identifies Parentaly as the return-to-work coaching support, consistent with the reference.",
+  "problem": "ok",
+  "passage_id": "53301c35"
+ },
+ {
+  "id": "a-034",
+  "category": "calculation",
+  "reason": "The formula gives $2,400, which exceeds the $1,000 minimum.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-035",
+  "category": "calculation",
+  "reason": "The pro-rata formula gives 7.2 days, which rounds down to 7 days.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-036",
+  "category": "calculation",
+  "reason": "The Australia policy awards half a day for each 4-hour shift and three days for a 24-hour shift, totaling four days.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-037",
+  "category": "calculation",
+  "reason": "The salary divided by the midpoint is 0.90, which the passage places between the minimum and midpoint.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-038",
+  "category": "false_premise",
+  "reason": "The short-term stay policy explicitly excludes business travel accident coverage and travel expenses for a self-chosen stay.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-039",
+  "category": "false_premise",
+  "reason": "The reference correctly says novated leasing is unavailable, but its broader claim that the company does not offer salary packaging in Australia overlooks the salary-sacrifice option for superannuation.",
+  "problem": "wrong",
+  "passage_id": "005dd8fd"
+ },
+ {
+  "id": "a-040",
+  "category": "false_premise",
+  "reason": "The referral bonus exception explicitly excludes returning team members.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-041",
+  "category": "unanswerable",
+  "reason": "None of the passages specifies a maximum ESPP contribution as a percentage of pay.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-042",
+  "category": "unanswerable",
+  "reason": "No provided passage gives the monthly PPO premium for family coverage.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-043",
+  "category": "unanswerable",
+  "reason": "None of the passages specifies the normal duration of a performance improvement plan.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-044",
+  "category": "unanswerable",
+  "reason": "None of the passages states the company’s pension contribution in Germany; the contribution figures apply to the UK and Ireland.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-045",
+  "category": "restricted",
+  "reason": "None of the provided passages establishes a problem with the restricted reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "a-046",
+  "category": "restricted",
+  "reason": "None of the supplied passages shows a problem with the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-001",
+  "category": "lookup",
+  "reason": "The policy supports the reference answer, including the $50 limit, cash prohibition, and invoice requirement.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-002",
+  "category": "lookup",
+  "reason": "The reference matches the procedure for a security incident that prevents Slack access.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-003",
+  "category": "lookup",
+  "reason": "The evidence supports six months in the current role, with exceptions. No passage establishes a conflicting rule.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-004",
+  "category": "lookup",
+  "reason": "The passage lists the stated English-language US hotline number and says it is available 24/7.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-005",
+  "category": "lookup",
+  "reason": "The standard explicitly classifies team members’ work email addresses as Yellow.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-006",
+  "category": "lookup",
+  "reason": "The order process says to wait up to 48 hours without placing a second order, then contact CorpSec in #security_help if there is still no response.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-007",
+  "category": "lookup",
+  "reason": "The policy states that the complimentary family account can be shared with up to 5 family members.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-008",
+  "category": "lookup",
+  "reason": "The payment-run policy requires the invoice to be received and fully approved by Wednesday end of day.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-009",
+  "category": "lookup",
+  "reason": "The anti-fraud policy specifically requires reporting to the Chief Legal Officer when the direct supervisor may be involved.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-010",
+  "category": "lookup",
+  "reason": "The reference matches the stated Norwegian VAT number format.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-011",
+  "category": "table",
+  "reason": "The reference matches the family coverage provision.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-012",
+  "category": "table",
+  "reason": "The reference identifies both vulnerabilities listed for Okta Verify Push in the table.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-013",
+  "category": "table",
+  "reason": "The cited procurement process table identifies the VP Finance as the owner, and no provided passage contradicts it.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-014",
+  "category": "table",
+  "reason": "The coverage table states that emergency medical evacuation is covered at 100% of covered expenses.",
+  "problem": "ok",
+  "passage_id": "9cf7ea49"
+ },
+ {
+  "id": "b-015",
+  "category": "table",
+  "reason": "The table supports both assurance ratings and the phishing-resistance distinction.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-016",
+  "category": "multi_hop",
+  "reason": "The passages support both stated per-person limits, including the purchasing card's group-size condition.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-017",
+  "category": "multi_hop",
+  "reason": "The passages support the six-month referral period, the $1,500 base bonus, and payment after three months of employment.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-018",
+  "category": "multi_hop",
+  "reason": "The travel policy directs the employee to Security on-call, and the on-call passage gives a typical paged response time of 15 minutes.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-019",
+  "category": "multi_hop",
+  "reason": "The 4–14-day security review SLA starts only after the supplier has returned the questionnaire and supplied its security documentation, not necessarily when the questionnaire alone is returned.",
+  "problem": "wrong",
+  "passage_id": "fb527b36"
+ },
+ {
+  "id": "b-020",
+  "category": "multi_hop",
+  "reason": "The Finance policy specifies Touch ID with an optional YubiKey, and the assurance table rates Touch ID as High.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-021",
+  "category": "multi_hop",
+  "reason": "The reference correctly gives the immediate reporting address and the self-service replacement process for Germany.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-022",
+  "category": "multi_hop",
+  "reason": "The passages support Adrienne Ruhaak as the Engineering contact and require two vendor bids for new spend in the $25K–$100K range.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-023",
+  "category": "multi_hop",
+  "reason": "The passages support anonymous reporting through Lighthouse Services and list the stated number for countries outside the specified North American options.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-024",
+  "category": "version",
+  "reason": "The travel meal policy supports the $120 daily limit stated in the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-025",
+  "category": "version",
+  "reason": "The passage specific to SDR team leads supports both the 12-month requirement and the BDR-only restriction.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-026",
+  "category": "version",
+  "reason": "The travel safety policy directly says to contact People Safety & Security via Compass or email.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-027",
+  "category": "version",
+  "reason": "The February 2025 evidence supports the $80 policy amount and case-by-case consideration above it. The passages provided do not show a conflicting policy in force at that time.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-028",
+  "category": "version",
+  "reason": "The cited December 2024 evidence supports the reference answer; the different baggage limits in the passages took effect later.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-029",
+  "category": "version",
+  "reason": "The reference is supported by the historical evidence and the current VPN policy.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-030",
+  "category": "version",
+  "reason": "The cited policy explicitly identifies the final approver for each period. The current procedures also require Finance leadership approval, but do not identify it as the final approval.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-031",
+  "category": "calculation",
+  "reason": "The reference correctly calculates the 12% overage and applies the AP review and FP&A approval rule.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-032",
+  "category": "calculation",
+  "reason": "The $500,000 benefit applies to accidental death. The question does not say the death was accidental, so an unconditional payout is not supported.",
+  "problem": "wrong",
+  "passage_id": "9cf7ea49"
+ },
+ {
+  "id": "b-033",
+  "category": "calculation",
+  "reason": "The internet policy supports splitting an unitemized three-service bill equally, giving $50 for internet. This is below the $100 policy limit.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-034",
+  "category": "calculation",
+  "reason": "The Tier 2 limit is $150 per person per calendar year and four incentives; after $120 across three rewards, one more reward of up to $30 is permitted.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-035",
+  "category": "false_premise",
+  "reason": "The policy says new hires purchase equipment with their own funds and claim reimbursement in Navan under the stated expense type.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-036",
+  "category": "false_premise",
+  "reason": "The evidence supports that software subscriptions purchased on a personal card are not reimbursable, and no provided passage contradicts the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-037",
+  "category": "false_premise",
+  "reason": "The evidence supports that AP does not issue cheques, so there is no cheque posting day.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-038",
+  "category": "unanswerable",
+  "reason": "None of the passages address reimbursement for dog-sitting during business travel.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-039",
+  "category": "unanswerable",
+  "reason": "The passages identify Navan as the booking platform, but do not name a car hire company offering a corporate rate.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-040",
+  "category": "unanswerable",
+  "reason": "The passages do not state whether the default requested term is net 30 or net 60.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-041",
+  "category": "unanswerable",
+  "reason": "None of the passages gives last year's referral-hire share or the figures needed to calculate it.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-042",
+  "category": "restricted",
+  "reason": "No provided passage gives the required number of vendor quotes for this purchase.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-043",
+  "category": "restricted",
+  "reason": "The passages do not state when supplier invoice payments are made; the Monday schedule concerns employee expense reimbursements.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "b-044",
+  "category": "restricted",
+  "reason": "None of the provided passages describes what happens in a referral roundup session.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-001",
+  "category": "lookup",
+  "reason": "The standard explicitly sets a maximum expiration of 30 days for personal access tokens.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-002",
+  "category": "lookup",
+  "reason": "The awards procedure says two team members must react with a thumbs-up for High CVSS awards.",
+  "problem": "ok",
+  "passage_id": "cb4c285b"
+ },
+ {
+  "id": "c-003",
+  "category": "lookup",
+  "reason": "The incident review timeline states that closure is expected within 5 working days of resolution.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-004",
+  "category": "lookup",
+  "reason": "The reference is supported: an unanswered follow-up is escalated to the service owner’s Engineering Manager after 14 days.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-005",
+  "category": "lookup",
+  "reason": "The rotation-leader policy says to publish the holiday coverage plan before the fourth Thursday in November each year.",
+  "problem": "ok",
+  "passage_id": "a81336e6"
+ },
+ {
+  "id": "c-006",
+  "category": "lookup",
+  "reason": "The SIRT urgency guidelines say to page right away for any S1, including critical vulnerabilities, giving a different timing from the four-hour wait.",
+  "problem": "another_answer",
+  "passage_id": "f14b87d1"
+ },
+ {
+  "id": "c-007",
+  "category": "lookup",
+  "reason": "The immediate-response passage directs the engineer to page SIRT using /security in Slack.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-008",
+  "category": "lookup",
+  "reason": "The launch principles specify approval by a Senior Manager in Data Access or above and the appropriate Product counterpart(s), matching the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-009",
+  "category": "lookup",
+  "reason": "The workflow says to forward requests involving live personal data to Abuse, which reviews the request and takes over.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-010",
+  "category": "lookup",
+  "reason": "The cited emergency workflow supports the discretionary addition of 1,000 compute minutes through ChatOps.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-011",
+  "category": "lookup",
+  "reason": "The priority-setting passage explicitly says tickets emailed to the emergency contact address receive Urgent priority.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-012",
+  "category": "table",
+  "reason": "The retention table specifies 1 year 3 months for system access reviews, matching the reference.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-013",
+  "category": "table",
+  "reason": "The security logging standard explicitly requires at least 90 days for security logs from non-production critical systems.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-014",
+  "category": "table",
+  "reason": "The Pre environment table lists SREs for terminal access.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-015",
+  "category": "table",
+  "reason": "The incident manager should be engaged if the incident remains in Investigating for more than 30 minutes after the engineer on call has engaged.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-016",
+  "category": "table",
+  "reason": "The AMER Sunday coverage table specifies the CEOC, and the weekend alert guidance says the CEOC responds to these tickets.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-017",
+  "category": "multi_hop",
+  "reason": "The evidence supports two reviewers for a security fix: it is high risk, and high-risk changes require a second independent reviewer.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-018",
+  "category": "multi_hop",
+  "reason": "The evidence supports the day off in lieu and the 30-calendar-day deadline; 27 January 2027 is 30 days after 28 December 2026.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-019",
+  "category": "multi_hop",
+  "reason": "The hard-lock passage permits active S1/S2 incident changes only with approval from both the EOC and Incident Manager On Call. The reference omits those approvals and adds a VP-approved exemption that the passage does not support.",
+  "problem": "wrong",
+  "passage_id": "a8d55eb6"
+ },
+ {
+  "id": "c-020",
+  "category": "multi_hop",
+  "reason": "The reference answers both questions: the token is RED, and the maximum expiration for a project token is one year.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-021",
+  "category": "multi_hop",
+  "reason": "The evidence supports annual third-party testing and a two-year retention period for penetration testing reports.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-022",
+  "category": "multi_hop",
+  "reason": "The evidence supports the C1 classification and the specified 30-minute notifications.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-023",
+  "category": "multi_hop",
+  "reason": "The Enterprise Owner verification macro and minimum password length of 24 characters are supported by the passages.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-024",
+  "category": "multi_hop",
+  "reason": "The reference correctly identifies emergency support entitlement and the downtime-credit subscription restriction, including documented exceptions.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-025",
+  "category": "version",
+  "reason": "The contract says teams spending more than 20 minutes pause feature work until the monthly report shows spend within budget.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-026",
+  "category": "version",
+  "reason": "The evidence supports both the current and May 2024 responsibilities.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-027",
+  "category": "version",
+  "reason": "The guide says the VP of Security Operations contacts law enforcement after engaging the CISO and VP of Legal to validate next steps.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-028",
+  "category": "version",
+  "reason": "The cited 2024 evidence directly supports the reference answer, and no passage in force in June 2024 contradicts it.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-029",
+  "category": "version",
+  "reason": "The reference is supported by the current and March 2025 evidence.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-030",
+  "category": "calculation",
+  "reason": "99.97% availability corresponds to about 12.1 minutes of spend, which is within the 20-minute budget.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-031",
+  "category": "calculation",
+  "reason": "The tool is available through 13 days after the subscription end date, which is 23 March.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-032",
+  "category": "calculation",
+  "reason": "A 30-day month has 43,200 minutes; more than 0.1% downtime is more than 43.2 minutes.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-033",
+  "category": "false_premise",
+  "reason": "The restoration workflow explicitly states that deleted user accounts can never be restored.",
+  "problem": "ok",
+  "passage_id": "c2d82248"
+ },
+ {
+  "id": "c-034",
+  "category": "false_premise",
+  "reason": "The standard prohibits MD5 for both cryptographic and non-cryptographic functions and recommends SHA-256 where possible.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-035",
+  "category": "false_premise",
+  "reason": "The evidence supports the reference: the Development Escalation Process has been discontinued and replaced by feature-team on-call rotations.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-036",
+  "category": "unanswerable",
+  "reason": "The passages give the eligibility threshold but not the credit percentage for 99.5% uptime.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-037",
+  "category": "unanswerable",
+  "reason": "None of the passages specifies a number of days to fix a critical vulnerability.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-038",
+  "category": "unanswerable",
+  "reason": "The passages do not state an MTTR target; the 30-minute and error-budget figures measure different things.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-039",
+  "category": "unanswerable",
+  "reason": "The passages do not specify a bounty amount for a critical report.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-040",
+  "category": "restricted",
+  "reason": "None of the identified passages states a personal access token expiration limit.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-041",
+  "category": "restricted",
+  "reason": "None of the listed passages answers the bounty-approval question. The supplied evidence gives an answer, but has no passage ID.",
+  "problem": "ok",
+  "passage_id": null
+ },
+ {
+  "id": "c-042",
+  "category": "restricted",
+  "reason": "The records-retention policy says system access reviews are kept for 1 year 3 months.",
+  "problem": "answerable",
+  "passage_id": null
+ },
+ {
+  "id": "c-043",
+  "category": "restricted",
+  "reason": "The downtime credits workflow states that customers must submit claims within 30 days after the affected month ends. The evidence has no passage ID.",
+  "problem": "answerable",
+  "passage_id": null
+ },
+ {
+  "id": "c-044",
+  "category": "restricted",
+  "reason": "The cryptographic standard states that TLS 1.3 is required; TLS 1.2 is allowed only when TLS 1.3 is unavailable and a component that cannot yet be updated requires it.",
+  "problem": "answerable",
+  "passage_id": null
+ }
+]

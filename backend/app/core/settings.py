@@ -28,11 +28,8 @@ class Settings(BaseSettings):
     answer_effort: str = "low"
     verify_model: str = "gpt-6-luna"
     judge_model: str = "gpt-6.1-terra"
-    embedding_model: str = "text-embedding-3-small"
+    embedding_model: str = "text-embedding-3-large"
     embedding_dimensions: int = 512
-    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
-    rerank_enabled: bool = True
-    model_cache_dir: Path = ROOT / ".cache" / "models"
 
     # What one question may use before it has to stop.
     agent_max_steps: int = 6
@@ -44,6 +41,9 @@ class Settings(BaseSettings):
     questions_per_minute: int = 6
     questions_per_day: int = 60
     uploads_enabled: bool = True
+    keep_runs_days: int = 30
+    # Set this only when a proxy you control adds the caller's address to X-Forwarded-For.
+    trust_forwarded_for: bool = False
 
     otlp_endpoint: str = ""
     log_level: str = "INFO"

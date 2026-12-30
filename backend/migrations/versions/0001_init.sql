@@ -40,7 +40,6 @@ CREATE TABLE chunks (
     end_char        integer NOT NULL,
     n_terms         integer NOT NULL,
     embedding       halfvec(512),
-    ts              tsvector GENERATED ALWAYS AS (to_tsvector('english', heading || ' ' || body)) STORED,
     -- Copied from the document by the trigger below, so a policy never needs a join.
     groups          text[] NOT NULL,
     effective_from  date NOT NULL,
@@ -48,12 +47,11 @@ CREATE TABLE chunks (
     UNIQUE (document_id, ordinal)
 );
 CREATE INDEX chunks_embedding ON chunks USING hnsw (embedding halfvec_cosine_ops);
-CREATE INDEX chunks_ts ON chunks USING gin (ts);
 CREATE INDEX chunks_current ON chunks (document_id) WHERE effective_to IS NULL;
 
--- One row per word per chunk, which is what BM25 needs. It is a table of its own because of a rule
--- in Postgres: under row-level security, `ts @@ query` is not "leakproof", so its GIN index cannot
--- be used. Plain text equality is leakproof, so this index can. See architecture.md.
+-- One row per word per chunk, which is what BM25 needs. It is also the only keyword index Postgres can
+-- use here: under row-level security `tsvector @@ tsquery` is not "leakproof", so a GIN index on it is
+-- skipped and every row is read. Plain text equality is leakproof, so this index is used. See architecture.md.
 CREATE TABLE chunk_terms (
     lexeme          text NOT NULL,
     chunk_id        text NOT NULL REFERENCES chunks ON DELETE CASCADE,
@@ -62,16 +60,6 @@ CREATE TABLE chunk_terms (
     PRIMARY KEY (lexeme, chunk_id)
 );
 CREATE INDEX chunk_terms_chunk ON chunk_terms (chunk_id);
-
-CREATE TABLE chunk_questions (
-    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    chunk_id        text NOT NULL REFERENCES chunks ON DELETE CASCADE,
-    question        text NOT NULL,
-    embedding       halfvec(512) NOT NULL,
-    groups          text[] NOT NULL
-);
-CREATE INDEX chunk_questions_embedding ON chunk_questions USING hnsw (embedding halfvec_cosine_ops);
-CREATE INDEX chunk_questions_chunk ON chunk_questions (chunk_id);
 
 -- A child row always carries its document's groups and dates, whatever the writer sent.
 CREATE FUNCTION inherit_from_document() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -91,8 +79,6 @@ BEGIN
 END $$;
 CREATE TRIGGER terms_inherit BEFORE INSERT OR UPDATE OF groups, chunk_id ON chunk_terms
     FOR EACH ROW EXECUTE FUNCTION inherit_from_chunk();
-CREATE TRIGGER questions_inherit BEFORE INSERT OR UPDATE OF groups, chunk_id ON chunk_questions
-    FOR EACH ROW EXECUTE FUNCTION inherit_from_chunk();
 
 -- Changing a document's groups or dates reaches every row derived from it, in the same transaction.
 CREATE FUNCTION push_to_children() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -101,8 +87,6 @@ BEGIN
     IF NEW.groups IS DISTINCT FROM OLD.groups THEN
         UPDATE chunk_terms t SET groups = NEW.groups FROM chunks c
          WHERE c.document_id = NEW.id AND t.chunk_id = c.id;
-        UPDATE chunk_questions q SET groups = NEW.groups FROM chunks c
-         WHERE c.document_id = NEW.id AND q.chunk_id = c.id;
     END IF;
     RETURN NULL;
 END $$;
@@ -193,7 +177,6 @@ CREATE FUNCTION current_user_is_admin() RETURNS boolean LANGUAGE sql STABLE SECU
 ALTER TABLE documents       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunks          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chunk_terms     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE chunk_questions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE runs            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE run_steps       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE jobs            ENABLE ROW LEVEL SECURITY;
@@ -201,7 +184,6 @@ ALTER TABLE jobs            ENABLE ROW LEVEL SECURITY;
 CREATE POLICY read_documents ON documents       FOR SELECT TO rag_app USING (groups && (SELECT current_user_groups()));
 CREATE POLICY read_chunks    ON chunks          FOR SELECT TO rag_app USING (groups && (SELECT current_user_groups()));
 CREATE POLICY read_terms     ON chunk_terms     FOR SELECT TO rag_app USING (groups && (SELECT current_user_groups()));
-CREATE POLICY read_questions ON chunk_questions FOR SELECT TO rag_app USING (groups && (SELECT current_user_groups()));
 
 -- A run repeats text from the chunks it read. If the viewer has since lost access to any one of them,
 -- the run disappears too. The inner query on chunks is itself bound by the chunk policy.
@@ -220,17 +202,16 @@ CREATE POLICY admin_add_jobs ON jobs FOR INSERT TO rag_app WITH CHECK ((SELECT c
 CREATE POLICY worker_documents ON documents       TO rag_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_chunks    ON chunks          TO rag_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_terms     ON chunk_terms     TO rag_worker USING (true) WITH CHECK (true);
-CREATE POLICY worker_questions ON chunk_questions TO rag_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_jobs      ON jobs            TO rag_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_runs      ON runs            TO rag_worker USING (true) WITH CHECK (true);
 CREATE POLICY worker_steps     ON run_steps       TO rag_worker USING (true) WITH CHECK (true);
 
 GRANT USAGE ON SCHEMA public TO rag_app, rag_worker;
-GRANT SELECT ON users, documents, chunks, chunk_terms, chunk_questions TO rag_app;
+GRANT SELECT ON users, documents, chunks, chunk_terms TO rag_app;
 GRANT SELECT, INSERT ON runs, run_steps, jobs TO rag_app;
 GRANT SELECT, INSERT, UPDATE ON spend, request_counts TO rag_app, rag_worker;
 GRANT DELETE ON request_counts TO rag_app;
-GRANT SELECT, INSERT, UPDATE, DELETE ON documents, chunks, chunk_terms, chunk_questions, jobs, users TO rag_worker;
+GRANT SELECT, INSERT, UPDATE, DELETE ON documents, chunks, chunk_terms, jobs, users TO rag_worker;
 GRANT SELECT, INSERT, DELETE ON runs, run_steps TO rag_worker;
 REVOKE ALL ON FUNCTION current_user_groups(), current_user_is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION current_user_groups(), current_user_is_admin() TO rag_app;

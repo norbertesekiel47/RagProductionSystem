@@ -168,7 +168,8 @@ async def _save_passages(
     await connection.execute(
         """INSERT INTO chunk_terms (lexeme, chunk_id, tf, groups)
            SELECT word.lexeme, c.id, least(cardinality(word.positions), 255), '{}'
-             FROM chunks c, unnest(c.ts) AS word WHERE c.document_id = %s""",
+             FROM chunks c, unnest(to_tsvector('english', c.heading || ' ' || c.body)) AS word
+            WHERE c.document_id = %s""",
         (document.id,),
     )
     await connection.execute(

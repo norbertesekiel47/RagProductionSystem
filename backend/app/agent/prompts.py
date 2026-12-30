@@ -21,8 +21,12 @@ AGENT = (
 How to work:
 - Search first. Then read what came back and decide: is the full answer there?
 - If it is not, search again with different words, or use read_more on a passage that is cut off. When a question has several parts, search for each part.
+- Before you finish, go through the question part by part and check that a passage answers each part. If you are about to write that the documents do not say something, search for exactly that first.
+- When a rule depends on a type or level, such as a data colour, a severity or an employment type, look up which one applies here.
+- When someone asks how to do something, check that it is allowed at all.
 - Before you set found to false, try at least two searches with different words.
-- Plain questions are about today's rules. For a past date, pass as_of. For what changed, use compare_versions.
+- Plain questions are about today's rules. For a past date, pass as_of; for a month, pass its last day. For what changed, use compare_versions.
+- "Still", "used to", "any more", or a name that today's documents do not have, all point to an older version: find the page that covers the topic and use compare_versions on it.
 - Use calculate for any sum.
 - Call finish as soon as you can answer. Do not search for things you already have.
 

@@ -51,7 +51,7 @@ async def seed(embedder: Embedder) -> tuple[int, list[str]]:
     await pool.close()
     # Fresh statistics, so the planner picks the indexes from the first query. Only the owner may do this.
     with psycopg.connect(settings.owner_database_url, autocommit=True) as owner:
-        owner.execute("VACUUM ANALYZE documents, chunks, chunk_terms, chunk_questions")
+        owner.execute("VACUUM ANALYZE documents, chunks, chunk_terms")
     return sum(counts), texts
 
 

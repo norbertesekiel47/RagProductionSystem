@@ -106,8 +106,9 @@ class Recorder:
 async def list_runs(connection: Connection, limit: int = 50) -> list[dict[str, Any]]:
     return await rows(
         connection,
-        """SELECT r.id, r.question, r.mode, r.model, r.status, r.recorded, r.cost_usd::float, r.latency_ms, r.created_at,
-                  r.input_tokens + r.output_tokens AS tokens, u.name AS asked_by, u.title AS asked_by_title,
+        """SELECT r.id, r.question, r.mode, r.model, r.status, r.recorded, r.cost_usd::float, r.latency_ms,
+                  r.created_at, r.input_tokens + r.output_tokens AS tokens, u.name AS asked_by,
+                  u.title AS asked_by_title,
                   (SELECT count(*) FROM run_steps s WHERE s.run_id = r.id) AS steps
              FROM runs r JOIN users u ON u.id = r.user_id ORDER BY r.created_at DESC LIMIT %s""",
         (limit,),
@@ -118,8 +119,9 @@ async def read_run(connection: Connection, run_id: uuid.UUID) -> dict[str, Any] 
     """One run with its steps and the passages it read. None when it is not theirs, or no longer theirs."""
     run = await one(
         connection,
-        """SELECT r.id, r.question, r.mode, r.model, r.status, r.recorded, r.answer, r.chunk_ids, r.input_tokens,
-                  r.output_tokens, r.cost_usd::float, r.latency_ms, r.created_at, u.name AS asked_by, u.title AS asked_by_title
+        """SELECT r.id, r.question, r.mode, r.model, r.status, r.recorded, r.answer, r.chunk_ids,
+                  r.input_tokens, r.output_tokens, r.cost_usd::float, r.latency_ms, r.created_at,
+                  u.name AS asked_by, u.title AS asked_by_title
              FROM runs r JOIN users u ON u.id = r.user_id WHERE r.id = %s""",
         (run_id,),
     )

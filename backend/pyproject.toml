@@ -6,7 +6,6 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14",
     "fastapi>=0.115",
-    "fastembed>=0.7",
     "langgraph>=1.0",
     "mcp>=1.10",
     "numpy>=2.0",
@@ -31,6 +30,9 @@ dev = [
     "ruff>=0.9",
 ]
 
+# Only `python -m app.evals ablation` needs this: the app ships no re-ranking model.
+ablation = ["fastembed>=0.7"]
+
 [tool.uv]
 package = false
 
@@ -46,6 +48,7 @@ ignore = ["S311", "RUF001", "RUF002", "RUF003"]
 [tool.ruff.lint.per-file-ignores]
 "app/agent/prompts.py" = ["E501"]
 "app/agent/verify.py" = ["E501"]
+"app/evals/judge.py" = ["E501"]
 "app/retrieval/search.py" = ["S608"]  # the only text put into these strings is a constant from the same file
 "tests/**" = ["S101", "S105", "S106", "S608"]
 

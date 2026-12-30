@@ -1,5 +1,5 @@
-"""A small cross-encoder that reads the question and a passage together. It runs in its own thread, so
-the event loop keeps serving other people while it works."""
+"""A small cross-encoder that reads the question and a passage together. Only the ablation uses it: on
+these questions it made search worse, so the app does not ship it. Needs `uv sync --group ablation`."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Protocol
 
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-from app.core.settings import settings
+from app.core.settings import ROOT
 
 
 class Reranker(Protocol):
@@ -18,7 +18,7 @@ class Reranker(Protocol):
 
 
 class CrossEncoder:
-    def __init__(self, name: str = settings.rerank_model) -> None:
+    def __init__(self, name: str) -> None:
         self._name = name
         self._model: TextCrossEncoder | None = None
         # One thread: the model already uses every core for one batch.
@@ -26,7 +26,7 @@ class CrossEncoder:
 
     def _score(self, query: str, passages: list[str]) -> list[float]:
         if self._model is None:
-            self._model = TextCrossEncoder(self._name, cache_dir=str(settings.model_cache_dir))
+            self._model = TextCrossEncoder(self._name, cache_dir=str(ROOT / ".cache" / "models"))
         return [float(score) for score in self._model.rerank(query, passages, batch_size=16)]
 
     async def score(self, query: str, passages: Sequence[str]) -> list[float]:

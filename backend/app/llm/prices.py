@@ -26,6 +26,7 @@ PRICES: dict[str, Price] = {
     "gpt-6.1-terra": _price("1.00", "0.05", "5.00"),
     "gpt-6.2-sol": _price("2.00", "0.10", "10.00"),
     "text-embedding-3-small": _price("0.02", "0.02", "0"),
+    "text-embedding-3-large": _price("0.13", "0.13", "0"),
 }
 
 

@@ -25,7 +25,6 @@ from app.core.users import DEMO_USERS, User
 from app.llm.budget import NoLimit
 from app.llm.model import Model, OpenAIModel
 from app.llm.vectors import Embedder
-from app.retrieval.rerank import CrossEncoder
 
 PEOPLE = {user.id: user for user in DEMO_USERS}
 
@@ -67,7 +66,7 @@ def question_texts() -> list[str]:
 async def ask(user: User, question: str, plain: bool, search_only: bool) -> None:
     await database.open()
     model = _model()
-    toolbox = Toolbox(user, database, Embedder(model), CrossEncoder() if settings.rerank_enabled else None)
+    toolbox = Toolbox(user, database, Embedder(model))
     if search_only:
         for hit in (await toolbox.search(question)).hits:
             print(f"{hit.score:7.3f} {hit.chunk_id} {hit.effective_from} {hit.heading}  {hit.ranks}")

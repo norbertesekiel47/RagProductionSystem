@@ -14,8 +14,7 @@ from app.core.db import Database
 from app.core.users import User
 from app.llm.model import Item, ModelError
 from app.llm.vectors import Embedder, Vector
-from app.retrieval.rerank import Reranker
-from app.retrieval.search import Hit, Stages, around, load, search, versions
+from app.retrieval.search import Hit, Weights, around, load, search, versions
 
 PASSAGES_PER_SEARCH = 6
 
@@ -48,7 +47,7 @@ TOOLS: list[Item] = [
             "query": {"type": "string"},
             "as_of": {
                 "type": ["string", "null"],
-                "description": "A date, YYYY-MM-DD, to read the rules that applied on that day. null for today's rules.",
+                "description": "A date, YYYY-MM-DD, to read the rules in force on that day. null for today's rules.",
             },
         },
     ),
@@ -88,8 +87,7 @@ class Toolbox:
     user: User
     database: Database
     embedder: Embedder
-    reranker: Reranker | None
-    stages: Stages = field(default_factory=Stages)
+    weights: Weights = field(default_factory=Weights)
 
     async def run(self, name: str, arguments: dict[str, Any]) -> ToolResult:
         """Run one tool. A mistake in the arguments goes back to the model as a message it can act on."""
@@ -111,9 +109,7 @@ class Toolbox:
         day = date.fromisoformat(as_of) if as_of else None
         vector = await self._vector(query)
         async with self.database.reading_as(self.user) as connection:
-            hits = await search(
-                connection, query, vector, limit=limit, as_of=day, stages=self.stages, reranker=self.reranker
-            )
+            hits = await search(connection, query, vector, limit=limit, as_of=day, weights=self.weights)
         return _passages(hits)
 
     async def _read_more(self, passage_id: str) -> ToolResult:
@@ -138,8 +134,7 @@ class Toolbox:
                     vector,
                     limit=3,
                     document_id=page["id"],
-                    stages=self.stages,
-                    reranker=self.reranker,
+                    weights=self.weights,
                 )
         result = _passages(hits)
         result.for_model["versions"] = [_period(page["effective_from"], page["effective_to"]) for page in pages]
