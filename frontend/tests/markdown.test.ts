@@ -28,7 +28,7 @@ describe("parsePage", () => {
     // Link targets, table rules and markers are not text a reader sees.
     const source = readFileSync(path.join(folder, files.find((name) => name.includes("error-budgets")) ?? ""), "utf8");
     const seen = parsePage(source).flatMap(spansOf).map((span) => span.text).join(" ");
-    const plain = source.replace(/\]\([^)]*\)/g, " ").replace(/[^A-Za-z]+/g, " ");
+    const plain = source.replace(/\]\([^)]*\)/g, " ").replace(/^\[[^\]]+\]: .*$/gm, " ").replace(/[^A-Za-z]+/g, " ");
     const missing = plain.split(" ").filter((word) => word.length > 4 && !seen.includes(word));
     expect(missing).toEqual([]);
   });
@@ -49,6 +49,17 @@ describe("parsePage", () => {
     ]);
     const table = blocks[4];
     expect(table.type === "table" && table.rows[0].map((cell) => cell[0].text)).toEqual(["1", "2"]);
+  });
+
+  it("reads named links, and leaves their addresses out of the text", () => {
+    const source = "See the [SLA board] or [this one][sla board], not [x] or [a note].\n\n[SLA board]: https://example.com/d?x=1\n[a]: b\n";
+    const spans = parsePage(source).flatMap(spansOf);
+    expect(spans.map((span) => span.text).join("")).toBe("See the SLA board or this one, not [x] or [a note].");
+    expect(spans.filter((span) => span.href).map((span) => [span.text, span.href])).toEqual([
+      ["SLA board", "https://example.com/d?x=1"],
+      ["this one", "https://example.com/d?x=1"],
+    ]);
+    for (const span of spans) expect(source.slice(span.start, span.start + span.text.length)).toBe(span.text);
   });
 
   it("survives a code block that never ends", () => {

@@ -25,9 +25,15 @@ const ITEM = /^(\s*)([-*+]|\d+[.)])\s+/;
 const FENCE = /^\s*(```|~~~)/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const TABLE_RULE = /^[\s|:-]+$/;
+/** "[name]: address", which gives a link its address and is not text to read. */
+const DEFINITION = /^\s{0,3}\[([^\]]+)\]:\s+(\S+)/;
+
+/** The address behind each link name on a page. */
+type Links = ReadonlyMap<string, string>;
+const NO_LINKS: Links = new Map();
 
 const INLINE =
-  /`([^`\n]+)`|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\*([^*\n]+?)\*|(?<![\w])_([^_\n]+?)_(?![\w])|\[([^\]\n]*)\]\(([^)\s]+)[^)]*\)|(https?:\/\/[^\s<>)|]+[^\s<>)|.,;:!?'"])/g;
+  /`([^`\n]+)`|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\*([^*\n]+?)\*|(?<![\w])_([^_\n]+?)_(?![\w])|\[([^\]\n]*)\]\(([^)\s]+)[^)]*\)|\[([^\]\n]+)\](?:\[([^\]\n]*)\])?|(https?:\/\/[^\s<>)|]+[^\s<>)|.,;:!?'"])/g;
 
 type Style = Pick<Span, "strong" | "em" | "code" | "href">;
 
@@ -38,30 +44,36 @@ function safeLink(target: string): string | undefined {
   return undefined;
 }
 
-export function inline(text: string, start: number, style: Style = {}): Span[] {
+export function inline(text: string, start: number, links = NO_LINKS, style: Style = {}): Span[] {
   const spans: Span[] = [];
   const push = (from: number, to: number) => {
     if (to > from) spans.push({ ...style, text: text.slice(from, to), start: start + from });
   };
   let last = 0;
-  for (const match of text.matchAll(INLINE)) {
+  const pattern = new RegExp(INLINE);
+  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     const at = match.index;
+    const [whole, code, strong, strong2, em, em2, label, target, named, name, url] = match;
+    const address = named === undefined ? target : links.get((name || named).toLowerCase());
+    if (named !== undefined && address === undefined) {
+      pattern.lastIndex = at + 1; // ordinary brackets
+      continue;
+    }
     push(last, at);
-    last = at + match[0].length;
-    const [whole, code, strong, strong2, em, em2, label, target, url] = match;
+    last = at + whole.length;
     if (code !== undefined) spans.push({ ...style, code: true, text: code, start: start + at + 1 });
     else if (strong !== undefined || strong2 !== undefined)
-      spans.push(...inline(strong ?? strong2, start + at + 2, { ...style, strong: true }));
+      spans.push(...inline(strong ?? strong2, start + at + 2, links, { ...style, strong: true }));
     else if (em !== undefined || em2 !== undefined)
-      spans.push(...inline(em ?? em2, start + at + 1, { ...style, em: true }));
+      spans.push(...inline(em ?? em2, start + at + 1, links, { ...style, em: true }));
     else if (url !== undefined) spans.push({ ...style, href: url, text: url, start: start + at });
-    else spans.push(...inline(label, start + at + (whole.startsWith("[") ? 1 : 0), { ...style, href: safeLink(target) }));
+    else spans.push(...inline(label ?? named, start + at + 1, links, { ...style, href: safeLink(address ?? "") }));
   }
   push(last, text.length);
   return spans;
 }
 
-function cells(line: string, start: number): Span[][] {
+function cells(line: string, start: number, links: Links): Span[][] {
   const found: Span[][] = [];
   let from = line.indexOf("|") + 1;
   for (let at = from; at <= line.length; at += 1) {
@@ -70,7 +82,7 @@ function cells(line: string, start: number): Span[][] {
     const raw = line.slice(from, at);
     if (end && !raw.trim()) break;
     const lead = raw.length - raw.trimStart().length;
-    found.push(inline(raw.trim(), start + from + lead));
+    found.push(inline(raw.trim(), start + from + lead, links));
     from = at + 1;
   }
   return found;
@@ -84,6 +96,12 @@ export function parsePage(source: string): Block[] {
     lines.push({ text: text.trimEnd(), start: offset });
     offset += text.length + 1;
   }
+  const links = new Map(
+    lines.flatMap(({ text }) => {
+      const [, name, address] = DEFINITION.exec(text) ?? [];
+      return name ? [[name.toLowerCase(), address] as const] : [];
+    }),
+  );
   let open = false; // true while the last block can take one more line of text
 
   for (let n = 0; n < lines.length; n += 1) {
@@ -99,14 +117,14 @@ export function parsePage(source: string): Block[] {
       open = false;
       continue;
     }
-    if (!text.trim()) {
+    if (!text.trim() || DEFINITION.test(text)) {
       open = false;
       continue;
     }
     const heading = HEADING.exec(text);
     if (heading) {
       const at = start + text.indexOf(heading[2], heading[1].length);
-      blocks.push({ type: "heading", level: heading[1].length, start, end, spans: inline(heading[2], at) });
+      blocks.push({ type: "heading", level: heading[1].length, start, end, spans: inline(heading[2], at, links) });
       open = false;
     } else if (RULE.test(text)) {
       blocks.push({ type: "rule", start, end });
@@ -121,8 +139,8 @@ export function parsePage(source: string): Block[] {
         type: "table",
         start,
         end: last.start + last.text.length,
-        header: ruled ? cells(rows[0].text, rows[0].start) : [],
-        rows: rows.slice(ruled ? 2 : 0).map((row) => cells(row.text, row.start)),
+        header: ruled ? cells(rows[0].text, rows[0].start, links) : [],
+        rows: rows.slice(ruled ? 2 : 0).map((row) => cells(row.text, row.start, links)),
       });
       open = false;
     } else {
@@ -136,16 +154,16 @@ export function parsePage(source: string): Block[] {
           marker: item[2],
           start,
           end,
-          spans: inline(text.slice(at), start + at),
+          spans: inline(text.slice(at), start + at, links),
         });
       } else if (open && previous && "spans" in previous && previous.type !== "heading") {
         const lead = text.length - text.trimStart().length;
-        previous.spans.push({ text: "\n", start: start - 1 }, ...inline(text.trimStart(), start + lead));
+        previous.spans.push({ text: "\n", start: start - 1 }, ...inline(text.trimStart(), start + lead, links));
         previous.end = end;
       } else {
         const quote = /^\s*>\s?/.exec(text);
         const lead = quote ? quote[0].length : text.length - text.trimStart().length;
-        blocks.push({ type: quote ? "quote" : "paragraph", start, end, spans: inline(text.slice(lead), start + lead) });
+        blocks.push({ type: quote ? "quote" : "paragraph", start, end, spans: inline(text.slice(lead), start + lead, links) });
       }
       open = true;
     }

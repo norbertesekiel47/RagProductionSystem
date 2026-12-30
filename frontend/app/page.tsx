@@ -256,7 +256,7 @@ function TurnView({ turn, repeated, others, open, onOpen, onAskAs }: TurnProps) 
           </details>
           {others.length > 0 && (
             <div className="ask-as">
-              <span>Ask the same as</span>
+              <span>Switch person and ask the same</span>
               {others.map((person) => (
                 <button key={person.id} type="button" title={person.title} onClick={() => onAskAs(person)}>
                   {person.name}

@@ -14,11 +14,14 @@ export interface Section {
 interface Unit {
   heading: string;
   text: string;
+  /** The text with every space and line break written the same way. */
+  flat: string;
 }
 
 /** Two blocks are one edited block, not one removed and one added, when at least this share of their words is the same. */
 const SAME_BLOCK = 0.4;
 
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 const plain = (spans: Span[]) => spans.map((span) => span.text).join("");
 
 /** Paragraphs, list items and table rows, each with the heading above it. */
@@ -32,7 +35,7 @@ export function unitsOf(body: string): Unit[] {
     }
     const texts =
       block.type === "table" ? block.rows.map((row) => row.map(plain).filter(Boolean).join(" · ")) : [plain(block.spans)];
-    return texts.filter((text) => text.trim()).map((text) => ({ heading, text }));
+    return texts.filter((text) => text.trim()).map((text) => ({ heading, text, flat: flat(text) }));
   });
 }
 
@@ -56,7 +59,10 @@ function common<T>(before: T[], after: T[], same: (a: T, b: T) => boolean): [num
   return pairs;
 }
 
-const wordsOf = (text: string) => text.match(/\s+|[^\s]+/g) ?? [];
+/** A word keeps the marks inside it ("don't", "24/7") and those of an amount ("$1,500", "5%"). Others stand alone. */
+const wordsOf = (text: string) =>
+  text.match(/\s+|[$€£]?[\p{L}\p{N}]+(?:[^\s\p{L}\p{N}]+[\p{L}\p{N}]+)*%?|[^\s\p{L}\p{N}]/gu) ?? [];
+const readable = (text: string) => /[\p{L}\p{N}]/u.test(text);
 /** A line break and a space are the same thing here: only words count as a change. */
 const sameWord = (a: string, b: string) => a === b || !(a.trim() || b.trim());
 
@@ -83,7 +89,8 @@ export function diffWords(before: string, after: string): Piece[] {
   return joinGaps(pieces);
 }
 
-/** "~~two~~ three ~~working~~ calendar" is easier to read as "~~two working~~ three calendar". */
+/** "~~two~~ three ~~working~~ calendar" is easier to read as "~~two working~~ three calendar". A lone comma
+    that stayed is no reason to stop either. */
 function joinGaps(pieces: Piece[]): Piece[] {
   const joined: Piece[] = [];
   for (let n = 0; n < pieces.length; n += 1) {
@@ -95,14 +102,16 @@ function joinGaps(pieces: Piece[]): Piece[] {
     let added = "";
     for (; n < pieces.length; n += 1) {
       const { kind, text } = pieces[n];
-      const gap = kind === "same" && !text.trim() && n + 1 < pieces.length;
+      const gap = kind === "same" && !readable(text) && pieces[n + 1] && pieces[n + 1].kind !== "same";
       if (kind === "same" && !gap) break;
       if (kind !== "new") gone += text;
       if (kind !== "gone") added += text;
     }
     n -= 1;
-    if (gone.trim()) joined.push({ kind: "gone", text: gone });
-    if (added.trim()) joined.push({ kind: "new", text: added });
+    // A side that is only a space is kept when the other side says something, or two of its words would meet.
+    if (!gone.trim() && !added.trim()) continue;
+    if (gone) joined.push({ kind: "gone", text: gone });
+    if (added) joined.push({ kind: "new", text: added });
   }
   return joined;
 }
@@ -125,7 +134,7 @@ export function changesBetween(before: string, after: string): Section[] {
   };
   let a = 0;
   let b = 0;
-  const kept = common(old, now, (x, y) => x.text === y.text);
+  const kept = common(old, now, (x, y) => x.flat === y.flat);
   for (const [nextA, nextB] of [...kept, [old.length, now.length]]) {
     const gone = old.slice(a, nextA);
     const added = now.slice(b, nextB);

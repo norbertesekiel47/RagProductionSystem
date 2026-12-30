@@ -16,7 +16,7 @@ const slug = (title: string) =>
     .replace(/^-|-$/g, "");
 
 /** For the admin: add a page, and watch the worker take it in. */
-export function AddPage({ onAdded }: { onAdded: () => void }) {
+export function AddPage({ live, onAdded }: { live: boolean; onAdded: () => void }) {
   const { data, reload } = useApi<{ jobs: Job[] }>("/jobs");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -87,12 +87,17 @@ export function AddPage({ onAdded }: { onAdded: () => void }) {
           <p className="note">
             A page with the same title and a later date replaces the older one. The older one stays readable.
           </p>
+          {!live && (
+            <p className="notice">
+              Adding a page needs an OpenAI API key, to turn its text into vectors. None is set.
+            </p>
+          )}
           {problem && (
             <p className="notice bad" role="alert">
               {problem}
             </p>
           )}
-          <button type="submit" className="primary" disabled={sending || slug(title).length < 2 || !body.trim()}>
+          <button type="submit" className="primary" disabled={!live || sending || slug(title).length < 2 || !body.trim()}>
             Add the page
           </button>
         </form>

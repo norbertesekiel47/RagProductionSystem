@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import EvaluationPage from "@/app/evaluation/page";
 import { SessionProvider } from "@/app/lib/session";
 import PagePage from "@/app/pages/[...id]/page";
+import PagesPage from "@/app/pages/page";
 import RunPage from "@/app/runs/[id]/page";
 
 const route = vi.hoisted(() => ({ params: {} as Record<string, string | string[]> }));
@@ -12,9 +13,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useParams: () => rou
 
 const ADMIN = { id: "admin", name: "Ada", title: "Knowledge admin", groups: ["everyone"], is_admin: true };
 
-function open(page: ReactNode, params: typeof route.params, answers: Record<string, unknown>) {
+function open(page: ReactNode, params: typeof route.params, answers: Record<string, unknown>, over = {}) {
   route.params = params;
-  const session = { user: ADMIN, people: [ADMIN], live: true, budget: { spent_usd: 0, cap_usd: 2 }, public: false, library: [] };
+  const session = { user: ADMIN, people: [ADMIN], live: true, budget: { spent_usd: 0, cap_usd: 2 }, public: false, library: [], ...over };
   vi.stubGlobal("fetch", async (url: string) => {
     const body = { "/api/session": session, ...answers }[url];
     return body ? Response.json(body) : new Response('{"error":"Not found."}', { status: 404 });
@@ -70,8 +71,8 @@ describe("a handbook page", () => {
     const answers = { "/api/documents/leave%402025-01-01": old, "/api/documents/leave%402026-01-01": page };
     open(<PagePage />, { id: [id] }, answers);
     fireEvent.click(await screen.findByRole("button", { name: "What changed" }));
-    expect((await screen.findByText("three.")).tagName).toBe("DEL");
-    expect(screen.getByText("five.").tagName).toBe("INS");
+    expect((await screen.findByText("three")).tagName).toBe("DEL");
+    expect(screen.getByText("five").tagName).toBe("INS");
     expect(screen.getByText(/1 edited, 0 added, 0 removed/)).toBeInTheDocument();
     expect(screen.queryByText("Ask first.")).not.toBeInTheDocument();
   });
@@ -79,6 +80,28 @@ describe("a handbook page", () => {
   it("says so when the page can't be opened", async () => {
     open(<PagePage />, { id: ["secret@2026-01-01"] }, {});
     expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+  });
+});
+
+describe("adding a page", () => {
+  const answers = { "/api/documents": { documents: [] }, "/api/jobs": { jobs: [] } };
+  const fill = () => {
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Parking" } });
+    fireEvent.change(screen.getByLabelText("Text, in Markdown"), { target: { value: "The garage closes at 22:00." } });
+    return screen.getByRole("button", { name: "Add the page", hidden: true });
+  };
+
+  it("takes a page when there is an API key", async () => {
+    open(<PagesPage />, {}, answers);
+    await screen.findByText("Add a page");
+    expect(screen.queryByText(/needs an OpenAI API key/)).not.toBeInTheDocument();
+    expect(fill()).toBeEnabled();
+  });
+
+  it("says beforehand why it can't take one without a key", async () => {
+    open(<PagesPage />, {}, answers, { live: false });
+    expect(await screen.findByText(/needs an OpenAI API key/)).toBeInTheDocument();
+    expect(fill()).toBeDisabled();
   });
 });
 
@@ -176,6 +199,15 @@ describe("the evaluation", () => {
     ],
     retrieval: { dev: null, test: null },
   };
+
+  it("compares with the hardest system first, and says how often each one ran", async () => {
+    open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });
+    const headline = await screen.findByRole("heading", { name: /^The agent gets 90% right/ });
+    expect(headline).toHaveTextContent("One plain search gets 80%, and the first version of this project 50%.");
+    const [first] = screen.getAllByText(/^Against/);
+    expect(first).toHaveTextContent("Against one plain search:");
+    expect(screen.getAllByText("1 run")).toHaveLength(4);
+  });
 
   it("says when a difference could be luck", async () => {
     open(<EvaluationPage />, {}, { "/api/results": { summary, redteam: null, calibration: null }, "/api/results/questions": [] });

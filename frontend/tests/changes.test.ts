@@ -20,6 +20,19 @@ describe("what changed between two versions", () => {
     ]);
   });
 
+  it("leaves a word alone when only the mark after it changed", () => {
+    expect(diffWords("Meet the targets.", "Meet the targets (monthly).")).toEqual([
+      { kind: "same", text: "Meet the targets" },
+      { kind: "new", text: " (monthly)" },
+      { kind: "same", text: "." },
+    ]);
+    expect(diffWords("Up to 1,500.", "Up to 1,000.")[1]).toEqual({ kind: "gone", text: "1,500" });
+  });
+
+  it("does not list the addresses of links", () => {
+    expect(changesBetween("Text.\n\n[a]: https://a.example\n", "Text.\n\n[a]: https://b.example\n")).toEqual([]);
+  });
+
   it("puts each change under its heading, and leaves out what stayed", () => {
     const before = "# Leave\n\nAsk your manager.\n\n## Length\n\n- You get 16 weeks.\n- Tell us early.\n";
     const after = "# Leave\n\nAsk your manager.\n\n## Length\n\n- You get 18 weeks.\n\n## Pay\n\nPay is full.\n";
@@ -53,6 +66,7 @@ describe("what changed between two versions", () => {
 
   it("finds nothing in two equal pages", () => {
     expect(changesBetween("# A\n\nText.\n", "# A\n\nText.\n")).toEqual([]);
+    expect(changesBetween("Two\nlines.\n", "Two lines.\n")).toEqual([]);
   });
 
   it("loses no words on any real page with two versions", () => {

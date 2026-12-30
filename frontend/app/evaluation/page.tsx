@@ -4,12 +4,13 @@ import { QuestionBrowser } from "../components/evaluation/QuestionBrowser";
 import { RangePlot } from "../components/evaluation/RangePlot";
 import { CategoryTable, JudgeTable, RetrievalTable, SystemsTable } from "../components/evaluation/tables";
 import { day, percent } from "../lib/format";
-import type { Results, Summary } from "../lib/results";
+import type { Calibration, Results, Summary } from "../lib/results";
 import { useSession } from "../lib/session";
 import { useApi } from "../lib/useApi";
 
 const MAIN = "agent";
-const RIVALS = { "old-new-model": "the first version on the same model", plain: "one plain search" };
+/** The hardest comparison first. */
+const RIVALS = { plain: "one plain search", "old-new-model": "the first version on the same model" };
 
 function points(value: number): string {
   const rounded = Math.round(value * 100);
@@ -24,13 +25,20 @@ function verdict(summary: Summary, from: string): string {
   return found.low > 0 || found.high < 0 ? range : `${range}, so it could be luck`;
 }
 
+/** Wrong grades in the judge's table that let no bad answer pass and failed no good one. */
+function slipsThatChangedNothing({ kinds, bad_answers_passed: bad, good_answers_failed: good }: Calibration): number {
+  return kinds.reduce((sum, row) => sum + row.of - row.agreed, 0) - bad.count - good.count;
+}
+
 export default function EvaluationPage() {
   const { session } = useSession();
   const { data, problem } = useApi<Results>("/results");
   const summary = data?.summary;
   const calibration = data?.calibration;
   const agent = summary?.systems.find((system) => system.id === MAIN);
-  const rival = ["old-new-model", "plain"].map((id) => summary?.systems.find((system) => system.id === id)).find(Boolean);
+  const plain = summary?.systems.find((system) => system.id === "plain");
+  const first = summary?.systems.find((system) => system.id === "old-new-model");
+  const otherSlips = calibration ? slipsThatChangedNothing(calibration) : 0;
   const retrieval = summary?.retrieval.test ?? summary?.retrieval.dev;
 
   return (
@@ -53,13 +61,12 @@ export default function EvaluationPage() {
       )}
       {data && !summary && <p className="nothing">No results yet. Run `make eval` to make them.</p>}
 
-      {summary && agent && rival && (
+      {summary && agent && plain && (
         <>
           <section>
             <h2>
-              The agent gets {percent(agent.right.value)} right.{" "}
-              {rival.id === "plain" ? "One plain search gets" : "On the same model, the first version of this project gets"}{" "}
-              {percent(rival.right.value)}.
+              The agent gets {percent(agent.right.value)} right. One plain search gets {percent(plain.right.value)}
+              {first && `, and the first version of this project ${percent(first.right.value)}`}.
             </h2>
             <RangePlot systems={summary.systems} highlight={MAIN} />
             <ul className="readings">
@@ -74,6 +81,10 @@ export default function EvaluationPage() {
                 );
               })}
             </ul>
+            <p className="note">
+              All three use the same model. The gains are worked out before rounding, so they can be a point off from the
+              chart.
+            </p>
           </section>
           <section>
             <h2>In numbers</h2>
@@ -108,7 +119,8 @@ export default function EvaluationPage() {
             Another model, {calibration.judge}, grades the answers. Here it graded answers whose right grade is known,
             because a rule built them. It passed {calibration.bad_answers_passed.count} of{" "}
             {calibration.bad_answers_passed.of} bad answers and failed {calibration.good_answers_failed.count} of{" "}
-            {calibration.good_answers_failed.of} good ones.
+            {calibration.good_answers_failed.of} good ones, which include refusals that were right.
+            {otherSlips > 0 && ` ${otherSlips} more got the wrong grade without changing who passed.`}
           </p>
           <JudgeTable calibration={calibration} />
           <p className="note">

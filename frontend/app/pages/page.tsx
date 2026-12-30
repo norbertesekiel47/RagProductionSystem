@@ -42,7 +42,7 @@ export default function PagesPage() {
         </div>
       </header>
 
-      {user?.is_admin && !session?.public && <AddPage onAdded={reload} />}
+      {user?.is_admin && !session?.public && <AddPage live={session?.live ?? false} onAdded={reload} />}
 
       <div className="filters">
         <label>

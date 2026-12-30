@@ -8,16 +8,16 @@ import { useApi } from "../../lib/useApi";
 import { changesBetween, type Piece } from "./diff";
 import "./changes.css";
 
-
 /** Spaces stay outside the mark, so that a highlight ends where its last word does. */
-function Words({ piece }: { piece: Piece }) {
+function Words({ piece, next }: { piece: Piece; next?: Piece }) {
   const Tag = piece.kind === "gone" ? "del" : "ins";
   const text = piece.text.trim();
   if (piece.kind === "same" || !text) return piece.text;
   return (
     <>
       {/^\s/.test(piece.text) && " "}
-      <Tag>{text}</Tag>{" "}
+      <Tag>{text}</Tag>
+      {(/\s$/.test(piece.text) || (piece.kind === "gone" && next?.kind === "new")) && " "}
     </>
   );
 }
@@ -56,7 +56,7 @@ export function Changes({ page }: { page: HandbookPage }) {
           {section.changes.map((change, c) => (
             <p key={c}>
               {change.map((piece, p) => (
-                <Words key={p} piece={piece} />
+                <Words key={p} piece={piece} next={change[p + 1]} />
               ))}
             </p>
           ))}

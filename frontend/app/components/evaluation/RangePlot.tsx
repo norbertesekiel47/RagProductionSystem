@@ -15,7 +15,8 @@ export function RangePlot({ systems, highlight }: { systems: SystemResult[]; hig
               <span className="range-name">
                 <b>{system.name}</b>
                 <small>
-                  {system.detail}, <span className="nobr">{system.model}</span>
+                  {system.detail}, <span className="nobr">{system.model}</span>,{" "}
+                  <span className="nobr">{system.runs === 1 ? "1 run" : `${system.runs} runs`}</span>
                 </small>
               </span>
               <span className="range-track" aria-hidden="true">
